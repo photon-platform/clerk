@@ -70,6 +70,9 @@
 - target: docsrc/bibliography.rst
   template: docsrc/bibliography.rst.j2
   archetypes: [codex, catalog]
+- target: docsrc/sources/index.rst
+  template: docsrc/sources/index.rst.j2
+  archetypes: [codex, catalog]
 
 # Historical Treatise Codex (--type codex) extras
 - target: resources/{{ edition_slug }}/pdfs/.gitkeep

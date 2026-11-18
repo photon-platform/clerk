@@ -10,20 +10,20 @@ Mission
 -------
 
 {% if org_title == "GEOMETOR" and archetype == "codex" -%}
-``{{ github_id }}/{{ github_repo_id }}`` is part of the interconnected `GEOMETOR <https://geometor.com>`_ semantic digital archive. It liberates the works of **{{ book_author }}** from static print pagination—breaking treatises into addressable semantic units with calibrated theme-adaptive vector diagrams, primary-source folio provenance, and cross-corpus citations speaking one shared geometric language.
+``{{ github_id }}/{{ github_repo_id }}`` is part of the `GEOMETOR Digital Library <https://geometor.com>`_. It presents the works of **{{ book_author }}** as addressable semantic units with calibrated theme-adaptive vector diagrams, primary-source folio provenance, and cross-corpus citations.
 {% elif org_title == "GEOMETOR" and archetype == "catalog" -%}
-``{{ github_id }}/{{ github_repo_id }}`` is part of the interconnected `GEOMETOR <https://geometor.com>`_ semantic digital archive. Grounded in *{{ book_title }}* ({{ book_author }}), it models mathematical structures as atomic, one-item-per-page symbolic constructions in exact ``SymPy`` algebra linked across 2,400 years of geometric treatises.
+``{{ github_id }}/{{ github_repo_id }}`` is part of the `GEOMETOR Digital Library <https://geometor.com>`_. Grounded in *{{ book_title }}* ({{ book_author }}), it models mathematical structures as atomic, one-item-per-page symbolic constructions in exact ``SymPy`` algebra linked across 2,400 years of geometric works.
 {% elif org_title == "GEOMETOR" -%}
-``{{ github_id }}/{{ github_repo_id }}`` is part of the interconnected `GEOMETOR <https://geometor.com>`_ semantic digital archive—providing exact symbolic geometry infrastructure, interactive visualization, and analytical tooling across the GEOMETOR ecosystem.
+``{{ github_id }}/{{ github_repo_id }}`` is part of the `GEOMETOR Digital Library <https://geometor.com>`_—providing exact symbolic geometry infrastructure, interactive visualization, and analytical tooling across the GEOMETOR ecosystem.
 {% else -%}
 ``{{ github_id }}/{{ github_repo_id }}`` provides {{ summary }} within the **{{ org_title }}** platform.
 {% endif %}
 
 {% if archetype == "codex" -%}
-Books in This Archive
----------------------
+Editions in This Repository
+---------------------------
 
-- `{{ book_title }} <{{ live_url }}{{ edition_slug }}/>`_ — Scholarly multi-track Book Codex of **{{ book_author }}** (``docsrc/{{ edition_slug }}/``).
+- `{{ book_title }} <{{ live_url }}{{ edition_slug }}/>`_ — Digital Edition of **{{ book_author }}** (``docsrc/{{ edition_slug }}/``).
 
 Repository Contents
 -------------------
@@ -32,10 +32,10 @@ Repository Contents
 - ``resources/`` — Primary-source folio scans, ``structure_map.json``, and structured scholarly registries (``persons.json``, ``citations.json``, ``glossary.json``).
 - ``src/{{ package_namespace }}/{{ package_name }}/`` — Edition utilities and verification helpers.
 {% elif archetype == "catalog" -%}
-Catalogs in This Archive
-------------------------
+Catalogs in This Repository
+---------------------------
 
-- `{{ book_title }} <{{ live_url }}catalog/>`_ — Exact symbolic catalog & concordance inspired by **{{ book_author }}** (``docsrc/catalog/``).
+- `{{ book_title }} <{{ live_url }}catalog/>`_ — Exact symbolic Catalog inspired by **{{ book_author }}** (``docsrc/catalog/``).
 
 Repository Contents
 -------------------
@@ -66,8 +66,8 @@ Local Build & Verification
    uv run --no-sync pytest
    ruff check src tests demos
 {% if org_title == "GEOMETOR" %}
-Part of the GEOMETOR Knowledge Archive
---------------------------------------
+Part of the GEOMETOR Digital Library
+------------------------------------
 
-Explore all **74 Book Codices** and **11 Mathematical Catalogs** at https://geometor.com/books/.
+Explore all **Digital Editions** and **Catalogs** at https://geometor.com/books/.
 {% endif %}
