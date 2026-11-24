@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>svxiv</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body data-theme="dark" data-mode="single">
+  <main id="viewport" tabindex="0">
+    <!-- Single-View Interactive Vector/Raster Stage -->
+    <section id="single-view" aria-label="Single image view">
+      <div id="stage-frame">
+        <div id="single-ring"></div>
+        <div id="split-secondary" hidden>
+          <div id="split-secondary-content"></div>
+          <div id="split-secondary-label"></div>
+        </div>
+        <div id="wireframe-host" hidden></div>
+      </div>
+      <div id="split-handle" hidden role="separator" aria-orientation="vertical" title="Drag to compare">
+        <div class="split-knob"></div>
+      </div>
+      <div id="split-badges" hidden>
+        <span id="split-badge-left"></span>
+        <span id="split-badge-right"></span>
+      </div>
+    </section>
+
+    <!-- Virtualized Thumbnail Grid (-t) -->
+    <section id="grid-view" hidden aria-label="Thumbnail grid">
+      <div id="grid-spacer">
+        <div id="grid-layer"></div>
+      </div>
+    </section>
+
+    <!-- Empty State (when filter matches 0 items) -->
+    <div id="empty-state" hidden>No matching items</div>
+
+    <!-- Floating Inspect HUD (d) -->
+    <aside id="inspect-hud" hidden>
+      <div class="hud-title">INSPECT</div>
+      <div id="inspect-body"></div>
+    </aside>
+
+    <!-- Chord Prompt Banner (L 1-6 / C-x <key>) -->
+    <div id="chord-banner" hidden></div>
+
+    <!-- Transient Toast Notification -->
+    <div id="toast" hidden></div>
+
+    <!-- Help Cheat-Sheet Overlay (?) -->
+    <aside id="help-overlay" hidden>
+      <div class="help-card">
+        <div class="help-header">
+          <strong>svxiv</strong> — Keybindings
+          <span class="help-hint">Press ? or Esc to close</span>
+        </div>
+        <div class="help-grid">
+          <div><kbd>Enter</kbd> Single ↔ Grid</div>
+          <div><kbd>Space</kbd>/<kbd>n</kbd>, <kbd>Bksp</kbd>/<kbd>p</kbd> Next / Prev</div>
+          <div><kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd> Move / Pan</div>
+          <div><kbd>g</kbd> / <kbd>G</kbd> / <kbd>Ng</kbd> First / Last / #N</div>
+          <div><kbd>m</kbd> / <kbd>M</kbd> / <kbd>u</kbd> Mark / Invert / Clear</div>
+          <div><kbd>C-n</kbd> / <kbd>C-p</kbd> Next / Prev marked</div>
+          <div><kbd>+</kbd><kbd>-</kbd><kbd>=</kbd><kbd>w</kbd><kbd>W</kbd><kbd>e</kbd> Zoom / Fit modes</div>
+          <div><kbd>/</kbd> Live fuzzy filter</div>
+          <div><kbd>t</kbd> / <kbd>T</kbd> Theme cycle</div>
+          <div><kbd>c</kbd> / <kbd>C</kbd> CSS profile / Repo CSS</div>
+          <div><kbd>o</kbd> Facsimile opacity (100/40/0%)</div>
+          <div><kbd>L</kbd> then <kbd>1</kbd>–<kbd>6</kbd> (<kbd>0</kbd>) Toggle SVG layers</div>
+          <div><kbd>d</kbd> Live data-ref hover HUD</div>
+          <div><kbd>s</kbd> Split compare (PNG / Light / Marked)</div>
+          <div><kbd>v</kbd> viewBox wireframe &amp; grid</div>
+          <div><kbd>f</kbd> / <kbd>b</kbd> / <kbd>r</kbd> Fullscreen / Bar / Reload</div>
+          <div><kbd>C-x &lt;k&gt;</kbd> External key-handler</div>
+          <div><kbd>P</kbd> Pin to Clerk focus.json</div>
+          <div><kbd>[</kbd> / <kbd>]</kbd> Tile size / Split divider</div>
+          <div><kbd>q</kbd> Quit (emit marked with -o)</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Live Fuzzy Filter Bar (/) -->
+  <div id="filter-bar" hidden>
+    <span class="filter-prompt">/</span>
+    <input id="filter-input" type="text" autocomplete="off" spellcheck="false" placeholder="Filter by filename or path...">
+    <span id="filter-count"></span>
+  </div>
+
+  <!-- Status Bar (b to toggle) -->
+  <footer id="status-bar">
+    <div class="bar-left">
+      <span id="bar-index" class="pill accent">0/0</span>
+      <span id="bar-mark" class="pill mark" hidden>★</span>
+      <span id="bar-name" class="bar-path">Loading…</span>
+    </div>
+    <div class="bar-right">
+      <span id="bar-filter-badge" class="pill filter" hidden></span>
+      <span id="bar-split" class="pill" hidden></span>
+      <span id="bar-layers" class="pill" hidden></span>
+      <span id="bar-opacity" class="pill" hidden></span>
+      <span id="bar-profile" class="pill">css:auto</span>
+      <span id="bar-repo-css" class="pill" hidden>repo-css</span>
+      <span id="bar-theme" class="pill">dark</span>
+      <span id="bar-zoom" class="pill">fit</span>
+      <span id="bar-marked-count" class="pill mark" hidden></span>
+    </div>
+  </footer>
+
+  <script src="viewer.js"></script>
+</body>
+</html>
