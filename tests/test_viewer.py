@@ -10,6 +10,7 @@ import stat
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -671,4 +672,110 @@ def test_webkit2_interactive_window_grid_filter_mark_quit(tmp_path: Path) -> Non
     GLib.source_remove(timeout_id)
 
     assert marked_out == [str(f2.resolve())]
+
+
+def test_viewer_assets_avoid_lazy_detached_img_and_gpu_scale_blur() -> None:
+    """Guard against detached loading='lazy' PNG grid deadlock and GPU scale blur."""
+    static_dir = Path(__file__).resolve().parents[1] / "src/photon_platform/clerk/viewer/static"
+    js_text = (static_dir / "viewer.js").read_text(encoding="utf-8")
+    css_text = (static_dir / "viewer.css").read_text(encoding="utf-8")
+    assert 'img.loading = "lazy"' not in js_text
+    assert "MAX_STAGE_DIM" in js_text
+    assert "will-change: transform" not in css_text
+
+
+@pytest.mark.skipif(
+    not _has_webkit_and_display(),
+    reason="Requires PyGObject + WebKit2GTK 4.0 and an active X11/Wayland/Xvfb display",
+)
+def test_webkit2_grid_png_thumbnails_and_crisp_svg_zoom(tmp_path: Path) -> None:
+    """Verify multiple PNG tiles load in grid mode and zoomed SVG uses layout width."""
+    from photon_platform.clerk.viewer.app import SvxivWindow
+
+    Gtk, _, _, GLib, _, _ = load_gtk_webkit()
+
+    p1 = tmp_path / "01_a.png"
+    p2 = tmp_path / "02_b.png"
+    s1 = tmp_path / "03_c.svg"
+    p1.write_bytes(_MINI_PNG)
+    p2.write_bytes(_MINI_PNG)
+    s1.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" class="euclid-graphic" viewBox="0 0 400 300">'
+        '<circle class="geom-circle" cx="200" cy="150" r="100"/>'
+        "</svg>",
+        encoding="utf-8",
+    )
+
+    items = discover_items([str(tmp_path)], base_dir=tmp_path)
+    cfg = ViewerConfig(thumbnail_mode=True, theme="dark", profile="auto")
+    session = ViewerSession(items, cfg)
+    probe_results: dict[str, Any] = {}
+
+    win = SvxivWindow(session, on_closed=lambda _m: Gtk.main_quit())
+    win.show()
+
+    def _finish_zoom(_wv: Any, res: Any) -> None:
+        val = win.webview.evaluate_javascript_finish(res)
+        probe_results["zoom"] = json.loads(val.to_string()) if val else {}
+        win.window.destroy()
+        Gtk.main_quit()
+
+    def _check_zoom() -> bool:
+        win.webview.evaluate_javascript(
+            "JSON.stringify({"
+            "w: parseFloat(document.getElementById('stage-frame').style.width || '0'),"
+            "transform: document.getElementById('stage-frame').style.transform"
+            "})",
+            -1,
+            None,
+            None,
+            None,
+            _finish_zoom,
+        )
+        return False
+
+    def _finish_grid(_wv: Any, res: Any) -> None:
+        val = win.webview.evaluate_javascript_finish(res)
+        probe_results["grid"] = json.loads(val.to_string()) if val else {}
+        # Jump to SVG tile (index 2 -> '3g'), open single view, zoom in 4x
+        win.webview.evaluate_javascript(
+            "window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));"
+            "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g' }));"
+            "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));"
+            "setTimeout(() => {"
+            "  for (let i = 0; i < 4; i++) {"
+            "    window.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));"
+            "  }"
+            "}, 150);",
+            -1,
+            None,
+            None,
+            None,
+            None,
+        )
+        GLib.timeout_add(450, _check_zoom)
+
+    def _check_grid() -> bool:
+        win.webview.evaluate_javascript(
+            "JSON.stringify({"
+            "imgs: document.querySelectorAll('.grid-tile .tile-preview img').length,"
+            "placeholders: document.querySelectorAll('.grid-tile .tile-placeholder').length"
+            "})",
+            -1,
+            None,
+            None,
+            None,
+            _finish_grid,
+        )
+        return False
+
+    GLib.timeout_add(700, _check_grid)
+    timeout_id = GLib.timeout_add(8000, Gtk.main_quit)
+    Gtk.main()
+    GLib.source_remove(timeout_id)
+
+    assert probe_results["grid"] == {"imgs": 2, "placeholders": 0}
+    assert probe_results["zoom"]["transform"] == "none"
+    assert probe_results["zoom"]["w"] > 900
+
 

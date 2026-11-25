@@ -344,12 +344,12 @@
     return [w, h];
   };
 
+  const MAX_STAGE_DIM = 8192;
+
   const computeStageSize = (naturalW, naturalH, isSvg = false) => {
     const [w, h] = normalizeStageSize(naturalW, naturalH, isSvg);
     state.contentW = w;
     state.contentH = h;
-    elStageFrame.style.width = `${state.contentW}px`;
-    elStageFrame.style.height = `${state.contentH}px`;
   };
 
   const updateSplitPosition = () => {
@@ -371,7 +371,18 @@
   };
 
   const applyTransform = () => {
-    elStageFrame.style.transform = `translate3d(${state.tx.toFixed(2)}px, ${state.ty.toFixed(2)}px, 0) scale(${state.zoom.toFixed(5)})`;
+    const maxBase = Math.max(1, state.contentW, state.contentH);
+    const maxRaw = maxBase * state.zoom;
+    const layoutScale = maxRaw > MAX_STAGE_DIM ? MAX_STAGE_DIM / maxBase : state.zoom;
+    const residualScale = state.zoom / layoutScale;
+
+    elStageFrame.style.width = `${(state.contentW * layoutScale).toFixed(2)}px`;
+    elStageFrame.style.height = `${(state.contentH * layoutScale).toFixed(2)}px`;
+    elStageFrame.style.left = `${state.tx.toFixed(2)}px`;
+    elStageFrame.style.top = `${state.ty.toFixed(2)}px`;
+    elStageFrame.style.transform =
+      residualScale > 1.0001 ? `scale(${residualScale.toFixed(5)})` : "none";
+
     updateSplitPosition();
     updateStatusBar();
   };
@@ -755,7 +766,14 @@
     gridState.queue.length = 0;
     for (const rec of gridState.mounted.values()) {
       rec.cancelled = true;
+      if (rec.task) rec.task.cancelled = true;
       if (rec.abort) rec.abort.abort();
+      if (rec.imgEl) {
+        rec.imgEl.onload = null;
+        rec.imgEl.onerror = null;
+        rec.imgEl.src = "";
+        rec.imgEl = null;
+      }
       if (rec.idleId && typeof cancelIdleCallback === "function") {
         cancelIdleCallback(rec.idleId);
       }
@@ -816,22 +834,43 @@
       el: tile,
       previewEl: preview,
       abort: null,
+      imgEl: null,
       idleId: null,
       cancelled: false,
     };
     gridState.mounted.set(pos, rec);
 
     if (item.kind === "raster") {
-      const img = document.createElement("img");
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.src = route("item", String(item.i));
-      img.onload = () => {
-        if (!rec.cancelled) {
-          preview.innerHTML = "";
-          preview.appendChild(img);
-        }
+      const task = {
+        cancelled: false,
+        run: () =>
+          new Promise((resolve) => {
+            if (rec.cancelled) {
+              resolve();
+              return;
+            }
+            const img = document.createElement("img");
+            img.decoding = "async";
+            rec.imgEl = img;
+            img.onload = () => {
+              if (!rec.cancelled) {
+                preview.innerHTML = "";
+                preview.appendChild(img);
+              }
+              resolve();
+            };
+            img.onerror = () => {
+              if (!rec.cancelled) {
+                placeholder.textContent = "ERR";
+              }
+              resolve();
+            };
+            img.src = route("item", String(item.i));
+          }),
       };
+      rec.task = task;
+      gridState.queue.push(task);
+      pumpTileQueue();
       return;
     }
 
@@ -893,6 +932,12 @@
         rec.cancelled = true;
         if (rec.task) rec.task.cancelled = true;
         if (rec.abort) rec.abort.abort();
+        if (rec.imgEl) {
+          rec.imgEl.onload = null;
+          rec.imgEl.onerror = null;
+          rec.imgEl.src = "";
+          rec.imgEl = null;
+        }
         if (rec.idleId && typeof cancelIdleCallback === "function") {
           cancelIdleCallback(rec.idleId);
         }
