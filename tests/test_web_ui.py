@@ -1,0 +1,236 @@
+"""Headless GTK3 + WebKit2GTK end-to-end smoke test for the Clerk Desktop-Web UI."""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import subprocess
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+
+from photon_platform.clerk.config import ClerkConfig
+from photon_platform.clerk.server.app import create_app
+
+_TINY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAADklEQVR42mNgGAWDCgAAADAAAYaT3W4AAAAASUVORK5CYII="
+)
+
+
+def _build_fixture_ws(tmp_path: Path) -> tuple[ClerkConfig, Path]:
+    ws = tmp_path / "PROJECTS"
+    repo = ws / "geometor" / "euclid_demo"
+    (repo / "docsrc").mkdir(parents=True)
+    (repo / "pyproject.toml").write_text(
+        '[project]\nname = "euclid-demo"\nversion = "0.2.0"\ndescription = "Demo"\n',
+        encoding="utf-8",
+    )
+    (repo / "docsrc" / "index.rst").write_text(
+        ":layout: book\n:book_title: Euclid Demo\n\nEuclid Demo\n===========\n",
+        encoding="utf-8",
+    )
+    (repo / "docsrc" / "0001.g1.png").write_bytes(_TINY_PNG)
+    (repo / "docsrc" / "0001.g1.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="euclid-graphic">'
+        '<circle cx="60" cy="60" r="40" class="circle" stroke="var(--geom-gold, #e8b85a)" fill="none" stroke-width="2"/>'
+        "</svg>",
+        encoding="utf-8",
+    )
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.email", "t@e.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "Tester"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+
+    cfg = ClerkConfig(
+        projects_dir=ws,
+        config_dir=tmp_path / "cfg",
+        cache_dir=tmp_path / "cache",
+        state_dir=tmp_path / "state",
+    )
+    return cfg, repo
+
+
+@pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="Requires X11/Xvfb DISPLAY")
+def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
+    """Drive the real Clerk Web UI in WebKit2GTK routed in-process to FastAPI ASGI."""
+    from photon_platform.clerk.viewer.app import load_gtk_webkit
+
+    Gtk, _Gdk, WebKit2, GLib, Gio, _Soup = load_gtk_webkit()
+
+    cfg, repo = _build_fixture_ws(tmp_path)
+    app = create_app(cfg)
+
+    with TestClient(app) as client:
+        ctx = WebKit2.WebContext.new_ephemeral()
+        sec = ctx.get_security_manager()
+        sec.register_uri_scheme_as_secure("clerk")
+        sec.register_uri_scheme_as_cors_enabled("clerk")
+
+        def _handle_scheme(request: Any) -> None:
+            parts = urlsplit(request.get_uri())
+            target = parts.path or "/"
+            if parts.query:
+                target = f"{target}?{parts.query}"
+
+            if parts.path == "/api/events":
+                body = b'event: connected\ndata: {"ok": true}\n\n'
+                mime = "text/event-stream"
+            else:
+                resp = client.get(target)
+                body = resp.content
+                mime = resp.headers.get("content-type", "application/octet-stream").split(";", 1)[0]
+
+            stream = Gio.MemoryInputStream.new_from_bytes(GLib.Bytes.new(body))
+            request.finish(stream, len(body), mime)
+
+        ctx.register_uri_scheme("clerk", _handle_scheme)
+
+        results: dict[str, Any] = {}
+        win = Gtk.Window(title="Clerk Web UI Test")
+        win.set_default_size(1280, 820)
+        webview = WebKit2.WebView.new_with_context(ctx)
+        win.add(webview)
+        win.show_all()
+
+        def _eval(js: str, cb: Any) -> None:
+            def _done(wv: Any, res: Any) -> None:
+                try:
+                    val = wv.run_javascript_finish(res).get_js_value().to_json(0)
+                    cb(json.loads(val) if val else None)
+                except Exception as exc:  # noqa: BLE001
+                    cb({"__error__": str(exc)})
+
+            webview.run_javascript(js, None, _done)
+
+        def _step1_check_dashboard() -> bool:
+            _eval(
+                """(() => ({
+                    orgCount: document.querySelectorAll('.org-card').length,
+                    kpiCount: document.querySelectorAll('.kpi-card').length,
+                    text: document.body.innerText.slice(0, 300)
+                }))()""",
+                _after_step1,
+            )
+            return False
+
+        def _after_step1(res: Any) -> None:
+            if not res or res.get("orgCount", 0) < 1:
+                GLib.timeout_add(150, _step1_check_dashboard)
+                return
+            results["dashboard"] = res
+            target = str(repo / "docsrc")
+            _eval(
+                f"""(() => {{
+                    window.location.hash = '#path=' + encodeURIComponent({json.dumps(target)});
+                    setTimeout(() => document.querySelector('.mode-btn[data-mode="files"]').click(), 250);
+                    return true;
+                }})()""",
+                lambda _: GLib.timeout_add(650, _step2_check_miller),
+            )
+
+        def _step2_check_miller() -> bool:
+            _eval(
+                """(() => {
+                    const rows = Array.from(document.querySelectorAll('#col-current .miller-row'));
+                    const svgRow = rows.find(r => r.textContent.includes('0001.g1.svg'));
+                    if (svgRow) svgRow.click();
+                    return { rowCount: rows.length, foundSvg: Boolean(svgRow) };
+                })()""",
+                _after_step2_click,
+            )
+            return False
+
+        def _after_step2_click(res: Any) -> None:
+            results["miller_click"] = res
+            GLib.timeout_add(500, _step3_check_svg_shadow)
+
+        def _step3_check_svg_shadow() -> bool:
+            _eval(
+                """(() => {
+                    const host = document.getElementById('preview-svg-host');
+                    const sr = host && host.shadowRoot;
+                    return {
+                        hasShadow: Boolean(sr),
+                        hasSvg: Boolean(sr && sr.querySelector('svg')),
+                        sheets: sr ? sr.adoptedStyleSheets.length : 0
+                    };
+                })()""",
+                _after_step3,
+            )
+            return False
+
+        def _after_step3(res: Any) -> None:
+            results["svg_shadow"] = res
+            _eval(
+                """(() => {
+                    document.querySelector('.mode-btn[data-mode="gallery"]').click();
+                    return true;
+                })()""",
+                lambda _: GLib.timeout_add(750, _step4_check_gallery),
+            )
+
+        def _step4_check_gallery() -> bool:
+            _eval(
+                """(() => {
+                    const tiles = document.querySelectorAll('.gallery-tile');
+                    const imgs = Array.from(document.querySelectorAll('.gallery-tile-preview img'));
+                    const loadedImgs = imgs.filter(i => i.complete && i.naturalWidth > 0).length;
+                    const svgHosts = document.querySelectorAll('.gallery-tile-preview .svg-shadow-host').length;
+                    document.getElementById('btn-palette').click();
+                    return { tiles: tiles.length, imgs: imgs.length, loadedImgs, svgHosts };
+                })()""",
+                _after_step4,
+            )
+            return False
+
+        def _after_step4(res: Any) -> None:
+            results["gallery"] = res
+            GLib.timeout_add(400, _step5_check_palette)
+
+        def _step5_check_palette() -> bool:
+            _eval(
+                """(() => ({
+                    paletteVisible: !document.getElementById('palette-modal').hidden,
+                    actionCount: document.querySelectorAll('.palette-row').length
+                }))()""",
+                _finish,
+            )
+            return False
+
+        def _finish(res: Any) -> None:
+            results["palette"] = res
+            win.destroy()
+            Gtk.main_quit()
+
+        def _timeout_fail() -> bool:
+            results["timeout"] = True
+            win.destroy()
+            Gtk.main_quit()
+            return False
+
+        def _on_load_changed(_wv: Any, ev: Any) -> None:
+            if ev == WebKit2.LoadEvent.FINISHED:
+                GLib.timeout_add(400, _step1_check_dashboard)
+
+        webview.connect("load-changed", _on_load_changed)
+        GLib.timeout_add(14000, _timeout_fail)
+        webview.load_uri("clerk://local/")
+        Gtk.main()
+
+    assert not results.get("timeout"), f"Web UI test timed out: {results}"
+    assert results["dashboard"]["orgCount"] == 1
+    assert results["dashboard"]["kpiCount"] >= 4
+    assert results["miller_click"]["foundSvg"] is True
+    assert results["svg_shadow"]["hasShadow"] is True
+    assert results["svg_shadow"]["hasSvg"] is True
+    assert results["svg_shadow"]["sheets"] >= 2
+    assert results["gallery"]["tiles"] == 2
+    assert results["gallery"]["loadedImgs"] >= 1
+    assert results["gallery"]["svgHosts"] >= 1
+    assert results["palette"]["paletteVisible"] is True
+    assert results["palette"]["actionCount"] >= 1

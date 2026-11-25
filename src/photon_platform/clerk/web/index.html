@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PHOTON Clerk</title>
+  <link rel="stylesheet" href="/static/clerk.css" />
+</head>
+<body data-svg-theme="dark">
+  <!-- Ranger-Style Tab Bar -->
+  <header id="tab-bar">
+    <div id="tabs-list" role="tablist" aria-label="Workspace Tabs"></div>
+    <button id="btn-new-tab" class="icon-btn" title="New Tab (gn / Ctrl+T)">+</button>
+    <div class="tab-spacer"></div>
+    <button id="btn-focus-pill" class="pill-btn focus-pill" title="Shared Human-AI Focus Slots (g)">
+      <span class="dot"></span>
+      <span id="focus-pill-label">Focus: none</span>
+    </button>
+    <button id="btn-new-window" class="pill-btn" title="New Independent Window (Ctrl+Shift+N)">New Window</button>
+    <a class="pill-btn" href="/docs" target="_blank" rel="noopener" title="Interactive OpenAPI / Swagger Docs">API /docs</a>
+    <span id="sse-badge" class="sse-dot" title="SSE Live Sync"></span>
+  </header>
+
+  <!-- Navigation Breadcrumb & Mode Bar -->
+  <nav id="top-bar">
+    <div class="top-left">
+      <button id="btn-up" class="icon-btn" title="Parent Directory (h)">↑</button>
+      <div id="breadcrumbs" aria-label="Path Breadcrumbs"></div>
+      <span id="ctx-badge" class="pill accent">workspace</span>
+    </div>
+    <div class="top-right">
+      <div id="mode-switcher" role="group" aria-label="View Modes">
+        <button class="mode-btn" data-mode="dashboard" title="Adaptive Dashboard (D)"><kbd>D</kbd> Dashboard</button>
+        <button class="mode-btn" data-mode="files" title="Ranger 3-Column Files (F)"><kbd>F</kbd> Files</button>
+        <button class="mode-btn" data-mode="gallery" title="Media Contact Sheet (I)"><kbd>I</kbd> Gallery</button>
+        <button class="mode-btn" data-mode="git" title="Git Status &amp; Diff (G)"><kbd>G</kbd> Git</button>
+        <button class="mode-btn" data-mode="todos" title="Ordered Todos (T)"><kbd>T</kbd> Todos</button>
+      </div>
+      <button id="btn-pin-focus" class="pill-btn" title="Pin current node/selection to AI Focus (P)">Pin Focus</button>
+      <button id="btn-palette" class="pill-btn accent" title="Command Palette (Ctrl+P or :)">Actions</button>
+      <button id="btn-refresh" class="icon-btn" title="Refresh (Ctrl+R)">↻</button>
+      <button id="btn-help" class="icon-btn" title="Keyboard Shortcuts (?)">?</button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace Stage -->
+  <main id="main-stage">
+    <!-- 1. Adaptive Dashboard View (Workspace / Org / Repo) -->
+    <section id="dashboard-view" class="stage-view" hidden></section>
+
+    <!-- 2. Ranger 3-Column Miller View -->
+    <section id="miller-view" class="stage-view" hidden>
+      <div id="miller-toolbar">
+        <div class="toolbar-group">
+          <button id="btn-hidden" class="tool-btn" title="Toggle hidden dotfiles (.)">. Hidden</button>
+          <button id="btn-flatten" class="tool-btn" title="Toggle recursive flatten (z_ / z0)">Flatten</button>
+          <span class="sep"></span>
+          <button id="btn-mkdir" class="tool-btn" title="New Folder / File (N)">+ New</button>
+          <button id="btn-rename" class="tool-btn" title="Rename selected (R)">Rename</button>
+          <button id="btn-yank" class="tool-btn" title="Yank / Copy (y)">Yank</button>
+          <button id="btn-cut" class="tool-btn" title="Cut / Move (d)">Cut</button>
+          <button id="btn-paste" class="tool-btn" title="Paste into current dir (p)">Paste</button>
+          <button id="btn-trash" class="tool-btn danger" title="Move to desktop trash (x)">Trash</button>
+        </div>
+        <div class="toolbar-group">
+          <span id="clipboard-indicator" class="pill" hidden></span>
+          <button id="btn-open-svxiv" class="tool-btn" title="Open in svxiv">svxiv</button>
+          <button id="btn-open-editor" class="tool-btn" title="Open in nvim (e)">nvim</button>
+          <button id="btn-open-term" class="tool-btn" title="Open Terminal here">Term</button>
+        </div>
+      </div>
+      <div id="miller-columns">
+        <div id="col-parent" class="miller-col" aria-label="Parent Directory"></div>
+        <div id="col-current" class="miller-col" aria-label="Current Directory"></div>
+        <div id="col-preview" class="miller-preview" aria-label="Live Preview"></div>
+      </div>
+    </section>
+
+    <!-- 3. Media Contact Sheet Gallery View -->
+    <section id="gallery-view" class="stage-view" hidden>
+      <div id="gallery-toolbar">
+        <div class="toolbar-group">
+          <select id="gallery-kind" aria-label="Media Kind">
+            <option value="images">Images (SVG + Raster)</option>
+            <option value="svgs">SVGs Only</option>
+            <option value="rasters">Rasters Only</option>
+            <option value="videos">Videos</option>
+            <option value="audio">Audio</option>
+            <option value="docs">Docs</option>
+            <option value="all">All Media</option>
+          </select>
+          <div id="gallery-presets" class="preset-pills">
+            <button class="preset-btn is-active" data-preset="all">All</button>
+            <button class="preset-btn" data-preset="folios">Folios</button>
+            <button class="preset-btn" data-preset="plates">Plates</button>
+            <button class="preset-btn" data-preset="vectors">Vectors</button>
+            <button class="preset-btn" data-preset="social">Social</button>
+            <button class="preset-btn" data-preset="medallions">Medallions</button>
+          </div>
+          <input id="gallery-pattern" type="text" placeholder="Filter filename / glob..." />
+        </div>
+        <div class="toolbar-group">
+          <span id="gallery-stats" class="pill">0 items</span>
+          <button id="btn-gallery-theme" class="tool-btn" title="Cycle SVG theme (t)">Theme: dark</button>
+          <button id="btn-gallery-svxiv" class="tool-btn accent" title="Open marked or current dir in svxiv">Open in svxiv</button>
+          <button id="btn-gallery-pin" class="tool-btn" title="Pin marked assets to AI Focus (P)">Pin to AI</button>
+        </div>
+      </div>
+      <div id="gallery-grid"></div>
+    </section>
+
+    <!-- 4. Git Status & Diff View -->
+    <section id="git-view" class="stage-view" hidden></section>
+
+    <!-- 5. Ordered Todos View -->
+    <section id="todos-view" class="stage-view" hidden></section>
+  </main>
+
+  <!-- Live Filter Bar (/) -->
+  <div id="filter-bar" hidden>
+    <span class="filter-prompt">/</span>
+    <input id="filter-input" type="text" placeholder="Filter items (Esc to clear, Enter to keep)..." />
+    <span id="filter-count"></span>
+    <button id="btn-filter-clear" class="icon-btn" title="Clear filter">×</button>
+  </div>
+
+  <!-- Collapsible Action Output Console Drawer -->
+  <section id="console-drawer" hidden>
+    <div class="console-header">
+      <div class="console-title">
+        <span id="console-status-dot" class="status-dot"></span>
+        <strong id="console-action-id">Action Output</strong>
+        <span id="console-meta" class="muted"></span>
+      </div>
+      <button id="btn-console-close" class="icon-btn" title="Close console">×</button>
+    </div>
+    <pre id="console-output"></pre>
+  </section>
+
+  <!-- Status Bar -->
+  <footer id="status-bar">
+    <div class="bar-left">
+      <span id="status-path" class="bar-path"></span>
+      <span id="status-mark" class="pill mark" hidden></span>
+      <span id="status-filter" class="pill filter" hidden></span>
+    </div>
+    <div class="bar-right">
+      <span id="status-info" class="pill">Ready</span>
+      <span id="status-hint" class="muted"><kbd>Ctrl+P</kbd> Actions · <kbd>g</kbd> Jump · <kbd>?</kbd> Help</span>
+    </div>
+  </footer>
+
+  <!-- Command Palette Modal (Ctrl+P / :) -->
+  <div id="palette-modal" class="modal-backdrop" hidden>
+    <div class="modal-card palette-card">
+      <div class="modal-header">
+        <strong>Command Palette — Context Actions</strong>
+        <label class="dry-run-toggle">
+          <input id="palette-dry-run" type="checkbox" />
+          <span>Dry run</span>
+        </label>
+      </div>
+      <input id="palette-input" type="text" placeholder="Type action id, category, or keyword..." autocomplete="off" />
+      <div id="palette-list" class="modal-list"></div>
+      <div class="modal-footer">
+        <input id="palette-params" type="text" placeholder='Optional JSON params (e.g. {"message": "note"})' />
+        <span class="muted"><kbd>↑/↓</kbd> select · <kbd>Enter</kbd> run · <kbd>Esc</kbd> close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick-Jump Bookmarks & Focus Modal (g) -->
+  <div id="jump-modal" class="modal-backdrop" hidden>
+    <div class="modal-card jump-card">
+      <div class="modal-header">
+        <strong>Quick Jump — Bookmarks &amp; Focus Slots</strong>
+        <button class="icon-btn modal-close" data-close="jump-modal">×</button>
+      </div>
+      <div id="jump-body" class="jump-grid"></div>
+    </div>
+  </div>
+
+  <!-- Generic Input / Confirm Modal (Rename, Mkdir, Touch, Trash, Focus Note) -->
+  <div id="input-modal" class="modal-backdrop" hidden>
+    <div class="modal-card input-card">
+      <div class="modal-header">
+        <strong id="input-modal-title">Prompt</strong>
+        <button class="icon-btn modal-close" data-close="input-modal">×</button>
+      </div>
+      <p id="input-modal-desc" class="muted"></p>
+      <div id="input-modal-extra"></div>
+      <input id="input-modal-field" type="text" />
+      <div class="modal-actions">
+        <button id="input-modal-cancel" class="pill-btn">Cancel</button>
+        <button id="input-modal-ok" class="pill-btn accent">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Help Overlay (?) -->
+  <div id="help-modal" class="modal-backdrop" hidden>
+    <div class="modal-card help-card">
+      <div class="modal-header">
+        <strong>PHOTON Clerk — Keyboard Reference</strong>
+        <span class="muted">Press <kbd>?</kbd> or <kbd>Esc</kbd> to close</span>
+      </div>
+      <div class="help-grid">
+        <div><kbd>D</kbd> / <kbd>F</kbd> / <kbd>I</kbd> / <kbd>G</kbd> / <kbd>T</kbd> Switch Dashboard, Files, Gallery, Git, Todos</div>
+        <div><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> / Arrows Ranger Miller navigation</div>
+        <div><kbd>Enter</kbd> Open directory, repo, or file</div>
+        <div><kbd>/</kbd> Live incremental filter</div>
+        <div><kbd>.</kbd> Toggle dotfiles · <kbd>z</kbd> Toggle recursive flatten</div>
+        <div><kbd>Space</kbd> / <kbd>m</kbd> Mark/unmark item · <kbd>v</kbd> Clear marks</div>
+        <div><kbd>y</kbd> Yank (copy) · <kbd>d</kbd> Cut · <kbd>p</kbd> Paste</div>
+        <div><kbd>R</kbd> Rename · <kbd>N</kbd> New dir/file · <kbd>x</kbd> Safe trash</div>
+        <div><kbd>t</kbd> Cycle SVG theme · <kbd>o</kbd> Toggle facsimile underlay</div>
+        <div><kbd>e</kbd> Open in nvim · <kbd>O</kbd> Open in svxiv / opener</div>
+        <div><kbd>P</kbd> Pin selection to shared Human-AI Focus</div>
+        <div><kbd>Ctrl+P</kbd> / <kbd>:</kbd> Context Command Palette</div>
+        <div><kbd>g</kbd> Bookmarks &amp; AI Focus quick-jump</div>
+        <div><kbd>gn</kbd> / <kbd>Ctrl+T</kbd> New tab · <kbd>gt</kbd>/<kbd>gT</kbd> Cycle · <kbd>gc</kbd> Close</div>
+        <div><kbd>Alt+1..9</kbd> Switch tab directly</div>
+        <div><kbd>Ctrl+Shift+N</kbd> Spawn new independent window</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Stack (including SSE AI Focus Handoff) -->
+  <div id="toast-stack"></div>
+
+  <script type="module" src="/static/clerk.js"></script>
+</body>
+</html>

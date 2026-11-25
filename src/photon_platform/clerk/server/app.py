@@ -1,0 +1,740 @@
+"""FastAPI ASGI application for ``clerkd`` (Ranger-in-the-Browser + Human-AI API + SSE)."""
+
+from __future__ import annotations
+
+import ast
+import asyncio
+import contextlib
+import mimetypes
+import os
+import re
+import shutil
+import subprocess
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, PlainTextResponse, Response, StreamingResponse
+
+from .. import __version__
+from ..actions.registry import get_default_registry
+from ..census import inspect_node, sweep_workspace
+from ..config import ClerkConfig, load_config, load_openers, load_services, resolve_opener
+from ..context import classify_file_kind, determine_context
+from ..focus import DEFAULT_SLOT, clear_focus, get_focus, list_focus_slots, set_focus
+from ..fs import (
+    copy_paths,
+    create_dir,
+    create_file,
+    flatten_tree,
+    move_paths,
+    rename_path,
+    trash_paths,
+)
+from ..media import query_media
+from ..service import control_service, service_logs, service_status
+from ..track.core import _get_summary, get_todos
+from ..viewer.files import find_paired_raster, find_repo_css
+from ..viewer.styles import BASE_SHADOW_CSS, StyleEngine, get_theme_css
+from ..viewer.svg_utils import extract_svg_metadata, read_svg_text, scope_inline_svg_styles
+from .events import EventBus, watch_focus_file
+from .models import (
+    ClipboardSetRequest,
+    FocusSetRequest,
+    FsCreateRequest,
+    FsRenameRequest,
+    FsTransferRequest,
+    FsTrashRequest,
+    OpenExternalRequest,
+    RunActionRequest,
+)
+
+__all__ = ["create_app"]
+
+WEB_DIR: Path = Path(__file__).resolve().parent.parent / "web"
+
+_TEXT_PREVIEW_EXTS = frozenset(
+    {
+        ".py",
+        ".rst",
+        ".md",
+        ".txt",
+        ".toml",
+        ".yaml",
+        ".yml",
+        ".json",
+        ".css",
+        ".scss",
+        ".js",
+        ".ts",
+        ".html",
+        ".htm",
+        ".sh",
+        ".scr",
+        ".csml",
+        ".csv",
+        ".conf",
+        ".ini",
+        ".cfg",
+        ".tex",
+        ".rs",
+        ".gitignore",
+    }
+)
+
+_IMAGE_EXTS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif"})
+_SVG_EXTS = frozenset({".svg", ".svgz"})
+_VIDEO_EXTS = frozenset({".mp4", ".mkv", ".mov", ".webm", ".avi"})
+_AUDIO_EXTS = frozenset({".wav", ".flac", ".ogg", ".mp3", ".m4a", ".opus"})
+
+_SVG_HREF_RE = re.compile(
+    r"""(?P<prefix><(?:image|feImage)\b[^>]*?\b(?:xlink:)?href\s*=\s*)(?P<quote>["'])(?P<href>[^"']+)(?P=quote)""",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _rewrite_svg_hrefs_for_http(svg_text: str, svg_path: Path) -> str:
+    """Rewrite relative ``<image href="...">`` paths to ``/api/raw?path=...``."""
+
+    def _resolve_asset(rel: str) -> Path | None:
+        candidate = (svg_path.parent / rel).resolve()
+        if candidate.is_file():
+            return candidate
+        parts = svg_path.parent.parts
+        if "docsrc" in parts:
+            idx = len(parts) - 1 - parts[::-1].index("docsrc")
+            mirror = (Path(*parts[:idx], "resources", *parts[idx + 1 :]) / rel).resolve()
+            if mirror.is_file():
+                return mirror
+        return None
+
+    def _replace(match: re.Match[str]) -> str:
+        href = match.group("href").strip()
+        if not href or href.startswith(("data:", "http://", "https://", "svxiv://", "#", "/")):
+            return match.group(0)
+        resolved = _resolve_asset(href)
+        if resolved is None:
+            return match.group(0)
+        url = f"/api/raw?path={quote(str(resolved), safe='')}"
+        return f"{match.group('prefix')}{match.group('quote')}{url}{match.group('quote')}"
+
+    cleaned = re.sub(r"^\s*<\?xml[^?]*\?>\s*", "", svg_text)
+    cleaned = re.sub(r"^\s*<!DOCTYPE[^>]*>\s*", "", cleaned, flags=re.IGNORECASE)
+    cleaned = _SVG_HREF_RE.sub(_replace, cleaned)
+    return scope_inline_svg_styles(cleaned)
+
+
+def _extract_python_symbols(text: str) -> list[dict[str, Any]]:
+    symbols: list[dict[str, Any]] = []
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return symbols
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            methods = [
+                {"name": item.name, "line": item.lineno}
+                for item in node.body
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+            ]
+            symbols.append(
+                {"kind": "class", "name": node.name, "line": node.lineno, "methods": methods}
+            )
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            symbols.append({"kind": "function", "name": node.name, "line": node.lineno})
+    return symbols
+
+
+def _extract_doc_headings(text: str, ext: str) -> list[str]:
+    headings: list[str] = []
+    lines = text.splitlines()
+    if ext == ".md":
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith("#"):
+                headings.append(stripped.lstrip("#").strip())
+    else:
+        for i in range(len(lines) - 1):
+            cur = lines[i].strip()
+            nxt = lines[i + 1].strip()
+            if cur and nxt and len(nxt) >= len(cur) and len(set(nxt)) == 1 and nxt[0] in "=-~^\"`":
+                headings.append(cur)
+    return headings[:40]
+
+
+def _list_directory_entries(
+    directory: Path,
+    *,
+    show_hidden: bool = False,
+    limit: int = 2000,
+) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    try:
+        with os.scandir(directory) as it:
+            scanned = list(it)
+    except OSError:
+        return entries
+
+    def _sort_key(e: os.DirEntry[str]) -> tuple[bool, str]:
+        try:
+            is_dir = e.is_dir(follow_symlinks=True)
+        except OSError:
+            is_dir = False
+        return (not is_dir, e.name.casefold())
+
+    scanned.sort(key=_sort_key)
+    for entry in scanned:
+        if not show_hidden and entry.name.startswith("."):
+            continue
+        try:
+            is_dir = entry.is_dir(follow_symlinks=True)
+            is_symlink = entry.is_symlink()
+            st = entry.stat(follow_symlinks=True)
+        except OSError:
+            continue
+        fpath = Path(entry.path)
+        entries.append(
+            {
+                "name": entry.name,
+                "path": str(fpath.resolve()) if not is_symlink else str(fpath),
+                "is_dir": is_dir,
+                "is_symlink": is_symlink,
+                "size_bytes": 0 if is_dir else st.st_size,
+                "mtime": st.st_mtime,
+                "file_kind": "dir" if is_dir else classify_file_kind(fpath),
+                "has_git": is_dir and (fpath / ".git").exists(),
+            }
+        )
+        if len(entries) >= limit:
+            break
+    return entries
+
+
+def create_app(config: ClerkConfig | None = None) -> FastAPI:
+    """Build and configure the FastAPI ASGI application for ``clerkd``.
+
+    Args:
+        config: Optional :class:`ClerkConfig` override (ideal for isolated tests).
+
+    Returns:
+        Configured :class:`FastAPI` instance.
+    """
+    cfg = config or load_config()
+    bus = EventBus()
+    style_engine = StyleEngine()
+    clipboard: dict[str, Any] = {"mode": "clear", "paths": []}
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        bus.bind_loop(asyncio.get_running_loop())
+        watcher = asyncio.create_task(watch_focus_file(bus, cfg.focus_file_path))
+        try:
+            yield
+        finally:
+            watcher.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await watcher
+
+    app = FastAPI(
+        title="PHOTON Clerk API (clerkd)",
+        description=(
+            "Unified Situational Awareness, Context-Aware Action Registry, "
+            "Ranger-in-the-Browser File Operations, Custom-CSS SVG Engine, "
+            "and Bidirectional Human-AI Focus API across ~/PROJECTS."
+        ),
+        version=__version__,
+        lifespan=lifespan,
+    )
+
+    # ---- Static Web UI ----
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(WEB_DIR / "index.html", media_type="text/html; charset=utf-8")
+
+    @app.get("/static/{filename:path}", include_in_schema=False)
+    def web_static(filename: str) -> FileResponse:
+        target = (WEB_DIR / filename).resolve()
+        if not target.is_relative_to(WEB_DIR.resolve()) or not target.is_file():
+            raise HTTPException(status_code=404, detail="Static file not found")
+        mime, _ = mimetypes.guess_type(str(target))
+        return FileResponse(target, media_type=mime or "application/octet-stream")
+
+    # ---- Health & Configuration ----
+    @app.get("/api/health", tags=["system"])
+    def api_health() -> dict[str, Any]:
+        return {
+            "ok": True,
+            "service": "clerkd",
+            "version": __version__,
+            "projects_dir": str(cfg.projects_dir),
+            "sse_subscribers": bus.subscriber_count,
+        }
+
+    @app.get("/api/config", tags=["system"])
+    def api_config() -> dict[str, Any]:
+        return {
+            "config": cfg.to_dict(),
+            "openers": [o.to_dict() for o in load_openers(cfg)],
+            "services": [s.to_dict() for s in load_services(cfg)],
+        }
+
+    # ---- Situational Awareness & Fleet Sweep ----
+    @app.get("/api/inspect", tags=["awareness"])
+    def api_inspect(
+        path: str | None = Query(default=None),
+        include_children: bool = Query(default=False),
+        refresh: bool = Query(default=False),
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser() if path else cfg.projects_dir
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {target}")
+        return inspect_node(
+            target,
+            include_children=include_children,
+            include_interactive=True,
+            refresh=refresh,
+            config=cfg,
+        )
+
+    @app.get("/api/sweep", tags=["awareness"])
+    def api_sweep(
+        org: str | None = None,
+        dirty: bool = False,
+        non_main: bool = False,
+        ahead: bool = False,
+        missing_docs: bool = False,
+        stale_docs: bool = False,
+        has_todos: bool = False,
+        needs_attention: bool = False,
+        archetype: str | None = None,
+        capability: str | None = None,
+        query: str | None = None,
+        sort_by: str = "health",
+        refresh: bool = False,
+    ) -> dict[str, Any]:
+        res = sweep_workspace(
+            workspace_root=cfg.projects_dir,
+            org=org,
+            dirty=dirty,
+            non_main=non_main,
+            ahead=ahead,
+            missing_docs=missing_docs,
+            stale_docs=stale_docs,
+            has_todos=has_todos,
+            needs_attention=needs_attention,
+            archetype=archetype,
+            capability=capability,
+            query=query,
+            sort_by=sort_by,
+            refresh=refresh,
+            config=cfg,
+        )
+        return res.to_dict()
+
+    # ---- Ranger Miller Listing & Rich Preview ----
+    @app.get("/api/list", tags=["files"])
+    def api_list(
+        path: str | None = Query(default=None),
+        show_hidden: bool = False,
+        flatten: bool = False,
+        limit: int = Query(default=2000, ge=1, le=10000),
+    ) -> dict[str, Any]:
+        resolved = (Path(path).expanduser() if path else cfg.projects_dir).resolve()
+        if not resolved.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        cur_dir = resolved.parent if resolved.is_file() else resolved
+        parent_dir = cur_dir.parent if cur_dir.parent != cur_dir else None
+
+        if flatten:
+            flat = flatten_tree(cur_dir, include_hidden=show_hidden, limit=limit)
+            items = [
+                {
+                    "name": e.rel_path,
+                    "path": str(e.path),
+                    "is_dir": False,
+                    "is_symlink": False,
+                    "size_bytes": e.size_bytes,
+                    "mtime": e.mtime,
+                    "file_kind": classify_file_kind(e.path),
+                    "has_git": False,
+                }
+                for e in flat
+            ]
+        else:
+            items = _list_directory_entries(cur_dir, show_hidden=show_hidden, limit=limit)
+
+        parent_items = (
+            _list_directory_entries(parent_dir, show_hidden=show_hidden, limit=500)
+            if parent_dir is not None
+            else []
+        )
+        ctx = determine_context(cur_dir)
+        return {
+            "path": str(cur_dir),
+            "parent": str(parent_dir) if parent_dir else None,
+            "flattened": flatten,
+            "context": ctx.to_dict(),
+            "parent_items": parent_items,
+            "items": items,
+        }
+
+    @app.get("/api/preview", tags=["files"])
+    def api_preview(path: str = Query(...)) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+
+        if target.is_dir():
+            ctx = determine_context(target)
+            payload: dict[str, Any] = {
+                "kind": "directory",
+                "path": str(target),
+                "name": target.name,
+                "context": ctx.to_dict(),
+                "entries": _list_directory_entries(target, show_hidden=False, limit=120),
+            }
+            if ctx.level == "repo":
+                payload["inspect"] = inspect_node(target, config=cfg)
+            return payload
+
+        ext = target.suffix.lower()
+        st = target.stat()
+        raw_url = f"/api/raw?path={quote(str(target), safe='')}"
+        base: dict[str, Any] = {
+            "path": str(target),
+            "name": target.name,
+            "size_bytes": st.st_size,
+            "mtime": st.st_mtime,
+            "file_kind": classify_file_kind(target),
+            "raw_url": raw_url,
+        }
+
+        if ext in _SVG_EXTS:
+            raw_svg = read_svg_text(target)
+            meta = extract_svg_metadata(raw_svg, target)
+            markup = _rewrite_svg_hrefs_for_http(raw_svg, target)
+            repo_css = find_repo_css(target)
+            repo_css_id = style_engine.register_repo_css(repo_css)
+            paired = find_paired_raster(target)
+            paired_url = f"/api/raw?path={quote(str(paired), safe='')}" if paired else None
+            return {
+                **base,
+                "kind": "svg",
+                "markup": markup,
+                "profile": meta["profile"],
+                "meta": meta,
+                "repo_css_id": repo_css_id,
+                "paired_url": paired_url,
+            }
+
+        if ext in _IMAGE_EXTS:
+            return {**base, "kind": "image"}
+        if ext in _VIDEO_EXTS:
+            return {**base, "kind": "video"}
+        if ext in _AUDIO_EXTS:
+            return {**base, "kind": "audio"}
+        if ext == ".pdf":
+            return {**base, "kind": "pdf"}
+
+        if ext in _TEXT_PREVIEW_EXTS or st.st_size < 131072:
+            try:
+                raw_bytes = target.read_bytes()[:131072]
+                if b"\x00" not in raw_bytes:
+                    text = raw_bytes.decode("utf-8", errors="replace")
+                    out: dict[str, Any] = {
+                        **base,
+                        "kind": "text",
+                        "language": ext.lstrip(".") or "text",
+                        "text": text,
+                        "truncated": st.st_size > 131072,
+                    }
+                    if ext == ".py":
+                        out["symbols"] = _extract_python_symbols(text)
+                    elif ext in {".rst", ".md"}:
+                        out["headings"] = _extract_doc_headings(text, ext)
+                    return out
+            except OSError:
+                pass
+
+        return {**base, "kind": "binary"}
+
+    @app.get("/api/raw", tags=["files"])
+    def api_raw(path: str = Query(...)) -> FileResponse:
+        target = Path(path).expanduser().resolve()
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail=f"File not found: {path}")
+        ext = target.suffix.lower()
+        if ext == ".svgz":
+            return FileResponse(
+                target,
+                media_type="image/svg+xml",
+                headers={"Content-Encoding": "gzip"},
+            )
+        mime, _ = mimetypes.guess_type(str(target))
+        if ext == ".svg":
+            mime = "image/svg+xml"
+        return FileResponse(target, media_type=mime or "application/octet-stream")
+
+    # ---- Shared svxiv Custom-CSS Endpoints ----
+    @app.get("/api/css/{channel:path}", tags=["viewer"])
+    def api_css(channel: str) -> Response:
+        parts = [p for p in channel.split("/") if p]
+        if not parts:
+            raise HTTPException(status_code=400, detail="Missing CSS channel")
+        key = parts[0]
+        if key == "base":
+            css = BASE_SHADOW_CSS
+        elif key == "theme" and len(parts) >= 2:
+            css = get_theme_css(parts[1])
+        elif key == "profile" and len(parts) >= 2:
+            css = style_engine.get_profile_css(parts[1])
+        elif key == "repo" and len(parts) >= 2:
+            css = style_engine.get_repo_css(parts[1])
+        else:
+            raise HTTPException(status_code=404, detail=f"Unknown CSS channel: {channel}")
+        return PlainTextResponse(css, media_type="text/css; charset=utf-8")
+
+    # ---- Media & Todos ----
+    @app.get("/api/media", tags=["media"])
+    def api_media(
+        path: str | None = Query(default=None),
+        kind: str = Query(default="images"),
+        preset: str = Query(default="all"),
+        pattern: str | None = None,
+        recursive: bool = True,
+        limit: int = Query(default=2000, ge=1, le=20000),
+    ) -> dict[str, Any]:
+        res = query_media(
+            path or str(cfg.projects_dir),
+            kind=kind,
+            preset=preset,
+            pattern=pattern,
+            recursive=recursive,
+            limit=limit,
+        )
+        return res.to_dict()
+
+    @app.get("/api/todos", tags=["awareness"])
+    def api_todos(path: str | None = None) -> dict[str, Any]:
+        base = Path(path).expanduser().resolve() if path else cfg.projects_dir
+        todos_map = get_todos(base)
+        items: list[dict[str, Any]] = []
+        for proj, plist in sorted(todos_map.items()):
+            for item in plist:
+                enriched = dict(item)
+                enriched["project"] = proj
+                enriched["summary"] = _get_summary(item)
+                items.append(enriched)
+        items.sort(key=lambda x: (x["order"], x["project"], x["filename"]))
+        return {"root": str(base), "total": len(items), "items": items}
+
+    # ---- Declarative Action Registry ----
+    @app.get("/api/actions", tags=["actions"])
+    def api_actions(
+        path: str | None = Query(default=None),
+        include_interactive: bool = True,
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve() if path else cfg.projects_dir
+        ctx = determine_context(target)
+        reg = get_default_registry()
+        specs = reg.list_for_context(ctx, include_interactive=include_interactive)
+        return {
+            "path": str(ctx.path),
+            "level": ctx.level,
+            "archetype": ctx.archetype,
+            "count": len(specs),
+            "actions": [s.to_dict() for s in specs],
+        }
+
+    @app.post("/api/actions/run", tags=["actions"])
+    def api_run_action(req: RunActionRequest) -> dict[str, Any]:
+        ctx = determine_context(Path(req.path).expanduser().resolve())
+        reg = get_default_registry()
+        res = reg.execute(ctx, req.action_id, req.params, dry_run=req.dry_run)
+        out = res.to_dict()
+        bus.publish("action_completed", out)
+        return out
+
+    # ---- Safe Ranger-Parity Filesystem Ops & Shared Clipboard ----
+    @app.get("/api/clipboard", tags=["files"])
+    def api_clipboard_get() -> dict[str, Any]:
+        return dict(clipboard)
+
+    @app.post("/api/clipboard", tags=["files"])
+    def api_clipboard_set(req: ClipboardSetRequest) -> dict[str, Any]:
+        if req.mode == "clear":
+            clipboard["mode"] = "clear"
+            clipboard["paths"] = []
+        else:
+            clipboard["mode"] = req.mode
+            clipboard["paths"] = [str(Path(p).expanduser().resolve()) for p in req.paths]
+        bus.publish("clipboard_updated", dict(clipboard))
+        return dict(clipboard)
+
+    @app.post("/api/fs/rename", tags=["files"])
+    def api_fs_rename(req: FsRenameRequest) -> dict[str, Any]:
+        res = rename_path(req.src, req.new_name, overwrite=req.overwrite, dry_run=req.dry_run)
+        out = res.to_dict()
+        if res.ok and not req.dry_run:
+            bus.publish("fs_changed", out)
+        return out
+
+    @app.post("/api/fs/copy", tags=["files"])
+    def api_fs_copy(req: FsTransferRequest) -> dict[str, Any]:
+        res = copy_paths(req.sources, req.dest_dir, overwrite=req.overwrite, dry_run=req.dry_run)
+        out = res.to_dict()
+        if res.ok and not req.dry_run:
+            bus.publish("fs_changed", out)
+        return out
+
+    @app.post("/api/fs/move", tags=["files"])
+    def api_fs_move(req: FsTransferRequest) -> dict[str, Any]:
+        res = move_paths(req.sources, req.dest_dir, overwrite=req.overwrite, dry_run=req.dry_run)
+        out = res.to_dict()
+        if res.ok and not req.dry_run:
+            bus.publish("fs_changed", out)
+        return out
+
+    @app.post("/api/fs/mkdir", tags=["files"])
+    def api_fs_mkdir(req: FsCreateRequest) -> dict[str, Any]:
+        res = create_dir(req.parent, req.name, dry_run=req.dry_run)
+        out = res.to_dict()
+        if res.ok and not req.dry_run:
+            bus.publish("fs_changed", out)
+        return out
+
+    @app.post("/api/fs/touch", tags=["files"])
+    def api_fs_touch(req: FsCreateRequest) -> dict[str, Any]:
+        res = create_file(
+            req.parent,
+            req.name,
+            content=req.content,
+            overwrite=req.overwrite,
+            dry_run=req.dry_run,
+        )
+        out = res.to_dict()
+        if res.ok and not req.dry_run:
+            bus.publish("fs_changed", out)
+        return out
+
+    @app.post("/api/fs/trash", tags=["files"])
+    def api_fs_trash(req: FsTrashRequest) -> dict[str, Any]:
+        res = trash_paths(req.paths, dry_run=req.dry_run)
+        out = res.to_dict()
+        if res.ok and not req.dry_run:
+            bus.publish("fs_changed", out)
+        return out
+
+    # ---- Named Human-AI Focus Slots ----
+    @app.get("/api/focus", tags=["focus"])
+    def api_focus_get(slot: str | None = None) -> dict[str, Any]:
+        if slot:
+            entry = get_focus(slot, focus_file=cfg.focus_file_path)
+            return entry.to_dict() if entry else {"slot": slot, "empty": True}
+        slots = list_focus_slots(focus_file=cfg.focus_file_path)
+        return {"slots": {k: v.to_dict() for k, v in slots.items()}, "count": len(slots)}
+
+    @app.post("/api/focus", tags=["focus"])
+    def api_focus_set(req: FocusSetRequest) -> dict[str, Any]:
+        entry = set_focus(
+            req.path,
+            selected_paths=req.selected_paths,
+            note=req.note,
+            slot=req.slot or DEFAULT_SLOT,
+            source=req.source,
+            focus_file=cfg.focus_file_path,
+        )
+        out = entry.to_dict()
+        bus.publish("focus_updated", {"slot": entry.slot, "entry": out})
+        return out
+
+    @app.delete("/api/focus/{slot}", tags=["focus"])
+    def api_focus_clear(slot: str) -> dict[str, Any]:
+        removed = clear_focus(slot, focus_file=cfg.focus_file_path)
+        bus.publish("focus_updated", {"slot": slot, "cleared": removed})
+        return {"cleared": removed, "slot": slot}
+
+    # ---- External Desktop Launchers ----
+    @app.post("/api/open", tags=["system"])
+    def api_open_external(req: OpenExternalRequest) -> dict[str, Any]:
+        target = Path(req.path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+        work_dir = target if target.is_dir() else target.parent
+
+        if req.mode == "terminal":
+            term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal") or shutil.which("xterm")
+            if not term:
+                return {"ok": False, "error": "No terminal emulator found on PATH"}
+            cmd = [term, "--working-directory", str(work_dir)] if "gnome-terminal" in term else [term]
+            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
+            return {"ok": True, "mode": "terminal", "command": cmd}
+
+        if req.mode == "editor":
+            term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal") or shutil.which("xterm")
+            if not term:
+                return {"ok": False, "error": "No terminal emulator found for editor launch"}
+            cmd = [term, "--working-directory", str(work_dir), "--", cfg.editor, str(target)]
+            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
+            return {"ok": True, "mode": "editor", "command": cmd}
+
+        if req.mode == "svxiv":
+            svxiv = shutil.which("svxiv") or str(Path.home() / ".local" / "bin" / "svxiv")
+            targets = [str(Path(p).expanduser().resolve()) for p in (req.paths or [str(target)])]
+            cmd = [svxiv, "-t", *targets] if target.is_dir() else [svxiv, *targets]
+            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
+            return {"ok": True, "mode": "svxiv", "command": cmd}
+
+        if req.mode == "mpv":
+            mpv = shutil.which("mpv") or "mpv"
+            targets = [str(Path(p).expanduser().resolve()) for p in (req.paths or [str(target)])]
+            cmd = [mpv, "--keep-open=yes", *targets]
+            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
+            return {"ok": True, "mode": "mpv", "command": cmd}
+
+        rule = resolve_opener(target, cfg)
+        if rule.terminal:
+            term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal")
+            cmd = (
+                [term, "--working-directory", str(work_dir), "--", *rule.command, str(target)]
+                if term
+                else [*rule.command, str(target)]
+            )
+        else:
+            cmd = [*rule.command, str(target)]
+        subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
+        return {"ok": True, "mode": rule.name, "command": cmd}
+
+    # ---- Managed Services Portal ----
+    @app.get("/api/services", tags=["services"])
+    def api_services_list() -> dict[str, Any]:
+        specs = load_services(cfg)
+        return {
+            "services": [{**s.to_dict(), "status": service_status(s.id)} for s in specs],
+        }
+
+    @app.post("/api/services/{service_id}/{verb}", tags=["services"])
+    def api_service_control(service_id: str, verb: str) -> dict[str, Any]:
+        return control_service(service_id, verb)
+
+    @app.get("/api/services/{service_id}/logs", tags=["services"])
+    def api_service_logs(service_id: str, lines: int = Query(default=80, ge=1, le=500)) -> dict[str, Any]:
+        return service_logs(service_id, lines=lines)
+
+    # ---- Multi-Tab Live SSE Stream ----
+    @app.get("/api/events", tags=["events"])
+    async def api_events() -> StreamingResponse:
+        return StreamingResponse(
+            bus.subscribe(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
+
+    return app
