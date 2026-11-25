@@ -13,6 +13,7 @@ from .curate.cli import curate
 from .gather.cli import gather
 from .log.cli import log
 from .track.cli import track
+from .actions.cli import actions_cmd, do_cmd
 from .cli_status import focus_cmd, media_cmd, status_cmd, sweep_cmd
 from .context import determine_context, Context
 
@@ -41,6 +42,14 @@ def navigator(path: str) -> None:
     if exit_path:
         print(exit_path)
 
+@cli.command("mcp")
+def mcp_cmd() -> None:
+    """Run the zero-dependency Clerk JSON-RPC 2.0 MCP server over stdio."""
+    from .mcp_server import main as run_mcp
+
+    run_mcp()
+
+
 cli.add_command(agents)
 cli.add_command(init)
 cli.add_command(build)
@@ -53,6 +62,8 @@ cli.add_command(status_cmd)
 cli.add_command(sweep_cmd)
 cli.add_command(media_cmd)
 cli.add_command(focus_cmd)
+cli.add_command(actions_cmd)
+cli.add_command(do_cmd)
 
 if __name__ == '__main__':
     cli()

@@ -38,6 +38,7 @@ server = [
 
 [project.scripts]
 clerk = "photon_platform.clerk.__main__:cli"
+clerk-mcp = "photon_platform.clerk.mcp_server:main"
 svxiv = "photon_platform.clerk.viewer.cli:main"
 
 [build-system]
