@@ -186,6 +186,17 @@ function postNativeBridge(msg) {
   return false;
 }
 
+function toggleFullscreen() {
+  if (postNativeBridge({ action: "fullscreen" })) {
+    return;
+  }
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {});
+  } else {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+}
+
 // ---- Toast & Console ----
 function showToast(message, { variant = "", actionLabel = "", onAction = null, ttl = 4200 } = {}) {
   const stack = document.getElementById("toast-stack");
@@ -1884,6 +1895,12 @@ function handleKeydown(e) {
   const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 
   // Global shortcuts even inside inputs
+  if (e.key === "F11" && window.webkit?.messageHandlers?.photonApp) {
+    e.preventDefault();
+    toggleFullscreen();
+    return;
+  }
+
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n") {
     e.preventDefault();
     const curUrl = `${window.location.origin}/#path=${encodeURIComponent(activeTab().path)}`;
@@ -2038,6 +2055,10 @@ function handleKeydown(e) {
       break;
     case "F":
       setMode("files");
+      break;
+    case "f":
+      e.preventDefault();
+      toggleFullscreen();
       break;
     case "I":
       setMode("gallery");
@@ -2223,6 +2244,7 @@ function bindListeners() {
     const curUrl = `${window.location.origin}/#path=${encodeURIComponent(activeTab().path)}`;
     if (!postNativeBridge({ action: "new_window", url: curUrl })) window.open(curUrl, "_blank");
   });
+  document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
   document.getElementById("btn-focus-pill").addEventListener("click", openJumpModal);
   document.getElementById("btn-pin-focus").addEventListener("click", promptPinFocus);
   document.getElementById("btn-palette").addEventListener("click", openPalette);

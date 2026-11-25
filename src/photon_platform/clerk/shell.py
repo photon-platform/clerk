@@ -150,7 +150,7 @@ def launch_app_shell(
     if service_id:
         ensure_local_service_ready(url, service_id=service_id)
 
-    Gtk, _Gdk, WebKit2, GLib, Gio, _Soup = load_gtk_webkit()
+    Gtk, Gdk, WebKit2, GLib, Gio, _Soup = load_gtk_webkit()
     gtk_settings = Gtk.Settings.get_default()
     if gtk_settings is not None:
         with contextlib.suppress(Exception):
@@ -183,6 +183,26 @@ def launch_app_shell(
 
         is_fullscreen = {"value": False}
 
+        def _toggle_fullscreen() -> None:
+            if is_fullscreen["value"]:
+                win.unfullscreen()
+                is_fullscreen["value"] = False
+            else:
+                win.fullscreen()
+                is_fullscreen["value"] = True
+
+        def _on_window_state(_w: Any, event: Any) -> bool:
+            is_fullscreen["value"] = bool(
+                event.new_window_state & Gdk.WindowState.FULLSCREEN
+            )
+            return False
+
+        def _on_key_press(_w: Any, event: Any) -> bool:
+            if event.keyval == Gdk.KEY_F11:
+                _toggle_fullscreen()
+                return True
+            return False
+
         def _on_js_msg(_manager: Any, js_res: Any) -> None:
             try:
                 raw = js_res.get_js_value().to_json(0)
@@ -195,15 +215,12 @@ def launch_app_shell(
             elif action == "title" and msg.get("title"):
                 win.set_title(str(msg["title"]))
             elif action == "fullscreen":
-                if is_fullscreen["value"]:
-                    win.unfullscreen()
-                    is_fullscreen["value"] = False
-                else:
-                    win.fullscreen()
-                    is_fullscreen["value"] = True
+                _toggle_fullscreen()
             elif action == "close_window":
                 win.destroy()
 
+        win.connect("window-state-event", _on_window_state)
+        win.connect("key-press-event", _on_key_press)
         ucm.connect("script-message-received::photonApp", _on_js_msg)
         webview.load_uri(target_url)
         win.add(webview)
