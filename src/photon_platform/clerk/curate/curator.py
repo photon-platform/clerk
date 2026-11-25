@@ -12,7 +12,7 @@ from git import Repo
 from pathlib import Path
 from git.exc import InvalidGitRepositoryError
 from github import Github
-import toml
+import tomllib
 import os
 from rich import print, inspect
 from datetime import date
@@ -32,8 +32,8 @@ def action_get_root_path(repo):
 def action_load_pyproject_toml(root_path):
     pyproject_path = root_path / "pyproject.toml"
     if pyproject_path.exists():
-        with open(pyproject_path, "r", encoding="utf-8") as file:
-            return toml.load(file)
+        with open(pyproject_path, "rb") as file:
+            return tomllib.load(file)
     else:
         print(f"No pyproject.toml file found at {pyproject_path}!")
         return None

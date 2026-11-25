@@ -14,6 +14,8 @@ def resolve_namespace(ctx, namespace):
     context = ctx.obj.get('context')
     if namespace:
         return namespace
+    if context and context.org_name:
+        return context.org_name.replace('-', '_')
     if context and context.is_project and context.repo_name:
         return context.repo_name.replace('-', '_')
     return click.prompt("Namespace")

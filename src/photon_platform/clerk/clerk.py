@@ -13,6 +13,7 @@ from .curate.cli import curate
 from .gather.cli import gather
 from .log.cli import log
 from .track.cli import track
+from .cli_status import focus_cmd, media_cmd, status_cmd, sweep_cmd
 from .context import determine_context, Context
 
 @click.group(invoke_without_command=True)
@@ -48,6 +49,10 @@ cli.add_command(gather)
 cli.add_command(log)
 cli.add_command(track)
 cli.add_command(navigator)
+cli.add_command(status_cmd)
+cli.add_command(sweep_cmd)
+cli.add_command(media_cmd)
+cli.add_command(focus_cmd)
 
 if __name__ == '__main__':
     cli()

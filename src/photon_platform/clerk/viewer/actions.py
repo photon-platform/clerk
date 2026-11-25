@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 from collections.abc import Sequence
-from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -21,31 +19,32 @@ def write_focus_pins(
     paths: Sequence[Path | str],
     *,
     focus_file: Path | None = None,
+    slot: str = "default",
 ) -> Path:
     """Atomically write pinned media item paths to Clerk's ``focus.json``.
+
+    Delegates to :func:`photon_platform.clerk.focus.set_focus` so named focus
+    slots are preserved alongside top-level ``svxiv`` compatibility fields.
 
     Args:
         paths: Ordered media item paths to pin (typically marked items or current item).
         focus_file: Optional override destination (defaults to ``~/.local/state/clerk/focus.json``).
+        slot: Focus slot name (defaults to ``"default"``).
 
     Returns:
         Path to the written focus JSON file.
     """
+    from ..focus import set_focus
+
     target = focus_file or default_focus_file()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    normalized = [str(Path(p).expanduser().resolve()) for p in paths]
-
-    payload = {
-        "source": "svxiv",
-        "updated_at": datetime.now(tz=UTC).isoformat(),
-        "count": len(normalized),
-        "primary": normalized[0] if normalized else None,
-        "items": normalized,
-    }
-
-    tmp_path = target.with_suffix(".json.tmp")
-    tmp_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    tmp_path.replace(target)
+    set_focus(
+        paths[0] if paths else None,
+        selected_paths=paths,
+        slot=slot,
+        source="svxiv",
+        focus_file=target,
+        include_context=False,
+    )
     return target
 
 
