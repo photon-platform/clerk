@@ -254,6 +254,13 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
     def index() -> FileResponse:
         return FileResponse(WEB_DIR / "index.html", media_type="text/html; charset=utf-8")
 
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> FileResponse:
+        logo = WEB_DIR / "logo.png"
+        if not logo.is_file():
+            raise HTTPException(status_code=404, detail="Favicon not found")
+        return FileResponse(logo, media_type="image/png")
+
     @app.get("/static/{filename:path}", include_in_schema=False)
     def web_static(filename: str) -> FileResponse:
         target = (WEB_DIR / filename).resolve()

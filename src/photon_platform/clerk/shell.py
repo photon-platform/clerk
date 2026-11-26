@@ -15,6 +15,8 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import shlex
+import shutil
 import socket
 import subprocess
 import sys
@@ -26,10 +28,12 @@ from typing import Any
 from urllib.parse import quote, urlparse
 
 from .config import load_config
+from .service import default_applications_dir
 from .viewer.app import load_gtk_webkit
 
 __all__ = [
     "build_clerk_url",
+    "ensure_desktop_launcher",
     "ensure_local_service_ready",
     "is_port_open",
     "launch_app_shell",
@@ -119,6 +123,94 @@ def build_clerk_url(
     return f"{clean_base}/"
 
 
+def _load_window_icon_pixbufs(icon_path: str) -> list[Any]:
+    """Load multi-resolution ``GdkPixbuf`` icons for crisp Alt-Tab and panel rendering."""
+    try:
+        from gi.repository import GdkPixbuf
+    except ImportError:
+        return []
+    pixbufs: list[Any] = []
+    for size in (16, 32, 48, 64, 128, 256):
+        with contextlib.suppress(Exception):
+            pixbufs.append(GdkPixbuf.Pixbuf.new_from_file_at_scale(icon_path, size, size, True))
+    return pixbufs
+
+
+def ensure_desktop_launcher(
+    *,
+    app_id: str,
+    title: str,
+    url: str,
+    wm_class: str,
+    icon_path: str | None = None,
+    service_id: str | None = None,
+    applications_dir: Path | None = None,
+) -> Path | None:
+    """Ensure ``<app_id>.desktop`` exists so GNOME / Pop!_OS Alt-Tab resolves the app icon.
+
+    GNOME Shell matches GTK windows by ``_GTK_APPLICATION_ID`` (``<app_id>.desktop``)
+    and ``StartupWMClass``. Auto-provisioning this lightweight XDG entry guarantees a
+    real Alt-Tab & Dock icon even before ``clerk service install`` is run.
+    """
+    a_dir = applications_dir or default_applications_dir()
+    desktop_path = a_dir / f"{app_id}.desktop"
+    app_bin = shutil.which("photon-app") or str(Path.home() / ".local" / "bin" / "photon-app")
+    icon = icon_path or "utilities-terminal"
+
+    cmd = [
+        app_bin,
+        "--id",
+        app_id,
+        "--wm-class",
+        wm_class,
+        "--title",
+        title,
+        "--url",
+        url.split("#", 1)[0],
+        "--icon",
+        icon,
+    ]
+    if service_id:
+        cmd.extend(["--service", service_id])
+
+    content = "\n".join(
+        [
+            "[Desktop Entry]",
+            "Type=Application",
+            "Version=1.0",
+            f"Name={title}",
+            f"Comment=PHOTON Desktop-Web App ({url.split('#', 1)[0]})",
+            f"Exec={shlex.join(cmd)}",
+            f"Icon={icon}",
+            "Terminal=false",
+            "Categories=Development;Utility;",
+            f"StartupWMClass={wm_class}",
+            "StartupNotify=true",
+            "",
+        ]
+    )
+    try:
+        a_dir.mkdir(parents=True, exist_ok=True)
+        existing = desktop_path.read_text(encoding="utf-8") if desktop_path.is_file() else ""
+        if existing != content:
+            desktop_path.write_text(content, encoding="utf-8")
+            if service_id:
+                legacy = a_dir / f"photon-{service_id}.desktop"
+                if legacy != desktop_path and legacy.exists():
+                    legacy.unlink()
+            if updater := shutil.which("update-desktop-database"):
+                subprocess.run(
+                    [updater, str(a_dir)],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                )
+        return desktop_path
+    except OSError:
+        return None
+
+
 def launch_app_shell(
     *,
     url: str,
@@ -150,15 +242,35 @@ def launch_app_shell(
     if service_id:
         ensure_local_service_ready(url, service_id=service_id)
 
+    slug = wm_class or app_id
+    if icon_path and Path(icon_path).is_file():
+        ensure_desktop_launcher(
+            app_id=app_id,
+            title=title,
+            url=url,
+            wm_class=slug,
+            icon_path=icon_path,
+            service_id=service_id,
+        )
+
     Gtk, Gdk, WebKit2, GLib, Gio, _Soup = load_gtk_webkit()
     gtk_settings = Gtk.Settings.get_default()
     if gtk_settings is not None:
         with contextlib.suppress(Exception):
             gtk_settings.set_property("gtk-application-prefer-dark-theme", True)
 
-    slug = wm_class or f"photon-{app_id.rsplit('.', 1)[-1].lower()}"
     GLib.set_prgname(slug)
     GLib.set_application_name(title)
+
+    icon_pixbufs: list[Any] = []
+    if icon_path and Path(icon_path).is_file():
+        icon_pixbufs = _load_window_icon_pixbufs(icon_path)
+        if icon_pixbufs:
+            with contextlib.suppress(Exception):
+                Gtk.Window.set_default_icon_list(icon_pixbufs)
+        else:
+            with contextlib.suppress(Exception):
+                Gtk.Window.set_default_icon_from_file(icon_path)
 
     app = Gtk.Application(
         application_id=app_id,
@@ -168,8 +280,11 @@ def launch_app_shell(
     def _spawn_window(target_url: str) -> Any:
         win = Gtk.ApplicationWindow(application=app, title=title)
         win.set_default_size(width, height)
-        win.set_wmclass(slug, title)
-        if icon_path and Path(icon_path).is_file():
+        win.set_wmclass(slug, slug)
+        if icon_pixbufs:
+            with contextlib.suppress(Exception):
+                win.set_icon_list(icon_pixbufs)
+        elif icon_path and Path(icon_path).is_file():
             with contextlib.suppress(Exception):
                 win.set_icon_from_file(icon_path)
 

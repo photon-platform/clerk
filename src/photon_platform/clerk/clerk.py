@@ -104,14 +104,19 @@ def ui_cmd(
     cfg = load_config()
     base_url = url or f"http://{cfg.server_host}:{cfg.server_port}"
     target_url = build_clerk_url(base_url, path=path, slot=slot)
-    icon_candidate = Path(__file__).resolve().parents[3] / "docsrc" / "_static" / "logo.png"
-    icon_path = str(icon_candidate) if icon_candidate.is_file() else None
+    bundled_icon = Path(__file__).resolve().parent / "web" / "logo.png"
+    fallback_icon = Path(__file__).resolve().parents[3] / "docsrc" / "_static" / "logo.png"
+    icon_path = (
+        str(bundled_icon)
+        if bundled_icon.is_file()
+        else (str(fallback_icon) if fallback_icon.is_file() else None)
+    )
     rc = launch_app_shell(
         url=target_url,
         app_id="org.photon.Clerk",
         title="PHOTON Clerk",
         icon_path=icon_path,
-        wm_class="photon-clerk",
+        wm_class="org.photon.Clerk",
         width=width,
         height=height,
         new_window=new_window,

@@ -47,6 +47,9 @@ def default_applications_dir() -> Path:
 def _default_icon_for_service(spec: ServiceSpec) -> str:
     if spec.icon:
         return spec.icon
+    bundled = Path(__file__).resolve().parent / "web" / "logo.png"
+    if bundled.is_file():
+        return str(bundled)
     medallion = (
         Path.home()
         / "PROJECTS"
@@ -59,6 +62,20 @@ def _default_icon_for_service(spec: ServiceSpec) -> str:
     if medallion.is_file():
         return str(medallion)
     return "utilities-terminal"
+
+
+def _refresh_desktop_database(applications_dir: Path) -> None:
+    """Ask XDG desktop database to re-index launchers so GNOME Alt-Tab updates immediately."""
+    updater = shutil.which("update-desktop-database")
+    if updater is None:
+        return
+    subprocess.run(
+        [updater, str(applications_dir)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
 
 
 def render_systemd_unit(spec: ServiceSpec) -> str:
@@ -112,13 +129,15 @@ def render_desktop_entry(
         Path.home() / ".local" / "bin" / "photon-app"
     )
     app_id = spec.app_id or f"org.photon.{spec.id}"
-    wm_class = f"photon-{spec.id}"
+    wm_class = app_id
     icon = _default_icon_for_service(spec)
     exec_cmd = shlex.join(
         [
             app_bin,
             "--id",
             app_id,
+            "--wm-class",
+            wm_class,
             "--title",
             spec.title,
             "--url",
@@ -209,8 +228,10 @@ def install_service(
     """Write ``.service`` and ``.desktop`` files for ``spec`` and optionally enable/start it."""
     s_dir = systemd_dir or default_systemd_user_dir()
     a_dir = applications_dir or default_applications_dir()
+    app_id = spec.app_id or f"org.photon.{spec.id}"
     unit_path = s_dir / f"{spec.id}.service"
-    desktop_path = a_dir / f"photon-{spec.id}.desktop"
+    desktop_path = a_dir / f"{app_id}.desktop"
+    legacy_desktop = a_dir / f"photon-{spec.id}.desktop"
 
     unit_text = render_systemd_unit(spec)
     desktop_text = render_desktop_entry(spec)
@@ -230,6 +251,9 @@ def install_service(
     a_dir.mkdir(parents=True, exist_ok=True)
     unit_path.write_text(unit_text, encoding="utf-8")
     desktop_path.write_text(desktop_text, encoding="utf-8")
+    if legacy_desktop != desktop_path and legacy_desktop.exists():
+        legacy_desktop.unlink()
+    _refresh_desktop_database(a_dir)
 
     actions: list[dict[str, Any]] = []
     if enable or start:
@@ -267,22 +291,27 @@ def uninstall_service(
     s_dir = systemd_dir or default_systemd_user_dir()
     a_dir = applications_dir or default_applications_dir()
     unit_path = s_dir / f"{service_id}.service"
-    desktop_path = a_dir / f"photon-{service_id}.desktop"
+    spec = _find_spec(service_id)
+    app_id = (spec.app_id if spec and spec.app_id else f"org.photon.{service_id}")
+    desktop_candidates = [a_dir / f"{app_id}.desktop", a_dir / f"photon-{service_id}.desktop"]
 
     if dry_run:
         return {
             "ok": True,
             "dry_run": True,
             "id": service_id,
-            "would_remove": [str(p) for p in (unit_path, desktop_path) if p.exists()],
+            "would_remove": [
+                str(p) for p in [unit_path, *dict.fromkeys(desktop_candidates)] if p.exists()
+            ],
         }
 
     _run_systemctl(["disable", "--now", f"{service_id}.service"])
     removed: list[str] = []
-    for p in (unit_path, desktop_path):
+    for p in [unit_path, *dict.fromkeys(desktop_candidates)]:
         if p.exists():
             p.unlink()
             removed.append(str(p))
+    _refresh_desktop_database(a_dir)
     _run_systemctl(["daemon-reload"])
     return {"ok": True, "dry_run": False, "id": service_id, "removed": removed}
 
