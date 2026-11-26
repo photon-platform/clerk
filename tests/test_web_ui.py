@@ -24,7 +24,9 @@ _TINY_PNG = base64.b64decode(
 def _build_fixture_ws(tmp_path: Path) -> tuple[ClerkConfig, Path]:
     ws = tmp_path / "PROJECTS"
     repo = ws / "geometor" / "euclid_demo"
+    sibling = ws / "geometor" / "kepler_demo"
     (repo / "docsrc").mkdir(parents=True)
+    (sibling / "docsrc").mkdir(parents=True)
     (repo / "pyproject.toml").write_text(
         '[project]\nname = "euclid-demo"\nversion = "0.2.0"\ndescription = "Demo"\n',
         encoding="utf-8",
@@ -194,16 +196,43 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
 
         def _step5_check_palette() -> bool:
             _eval(
+                """(() => {
+                    const out = {
+                        paletteVisible: !document.getElementById('palette-modal').hidden,
+                        actionCount: document.querySelectorAll('.palette-row').length
+                    };
+                    // Close palette, navigate to euclid_demo, and test ']' sibling navigation
+                    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                    return out;
+                })()""",
+                _after_step5,
+            )
+            return False
+
+        def _after_step5(res: Any) -> None:
+            results["palette"] = res
+            _eval(
+                f"""(() => {{
+                    window.location.hash = '#path=' + encodeURIComponent({json.dumps(str(repo))});
+                    setTimeout(() => {{
+                        window.dispatchEvent(new KeyboardEvent('keydown', {{ key: ']', bubbles: true }}));
+                    }}, 350);
+                    return true;
+                }})()""",
+                lambda _: GLib.timeout_add(950, _step6_check_sibling),
+            )
+
+        def _step6_check_sibling() -> bool:
+            _eval(
                 """(() => ({
-                    paletteVisible: !document.getElementById('palette-modal').hidden,
-                    actionCount: document.querySelectorAll('.palette-row').length
+                    statusPath: document.getElementById('status-path')?.textContent || ''
                 }))()""",
                 _finish,
             )
             return False
 
         def _finish(res: Any) -> None:
-            results["palette"] = res
+            results["sibling"] = res
             win.destroy()
             Gtk.main_quit()
 
@@ -234,3 +263,4 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
     assert results["gallery"]["svgHosts"] >= 1
     assert results["palette"]["paletteVisible"] is True
     assert results["palette"]["actionCount"] >= 1
+    assert results["sibling"]["statusPath"].endswith("/kepler_demo")

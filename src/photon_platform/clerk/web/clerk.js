@@ -2110,6 +2110,14 @@ function handleKeydown(e) {
       e.preventDefault();
       navigateTo(parentPath(tab.path), { selectPath: tab.path });
       break;
+    case "[":
+      e.preventDefault();
+      navigateSibling(-1);
+      break;
+    case "]":
+      e.preventDefault();
+      navigateSibling(1);
+      break;
     case "l":
     case "ArrowRight":
     case "Enter":
@@ -2167,6 +2175,38 @@ function handleKeydown(e) {
       break;
     default:
       break;
+  }
+}
+
+async function navigateSibling(delta) {
+  const tab = activeTab();
+  if (!tab.path || tab.path === "/") return;
+  let parentItems =
+    state.listData && state.listData.path === tab.path
+      ? state.listData.parent_items
+      : null;
+  if (!parentItems) {
+    try {
+      const data = await apiGet(
+        `/api/list?path=${encodeURIComponent(tab.path)}&show_hidden=${tab.showHidden}`
+      );
+      state.listData = data;
+      parentItems = data.parent_items || [];
+    } catch {
+      return;
+    }
+  }
+  const siblingDirs = parentItems.filter((item) => item.is_dir);
+  if (siblingDirs.length < 2) {
+    showToast("No sibling directories", { ttl: 1600 });
+    return;
+  }
+  const curIdx = siblingDirs.findIndex((item) => item.path === tab.path);
+  const startIdx = curIdx >= 0 ? curIdx : 0;
+  const nextIdx = (startIdx + delta + siblingDirs.length) % siblingDirs.length;
+  const nextDir = siblingDirs[nextIdx];
+  if (nextDir && nextDir.path !== tab.path) {
+    navigateTo(nextDir.path, { mode: tab.mode });
   }
 }
 
