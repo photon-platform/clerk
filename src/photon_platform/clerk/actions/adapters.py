@@ -168,6 +168,132 @@ def _handle_publish_folio_links(
     return _run_subprocess_action("publish.folio_links", cmd, root, dry_run=dry_run)
 
 
+def _handle_publish_folio_ui(
+    ctx: Context, params: dict[str, Any], dry_run: bool
+) -> ActionResult:
+    """Launch ``publish folio`` for this codex repo inside a standalone ``photon-app`` window."""
+    import socket
+    import time
+
+    root = _repo_root(ctx)
+    port = int(params.get("port", 5050))
+    while port < 5100:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(("127.0.0.1", port)) != 0:
+                break
+        port += 1
+
+    pub_py = (
+        Path.home()
+        / ".local"
+        / "share"
+        / "uv"
+        / "tools"
+        / "photon-platform-publish"
+        / "bin"
+        / "python"
+    )
+    pub_bin = _find_tool("publish")
+    if pub_py.is_file():
+        srv_cmd = [
+            str(pub_py),
+            "-m",
+            "photon_platform.publish.folio_review.app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--root",
+            str(root),
+        ]
+    elif pub_bin:
+        srv_cmd = [pub_bin, "folio", "--host", "127.0.0.1", "--port", str(port), "--root", str(root)]
+    else:
+        return ActionResult(
+            ok=False,
+            action_id="publish.folio",
+            path=str(root),
+            dry_run=dry_run,
+            error="publish tool not found",
+        )
+
+    app_bin = _find_tool("photon-app") or "photon-app"
+    icon = root / "docsrc" / "_static" / "logo.png"
+    if not icon.is_file():
+        icon = (
+            Path.home()
+            / "PROJECTS"
+            / "photon-platform"
+            / "publish"
+            / "src"
+            / "photon_platform"
+            / "publish"
+            / "folio_review"
+            / "static"
+            / "logo.png"
+        )
+    slug = f"org.photon.Folio.{root.name.replace('-', '_')}"
+    url = f"http://127.0.0.1:{port}"
+    ui_cmd = [
+        app_bin,
+        "--id",
+        slug,
+        "--wm-class",
+        slug,
+        "--title",
+        f"Folio Review — {root.name}",
+        "--url",
+        url,
+    ]
+    if icon.is_file():
+        ui_cmd.extend(["--icon", str(icon)])
+
+    if dry_run:
+        return ActionResult(
+            ok=True,
+            action_id="publish.folio",
+            path=str(root),
+            dry_run=True,
+            summary=f"[dry-run] Would start Folio Review on {url} and open {slug}",
+            data={"server_command": srv_cmd, "ui_command": ui_cmd, "url": url},
+        )
+
+    subprocess.Popen(srv_cmd, cwd=root, start_new_session=True)
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                break
+        time.sleep(0.1)
+    subprocess.Popen(ui_cmd, cwd=root, start_new_session=True)
+    return ActionResult(
+        ok=True,
+        action_id="publish.folio",
+        path=str(root),
+        dry_run=False,
+        summary=f"Opened Folio Review window for {root.name} at {url}",
+        data={"url": url, "server_command": srv_cmd, "ui_command": ui_cmd},
+    )
+
+
+def _handle_clerk_doctor(ctx: Context, _params: dict[str, Any], dry_run: bool) -> ActionResult:
+    from ..doctor import run_doctor
+
+    report = run_doctor()
+    return ActionResult(
+        ok=bool(report["ok"]),
+        action_id="clerk.doctor",
+        path=str(ctx.path),
+        dry_run=dry_run,
+        summary=(
+            "Workspace doctor: all checks passed"
+            if report["ok"]
+            else f"Workspace doctor: {len(report['issues'])} issue(s)"
+        ),
+        data=report,
+    )
+
+
 def _handle_publish_social_banner(
     ctx: Context, params: dict[str, Any], dry_run: bool
 ) -> ActionResult:
@@ -611,6 +737,35 @@ def register_adapter_actions(registry: ActionRegistry) -> None:
             levels=frozenset({"file"}),
             safety="interactive",
             handler=_handle_open_default,
+        )
+    )
+    registry.register(
+        ActionSpec(
+            id="publish.folio",
+            title="Open Folio Review App Window",
+            description="Launch publish folio review server for this codex inside a standalone photon-app window.",
+            category="publish",
+            levels=_ALL_PROJECT_LEVELS,
+            requires=frozenset({"folio_archive"}),
+            safety="interactive",
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "port": {"type": "integer", "default": 5050},
+                },
+            },
+            handler=_handle_publish_folio_ui,
+        )
+    )
+    registry.register(
+        ActionSpec(
+            id="clerk.doctor",
+            title="Run Workspace & Service Doctor",
+            description="Audit Python toolchain, managed web services, agent symlinks, Press manifest, and fleet health.",
+            category="clerk",
+            levels=frozenset({"workspace", "org", "repo", "subtree", "file", "filesystem"}),
+            safety="read",
+            handler=_handle_clerk_doctor,
         )
     )
     registry.register(

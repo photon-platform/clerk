@@ -417,8 +417,151 @@ def resolve_opener(path: Path | str, config: ClerkConfig | None = None) -> Opene
     return DEFAULT_OPENERS[-1]
 
 
+def _builtin_ecosystem_services(cfg: ClerkConfig) -> list[ServiceSpec]:
+    """Build declarative specs for ``clerkd`` and known PHOTON/GEOMETOR/phi-WORKS Flask apps."""
+    ws = cfg.projects_dir
+    clerk_icon = Path(__file__).resolve().parent / "web" / "logo.png"
+    specs: list[ServiceSpec] = [
+        ServiceSpec(
+            id="clerkd",
+            title="PHOTON Clerk",
+            command=(
+                str(Path.home() / ".local" / "bin" / "clerk"),
+                "serve",
+                "--host",
+                cfg.server_host,
+                "--port",
+                str(cfg.server_port),
+            ),
+            host=cfg.server_host,
+            port=cfg.server_port,
+            working_dir=ws,
+            icon=str(clerk_icon) if clerk_icon.is_file() else None,
+            app_id="org.photon.Clerk",
+            auto_start=True,
+        )
+    ]
+
+    # 1. phi-WORKS Manager (Flask factory on port 5000)
+    mgr_dir = ws / "phi-WORKS" / "manager"
+    if mgr_dir.is_dir():
+        mgr_icon = mgr_dir / "src" / "phi_works" / "manager" / "static" / "phi-works-brand.png"
+        specs.append(
+            ServiceSpec(
+                id="phi-works-manager",
+                title="phi-WORKS Manager",
+                command=(
+                    str(mgr_dir / ".venv" / "bin" / "flask"),
+                    "--app",
+                    "phi_works.manager:create_app",
+                    "run",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "5000",
+                    "--no-reload",
+                ),
+                host="127.0.0.1",
+                port=5000,
+                working_dir=mgr_dir,
+                icon=str(mgr_icon) if mgr_icon.is_file() else None,
+                app_id="org.photon.PhiWorksManager",
+                auto_start=True,
+            )
+        )
+
+    # 2. Dots & Prayers (Flask SQLAlchemy app on port 5001)
+    dots_dir = ws / "illumiphi" / "dots-and-prayers"
+    if dots_dir.is_dir():
+        dots_icon = dots_dir / "logo" / "logo-black.png"
+        if not dots_icon.is_file():
+            dots_icon = dots_dir / "logo" / "logo-trimmed.png"
+        specs.append(
+            ServiceSpec(
+                id="dots-and-prayers",
+                title="Dots & Prayers",
+                command=(
+                    str(dots_dir / ".venv" / "bin" / "flask"),
+                    "--app",
+                    "app:app",
+                    "run",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "5001",
+                    "--no-reload",
+                ),
+                host="127.0.0.1",
+                port=5001,
+                working_dir=dots_dir,
+                icon=str(dots_icon) if dots_icon.is_file() else None,
+                app_id="org.photon.DotsAndPrayers",
+                auto_start=True,
+            )
+        )
+
+    # 3. phi-WORKS Propagate (Flask seed propagation app on port 5002)
+    prop_dir = ws / "phi-WORKS" / "propagate"
+    if prop_dir.is_dir():
+        prop_icon = ws / "phi-WORKS" / "manager" / "src" / "phi_works" / "manager" / "static" / "phi-works-brand.png"
+        if not prop_icon.is_file():
+            prop_icon = ws / "phi-WORKS" / "phi-works-logo.svg"
+        specs.append(
+            ServiceSpec(
+                id="phi-works-propagate",
+                title="phi-WORKS Propagate",
+                command=(
+                    str(prop_dir / ".venv" / "bin" / "flask"),
+                    "--app",
+                    "phi_works.propagate.app:create_app",
+                    "run",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "5002",
+                    "--no-reload",
+                ),
+                host="127.0.0.1",
+                port=5002,
+                working_dir=prop_dir,
+                icon=str(prop_icon) if prop_icon.is_file() else None,
+                app_id="org.photon.PhiWorksPropagate",
+                auto_start=True,
+            )
+        )
+
+    # 4. GEOMETOR Explorer (Flask symbolic geometry studio on port 4444)
+    exp_dir = ws / "geometor" / "explorer"
+    if exp_dir.is_dir():
+        exp_icon = exp_dir / "docsrc" / "_static" / "logo.png"
+        geo_py = ws / "geometor" / ".venv" / "bin" / "python"
+        specs.append(
+            ServiceSpec(
+                id="geometor-explorer",
+                title="GEOMETOR Explorer",
+                command=(
+                    str(geo_py),
+                    "-c",
+                    (
+                        "from geometor.explorer import app as m; "
+                        "m.new_model(); "
+                        "m.app.run(host='127.0.0.1', port=4444, debug=False, use_reloader=False)"
+                    ),
+                ),
+                host="127.0.0.1",
+                port=4444,
+                working_dir=exp_dir,
+                icon=str(exp_icon) if exp_icon.is_file() else None,
+                app_id="org.photon.GeometorExplorer",
+                auto_start=True,
+            )
+        )
+
+    return specs
+
+
 def load_services(config: ClerkConfig | None = None) -> list[ServiceSpec]:
-    """Load declarative local web service specs from ``services.toml`` plus ``clerkd``.
+    """Load declarative local web service specs from built-in discovery + ``services.toml``.
 
     Args:
         config: Optional Clerk configuration.
@@ -427,26 +570,8 @@ def load_services(config: ClerkConfig | None = None) -> list[ServiceSpec]:
         List of configured :class:`ServiceSpec` definitions.
     """
     cfg = config or load_config()
-    default_clerkd = ServiceSpec(
-        id="clerkd",
-        title="PHOTON Clerk",
-        command=(
-            str(Path.home() / ".local" / "bin" / "clerk"),
-            "serve",
-            "--host",
-            cfg.server_host,
-            "--port",
-            str(cfg.server_port),
-        ),
-        host=cfg.server_host,
-        port=cfg.server_port,
-        working_dir=cfg.projects_dir,
-        app_id="org.photon.Clerk",
-        auto_start=True,
-    )
-
     raw = _read_toml(cfg.config_dir / "services.toml")
-    services: dict[str, ServiceSpec] = {"clerkd": default_clerkd}
+    services: dict[str, ServiceSpec] = {s.id: s for s in _builtin_ecosystem_services(cfg)}
 
     raw_services = raw.get("services", {})
     if isinstance(raw_services, dict):

@@ -613,16 +613,30 @@ function renderWorkspaceDashboard(container, data) {
   const servicesHtml = (state.services || [])
     .map((s) => {
       const st = s.status || {};
-      const active = st.active_state === "active";
+      const live = st.active_state === "active" || st.port_open;
+      const iconPath = s.icon || st.icon_resolved;
+      const iconImg =
+        iconPath && iconPath.startsWith("/")
+          ? `<img class="mini-medallion" src="/api/raw?path=${encodeURIComponent(iconPath)}" alt="" />`
+          : "";
+      const stateLabel = st.port_open
+        ? st.active_state === "active"
+          ? "active"
+          : "live"
+        : !st.command_ok
+          ? "venv err"
+          : st.active_state || "inactive";
+      const stateCls = live ? "ok" : !st.command_ok ? "danger" : "";
       return `
         <div class="service-card">
           <div class="card-top">
-            <span class="card-title">${esc(s.title)}</span>
-            <span class="pill ${active ? "ok" : ""}">${esc(st.active_state || "inactive")}</span>
+            <div class="repo-cell-name">${iconImg}<span class="card-title">${esc(s.title)}</span></div>
+            <span class="pill ${stateCls}">${esc(stateLabel)}</span>
           </div>
           <div class="muted">${esc(s.id)} · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></div>
           <div class="toolbar-group">
-            <a class="tool-btn accent" href="${esc(s.url)}" target="_blank" rel="noopener">Open</a>
+            <button class="tool-btn accent svc-launch" data-id="${esc(s.id)}" title="Open in standalone Alt-Tab window">App Window</button>
+            <a class="tool-btn" href="${esc(s.url)}" target="_blank" rel="noopener">Browser</a>
             <button class="tool-btn svc-verb" data-id="${esc(s.id)}" data-verb="start">Start</button>
             <button class="tool-btn svc-verb" data-id="${esc(s.id)}" data-verb="restart">Restart</button>
             <button class="tool-btn svc-verb" data-id="${esc(s.id)}" data-verb="stop">Stop</button>
@@ -675,6 +689,12 @@ function renderWorkspaceDashboard(container, data) {
     </div>
     <div class="card-grid">${orgCardsHtml}</div>
 
+    <div class="section-heading">
+      <span>Managed Desktop-Web Apps (${state.services.length})</span>
+      <span class="muted">systemd --user &amp; standalone photon-app windows</span>
+    </div>
+    <div class="card-grid">${servicesHtml || '<div class="muted">No services configured in services.toml</div>'}</div>
+
     ${
       attentionRepos.length
         ? `
@@ -690,12 +710,6 @@ function renderWorkspaceDashboard(container, data) {
       </table>`
         : ""
     }
-
-    <div class="section-heading">
-      <span>Managed Desktop-Web Services (${state.services.length})</span>
-      <span class="muted">systemd --user &amp; photon-app portal</span>
-    </div>
-    <div class="card-grid">${servicesHtml || '<div class="muted">No services configured in services.toml</div>'}</div>
   `;
 
   document.getElementById("ws-refresh-btn")?.addEventListener("click", () => loadCurrentView({ refresh: true }));
@@ -708,6 +722,15 @@ function renderWorkspaceDashboard(container, data) {
         e.preventDefault();
         addNewTab(el.dataset.path, "dashboard");
       }
+    });
+  });
+
+  container.querySelectorAll(".svc-launch").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const res = await apiPost(`/api/services/${btn.dataset.id}/launch`, {});
+      showToast(res.ok ? `Launched ${btn.dataset.id} window` : "Launch failed", {
+        variant: res.ok ? "ok" : "err",
+      });
     });
   });
 

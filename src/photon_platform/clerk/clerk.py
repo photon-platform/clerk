@@ -13,6 +13,7 @@ from .cli_status import focus_cmd, media_cmd, status_cmd, sweep_cmd
 from .config import load_config
 from .context import determine_context
 from .curate.cli import curate
+from .doctor import doctor_cmd
 from .gather.cli import gather
 from .init.cli import init
 from .log.cli import log
@@ -76,11 +77,17 @@ def serve_cmd(host: str | None, port: int | None, reload: bool) -> None:
             host=bind_host,
             port=bind_port,
             reload=True,
+            timeout_graceful_shutdown=2,
         )
     else:
         from .server.app import create_app
 
-        uvicorn.run(create_app(cfg), host=bind_host, port=bind_port)
+        uvicorn.run(
+            create_app(cfg),
+            host=bind_host,
+            port=bind_port,
+            timeout_graceful_shutdown=2,
+        )
 
 
 @cli.command("ui")
@@ -141,6 +148,7 @@ cli.add_command(focus_cmd)
 cli.add_command(actions_cmd)
 cli.add_command(do_cmd)
 cli.add_command(service_cmd)
+cli.add_command(doctor_cmd)
 
 if __name__ == '__main__':
     cli()

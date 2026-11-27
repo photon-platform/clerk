@@ -24,6 +24,7 @@ from ..actions.registry import get_default_registry
 from ..census import inspect_node, sweep_workspace
 from ..config import ClerkConfig, load_config, load_openers, load_services, resolve_opener
 from ..context import classify_file_kind, determine_context
+from ..doctor import run_doctor
 from ..focus import DEFAULT_SLOT, clear_focus, get_focus, list_focus_slots, set_focus
 from ..fs import (
     copy_paths,
@@ -35,7 +36,13 @@ from ..fs import (
     trash_paths,
 )
 from ..media import query_media
-from ..service import control_service, service_logs, service_status
+from ..service import (
+    control_service,
+    install_service,
+    launch_service_window,
+    probe_service_health,
+    service_logs,
+)
 from ..track.core import _get_summary, get_todos
 from ..viewer.files import find_paired_raster, find_repo_css
 from ..viewer.styles import BASE_SHADOW_CSS, StyleEngine, get_theme_css
@@ -234,6 +241,7 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         try:
             yield
         finally:
+            bus.close_all()
             watcher.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await watcher
@@ -715,13 +723,33 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
         return {"ok": True, "mode": rule.name, "command": cmd}
 
-    # ---- Managed Services Portal ----
+    # ---- Managed Services Portal & Doctor ----
+    @app.get("/api/doctor", tags=["system"])
+    def api_doctor() -> dict[str, Any]:
+        return run_doctor(cfg)
+
     @app.get("/api/services", tags=["services"])
     def api_services_list() -> dict[str, Any]:
         specs = load_services(cfg)
         return {
-            "services": [{**s.to_dict(), "status": service_status(s.id)} for s in specs],
+            "services": [{**s.to_dict(), "status": probe_service_health(s)} for s in specs],
         }
+
+    @app.post("/api/services/{service_id}/launch", tags=["services"])
+    def api_service_launch(service_id: str, new_window: bool = False) -> dict[str, Any]:
+        specs = {s.id: s for s in load_services(cfg)}
+        spec = specs.get(service_id)
+        if spec is None:
+            raise HTTPException(status_code=404, detail=f"Unknown service: {service_id}")
+        return launch_service_window(spec, new_window=new_window, detach=True)
+
+    @app.post("/api/services/{service_id}/install", tags=["services"])
+    def api_service_install(service_id: str, no_start: bool = False) -> dict[str, Any]:
+        specs = {s.id: s for s in load_services(cfg)}
+        spec = specs.get(service_id)
+        if spec is None:
+            raise HTTPException(status_code=404, detail=f"Unknown service: {service_id}")
+        return install_service(spec, enable=not no_start, start=not no_start)
 
     @app.post("/api/services/{service_id}/{verb}", tags=["services"])
     def api_service_control(service_id: str, verb: str) -> dict[str, Any]:

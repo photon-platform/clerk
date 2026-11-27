@@ -6,6 +6,7 @@ import json
 import os
 import shlex
 import shutil
+import socket
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -14,14 +15,18 @@ import click
 from rich.console import Console
 from rich.table import Table
 
-from .config import ClerkConfig, ServiceSpec, load_services
+from .config import ClerkConfig, ServiceSpec, load_config, load_services
 
 __all__ = [
     "control_service",
     "default_applications_dir",
     "default_systemd_user_dir",
+    "install_all_services",
     "install_service",
+    "launch_service_window",
+    "probe_service_health",
     "render_desktop_entry",
+    "render_services_toml",
     "render_systemd_unit",
     "service_cmd",
     "service_logs",
@@ -101,6 +106,7 @@ def render_systemd_unit(spec: ServiceSpec) -> str:
         f"WorkingDirectory={work_dir}",
         "Restart=on-failure",
         "RestartSec=2",
+        "TimeoutStopSec=5",
         "Environment=PYTHONUNBUFFERED=1",
         f"Environment=PATH={local_bin}:/usr/local/bin:/usr/bin:/bin",
         "",
@@ -351,6 +357,150 @@ def service_logs(service_id: str, *, lines: int = 80) -> dict[str, Any]:
     }
 
 
+def _check_executable(cmd0: str) -> tuple[bool, str | None]:
+    """Verify ``cmd0`` exists and (if a script) has a valid shebang interpreter."""
+    p = Path(cmd0)
+    resolved: Path | None = None
+    if p.is_absolute():
+        if not p.exists():
+            return False, f"executable missing: {cmd0}"
+        resolved = p
+    else:
+        found = shutil.which(cmd0)
+        if not found:
+            return False, f"executable not on PATH: {cmd0}"
+        resolved = Path(found)
+
+    try:
+        with resolved.open("rb") as handle:
+            first_line = handle.readline(256)
+        if first_line.startswith(b"#!"):
+            shebang = first_line[2:].decode("utf-8", errors="ignore").strip()
+            interp = shebang.split()[0] if shebang else ""
+            if interp and interp != "/usr/bin/env" and not Path(interp).exists():
+                return False, f"broken shebang interpreter: {interp}"
+    except OSError as exc:
+        return False, str(exc)
+    return True, None
+
+
+def _is_tcp_open(host: str, port: int, timeout: float = 0.15) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def probe_service_health(
+    spec: ServiceSpec,
+    *,
+    systemd_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Combine systemd status, live TCP port reachability, and command interpreter check."""
+    st = service_status(spec.id, systemd_dir=systemd_dir)
+    cmd_ok, cmd_err = _check_executable(spec.command[0]) if spec.command else (False, "empty command")
+    port_open = _is_tcp_open(spec.host, spec.port)
+    icon_resolved = _default_icon_for_service(spec)
+    return {
+        **st,
+        "port_open": port_open,
+        "command_ok": cmd_ok,
+        "command_error": cmd_err,
+        "icon_resolved": icon_resolved,
+    }
+
+
+def install_all_services(
+    *,
+    config: ClerkConfig | None = None,
+    systemd_dir: Path | None = None,
+    applications_dir: Path | None = None,
+    enable: bool = True,
+    start: bool = True,
+    dry_run: bool = False,
+) -> list[dict[str, Any]]:
+    """Install systemd units and ``.desktop`` launchers for every discovered PHOTON service."""
+    results: list[dict[str, Any]] = []
+    for spec in load_services(config):
+        results.append(
+            install_service(
+                spec,
+                systemd_dir=systemd_dir,
+                applications_dir=applications_dir,
+                enable=enable,
+                start=start,
+                dry_run=dry_run,
+            )
+        )
+    return results
+
+
+def launch_service_window(
+    spec: ServiceSpec,
+    *,
+    new_window: bool = False,
+    detach: bool = True,
+    launcher_bin: str | None = None,
+) -> dict[str, Any]:
+    """Launch or raise ``spec`` inside a standalone GTK3/WebKit2GTK ``photon-app`` window."""
+    app_bin = launcher_bin or shutil.which("photon-app") or str(
+        Path.home() / ".local" / "bin" / "photon-app"
+    )
+    app_id = spec.app_id or f"org.photon.{spec.id}"
+    icon = _default_icon_for_service(spec)
+    cmd = [
+        app_bin,
+        "--id",
+        app_id,
+        "--wm-class",
+        app_id,
+        "--title",
+        spec.title,
+        "--url",
+        spec.url,
+        "--service",
+        spec.id,
+        "--icon",
+        icon,
+    ]
+    if new_window:
+        cmd.append("--new")
+    if detach:
+        subprocess.Popen(
+            cmd,
+            cwd=spec.working_dir if spec.working_dir and spec.working_dir.is_dir() else None,
+            start_new_session=True,
+        )
+        return {"ok": True, "id": spec.id, "url": spec.url, "command": cmd}
+    proc = subprocess.run(cmd, check=False)
+    return {"ok": proc.returncode == 0, "id": spec.id, "returncode": proc.returncode, "command": cmd}
+
+
+def render_services_toml(specs: list[ServiceSpec]) -> str:
+    """Serialize service specifications to a clean documented ``services.toml`` file."""
+    lines = [
+        "# PHOTON Clerk Managed Desktop-Web Services (~/.config/clerk/services.toml)",
+        "# Manage via: clerk service list | install --all | open <id> | restart <id>",
+        "",
+    ]
+    for spec in specs:
+        lines.append(f'[services."{spec.id}"]')
+        lines.append(f"title = {json.dumps(spec.title)}")
+        lines.append(f"host = {json.dumps(spec.host)}")
+        lines.append(f"port = {spec.port}")
+        if spec.working_dir:
+            lines.append(f"working_dir = {json.dumps(str(spec.working_dir))}")
+        if spec.icon:
+            lines.append(f"icon = {json.dumps(spec.icon)}")
+        if spec.app_id:
+            lines.append(f"app_id = {json.dumps(spec.app_id)}")
+        lines.append(f"auto_start = {'true' if spec.auto_start else 'false'}")
+        lines.append(f"command = {json.dumps(list(spec.command))}")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def _find_spec(service_id: str, cfg: ClerkConfig | None = None) -> ServiceSpec | None:
     for spec in load_services(cfg):
         if spec.id == service_id:
@@ -366,9 +516,9 @@ def service_cmd() -> None:
 @service_cmd.command("list")
 @click.option("--json", "as_json", is_flag=True, help="Emit structured JSON.")
 def service_list_cmd(as_json: bool) -> None:
-    """List all configured PHOTON services and their live systemd states."""
+    """List all configured PHOTON services and their live systemd & port states."""
     specs = load_services()
-    rows = [{**spec.to_dict(), "status": service_status(spec.id)} for spec in specs]
+    rows = [{**spec.to_dict(), "status": probe_service_health(spec)} for spec in specs]
     if as_json:
         click.echo(json.dumps({"services": rows}, indent=2))
         return
@@ -377,31 +527,59 @@ def service_list_cmd(as_json: bool) -> None:
     tbl.add_column("Title")
     tbl.add_column("URL")
     tbl.add_column("Installed")
+    tbl.add_column("Port")
+    tbl.add_column("Binary")
     tbl.add_column("State")
     for row in rows:
         st = row["status"]
         state = st["active_state"]
-        color = "green" if state == "active" else ("yellow" if st["installed"] else "dim")
+        color = "green" if (state == "active" or st["port_open"]) else ("yellow" if st["installed"] else "dim")
+        port_txt = "[green]open[/]" if st["port_open"] else "[dim]closed[/]"
+        bin_txt = "[green]ok[/]" if st["command_ok"] else "[red]broken[/]"
         tbl.add_row(
             row["id"],
             row["title"],
             row["url"],
             "yes" if st["installed"] else "no",
+            port_txt,
+            bin_txt,
             f"[{color}]{state}[/]",
         )
     Console().print(tbl)
 
 
 @service_cmd.command("install")
-@click.argument("service_id", default="clerkd")
+@click.argument("service_id", required=False, default=None)
+@click.option("--all", "install_all", is_flag=True, help="Install all discovered PHOTON services.")
 @click.option("--no-start", is_flag=True, help="Install unit files without enabling/starting.")
 @click.option("--dry-run", is_flag=True, help="Print generated unit and .desktop files only.")
 @click.option("--json", "as_json", is_flag=True, help="Emit structured JSON.")
-def service_install_cmd(service_id: str, no_start: bool, dry_run: bool, as_json: bool) -> None:
-    """Install and enable a systemd --user unit and .desktop launcher for SERVICE_ID."""
-    spec = _find_spec(service_id)
+def service_install_cmd(
+    service_id: str | None,
+    install_all: bool,
+    no_start: bool,
+    dry_run: bool,
+    as_json: bool,
+) -> None:
+    """Install and enable systemd --user unit(s) and .desktop launcher(s)."""
+    if install_all:
+        results = install_all_services(
+            enable=not no_start,
+            start=not no_start,
+            dry_run=dry_run,
+        )
+        if as_json:
+            click.echo(json.dumps({"services": results}, indent=2))
+            return
+        for res in results:
+            status = "dry-run" if dry_run else ("ok" if res["ok"] else "written (systemctl error)")
+            click.echo(f"[{res['id']}] {status} -> {res['unit_path']} | {res['desktop_path']}")
+        return
+
+    target_id = service_id or "clerkd"
+    spec = _find_spec(target_id)
     if spec is None:
-        raise click.ClickException(f"Unknown service '{service_id}'. Configure in services.toml.")
+        raise click.ClickException(f"Unknown service '{target_id}'. Configure in services.toml.")
     res = install_service(
         spec,
         enable=not no_start,
@@ -418,6 +596,32 @@ def service_install_cmd(service_id: str, no_start: bool, dry_run: bool, as_json:
             click.echo("--- .desktop ---\n" + res["desktop_text"])
         else:
             click.echo(f"Status: {'ok' if res['ok'] else 'unit written (systemctl reported error)'}")
+
+
+@service_cmd.command("open")
+@click.argument("service_id", default="clerkd")
+@click.option("--new", "new_window", is_flag=True, help="Open an additional independent window.")
+def service_open_cmd(service_id: str, new_window: bool) -> None:
+    """Launch or raise SERVICE_ID in a standalone Alt-Tab native window (photon-app)."""
+    spec = _find_spec(service_id)
+    if spec is None:
+        raise click.ClickException(f"Unknown service '{service_id}'. Run 'clerk service list'.")
+    res = launch_service_window(spec, new_window=new_window, detach=True)
+    click.echo(f"Launched {spec.title} ({res['url']})")
+
+
+@service_cmd.command("init-config")
+@click.option("--force", is_flag=True, help="Overwrite existing ~/.config/clerk/services.toml.")
+def service_init_config_cmd(force: bool) -> None:
+    """Write discovered services into ``~/.config/clerk/services.toml`` for easy customization."""
+    cfg = load_config()
+    dest = cfg.config_dir / "services.toml"
+    if dest.exists() and not force:
+        raise click.ClickException(f"{dest} already exists (pass --force to overwrite).")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    specs = load_services(cfg)
+    dest.write_text(render_services_toml(specs), encoding="utf-8")
+    click.echo(f"Wrote {len(specs)} service(s) to {dest}")
 
 
 @service_cmd.command("status")

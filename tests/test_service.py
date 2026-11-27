@@ -9,10 +9,14 @@ from unittest.mock import patch
 from click.testing import CliRunner
 
 from photon_platform.clerk.clerk import cli
-from photon_platform.clerk.config import ServiceSpec
+from photon_platform.clerk.config import ClerkConfig, ServiceSpec, load_services
+from photon_platform.clerk.doctor import check_press_manifest_alignment, run_doctor
 from photon_platform.clerk.service import (
+    install_all_services,
     install_service,
+    probe_service_health,
     render_desktop_entry,
+    render_services_toml,
     render_systemd_unit,
     uninstall_service,
 )
@@ -125,3 +129,88 @@ def test_shell_url_builder_and_arg_parser(tmp_path: Path) -> None:
     assert ns.app_id == "org.photon.Test"
     assert ns.new is True
     assert ns.service == "test"
+
+
+def test_ecosystem_service_discovery_install_all_and_toml(tmp_path: Path) -> None:
+    ws = tmp_path / "PROJECTS"
+    (ws / "phi-WORKS" / "manager").mkdir(parents=True)
+    (ws / "illumiphi" / "dots-and-prayers").mkdir(parents=True)
+    (ws / "phi-WORKS" / "propagate").mkdir(parents=True)
+    (ws / "geometor" / "explorer").mkdir(parents=True)
+
+    cfg = ClerkConfig(
+        projects_dir=ws,
+        config_dir=tmp_path / "config",
+        cache_dir=tmp_path / "cache",
+        state_dir=tmp_path / "state",
+    )
+    specs = load_services(cfg)
+    ids = [s.id for s in specs]
+    assert ids == [
+        "clerkd",
+        "phi-works-manager",
+        "dots-and-prayers",
+        "phi-works-propagate",
+        "geometor-explorer",
+    ]
+    assert len({s.port for s in specs}) == 5
+
+    toml_txt = render_services_toml(specs)
+    assert '[services."phi-works-manager"]' in toml_txt
+    assert '[services."dots-and-prayers"]' in toml_txt
+
+    s_dir = tmp_path / "systemd"
+    a_dir = tmp_path / "apps"
+    installed = install_all_services(
+        config=cfg,
+        systemd_dir=s_dir,
+        applications_dir=a_dir,
+        enable=False,
+        start=False,
+    )
+    assert len(installed) == 5
+    assert (s_dir / "phi-works-manager.service").is_file()
+    assert (a_dir / "org.photon.PhiWorksManager.desktop").is_file()
+    assert (a_dir / "org.photon.DotsAndPrayers.desktop").is_file()
+    assert (a_dir / "org.photon.GeometorExplorer.desktop").is_file()
+
+
+def test_probe_service_health_detects_broken_shebang_and_doctor(tmp_path: Path) -> None:
+    bad_script = tmp_path / "bad_flask"
+    bad_script.write_text("#!/nonexistent/pyenv/python3\nprint('hi')\n", encoding="utf-8")
+    spec = ServiceSpec(
+        id="broken-app",
+        title="Broken App",
+        command=(str(bad_script), "run"),
+        port=59999,
+        working_dir=tmp_path,
+    )
+    health = probe_service_health(spec, systemd_dir=tmp_path)
+    assert health["command_ok"] is False
+    assert "broken shebang" in (health["command_error"] or "")
+
+    ws = tmp_path / "PROJECTS"
+    (ws / "geometor" / "euclid" / ".git").mkdir(parents=True)
+    (ws / "phiarchitect" / "GOR-9").mkdir(parents=True)
+    shelf = ws / "geometor" / "press" / "resources" / "shelf.yaml"
+    shelf.parent.mkdir(parents=True)
+    shelf.write_text(
+        "catalog:\n  - repo: euclid\n  - repo: phiarchitect/GOR-9\n  - repo: missing_codex\n",
+        encoding="utf-8",
+    )
+    press = check_press_manifest_alignment(ws)
+    assert press["present"] is True
+    assert press["ok"] is False
+    assert press["missing_repos"] == ["missing_codex"]
+
+    cfg = ClerkConfig(
+        projects_dir=ws,
+        config_dir=tmp_path / "cfg",
+        cache_dir=tmp_path / "cache",
+        state_dir=tmp_path / "state",
+    )
+    report = run_doctor(cfg)
+    assert "fleet" in report
+    assert "services" in report
+    assert report["press"]["missing_repos"] == ["missing_codex"]
+
