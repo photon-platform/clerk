@@ -1230,6 +1230,9 @@ def inspect_node(
         shelf_entry = shelf_map.get(ctx.project_root.name) if ctx.org_name == "geometor" else None
         snap = scan_repo(ctx.project_root, org_name=ctx.org_name, shelf_entry=shelf_entry)
         report["repo"] = snap.to_dict()
+        from .inspect_tree import inspect_repo_subtrees
+
+        report["subtrees"] = inspect_repo_subtrees(ctx.project_root)
         if include_children and ctx.path.is_dir():
             report["children"] = _list_dir_summary(ctx.path)
     else:

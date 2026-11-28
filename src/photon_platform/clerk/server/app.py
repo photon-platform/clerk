@@ -35,6 +35,7 @@ from ..fs import (
     rename_path,
     trash_paths,
 )
+from ..inspect_tree import inspect_docsrc_tree, inspect_src_tree
 from ..media import query_media
 from ..service import (
     control_service,
@@ -756,6 +757,22 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
             cmd = [*rule.command, str(target)]
         subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
         return {"ok": True, "mode": rule.name, "command": cmd}
+
+    @app.get("/api/tree/src", tags=["awareness"])
+    def api_tree_src(path: str = Query(...)) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.is_dir():
+            raise HTTPException(status_code=404, detail=f"Directory not found: {path}")
+        ctx = determine_context(target)
+        return inspect_src_tree(target, repo_root=ctx.project_root)
+
+    @app.get("/api/tree/docsrc", tags=["awareness"])
+    def api_tree_docsrc(path: str = Query(...)) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.is_dir():
+            raise HTTPException(status_code=404, detail=f"Directory not found: {path}")
+        ctx = determine_context(target)
+        return inspect_docsrc_tree(target, repo_root=ctx.project_root)
 
     # ---- System, Home & Root Dashboards + Directory Disk Usage ----
     @app.get("/api/system/dashboard", tags=["system"])
