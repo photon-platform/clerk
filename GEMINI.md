@@ -8,6 +8,10 @@ CLERK (Command-Line Executor for Rapid Knowledge) provides context-sensitive ope
 
 ## Integrated Tools
 
+- **`serve` / `ui` / `service` / `doctor`**: Runs the local ``clerkd`` FastAPI + SSE cockpit (``http://127.0.0.1:7777``), launches standalone GTK3/WebKit2GTK ``photon-app`` windows with GNOME Alt-Tab icons, manages ``systemd --user`` units for all local PHOTON/GEOMETOR web apps, and audits workspace/service health.
+- **`svxiv`**: Custom-CSS high-speed SVG & image viewer with Shadow-DOM ``adoptedStyleSheets`` layering and paired archival raster facsimile underlays.
+- **`status` / `sweep` / `focus` / `mcp`**: 6-level ``NodeContext`` situational awareness, SQLite-cached workspace fleet census, bidirectional Human-AI Focus bridge, and zero-dependency ``clerk-mcp`` stdio MCP server.
+- **Adaptive Web Cockpit**: Workspace Fleet, Organization Slicing, Repo Cockpit (with subtree launch strip), split-pane ``src/`` Source Architecture Explorer, split-pane ``docsrc/`` Codex & Docs Navigator, Home (``~``) / Root (``/``) System & Storage Dashboards, 3-column Ranger Miller Files (with Pygments syntax highlighting & inline-SVG file-type icons), Media Contact Sheet Gallery, Git, and Todos.
 - **`agents`**: Discovers canonical `skills/*` and `agents/*.md` across PHOTON/GEOMETOR tool repos (`photon-platform/clerk`, `photon-platform/publish`, `geometor/.config`, `photon-platform/studio`) and verifies/synchronizes symlinks into workspace `.agents/` and `~/.gemini/config/` (`clerk agents status`, `clerk agents sync`).
 - **`init`**: Scaffolds new Python namespace-package projects.
 - **`build`**: Shapes Python modules and packages.

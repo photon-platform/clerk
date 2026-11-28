@@ -1,6 +1,20 @@
 changelog
 =========
 
+0.3.0
+-----
+*2026-11-28*
+
+**added**
+
+- **Unified Management Platform & 6-Level Situational Awareness**: Added ``config.py``, 6-level ``NodeContext`` detection (``filesystem`` / ``workspace`` / ``org`` / ``repo`` / ``subtree`` / ``file``), SQLite mtime-cached workspace census (``census.py``), ``media.py``, ``fs.py`` Ranger-parity filesystem operations, ``focus.py`` human-AI focus bridge, and ``clerk status`` / ``clerk sweep`` / ``clerk doctor`` CLI commands.
+- **Action Registry & Zero-Dependency MCP Server**: Added declarative ``actions/`` registry, builtins, and adapters (including ``publish.folio`` launcher) plus ``clerk-mcp`` (``mcp_server.py``) exposing 10 workspace tools over stdio JSON-RPC.
+- **Custom-CSS High-Speed SVG & Image Viewer (``svxiv``)**: Added GTK3/WebKit2GTK Shadow-DOM SVG viewer (``viewer/``) with theme/profile/repo CSS stacking, eager raster thumbnails, and native vector layout zoom.
+- **Desktop-Web Cockpit (``clerkd`` & ``photon-app``)**: Added FastAPI + Uvicorn + SSE daemon (``server/``), ``systemd --user`` multi-app service manager (``clerk service``), standalone GTK3/WebKit2GTK ``photon-app`` shell with GNOME Alt-Tab `.desktop` integration and ``F11``/``f`` fullscreen toggle, and Ranger-in-the-Browser Web UI (multi-tab Miller columns with ``[``/``]`` sibling navigation, Media Gallery, Git, Todos, and Managed Desktop-Web Apps portal).
+- **Syntax Highlighting & File-Type Icons**: Added offline Pygments line-numbered Obsidian-Amber syntax highlighting (``server/highlight.py``) with clickable outline symbol/heading jumps, wrap/copy controls, and crisp inline-SVG semantic file-type icons across Miller columns and previews.
+- **Home, Root & Filesystem Dashboards**: Added ``system.py`` and ``/api/system/{dashboard,sizes}`` endpoints providing live host vitals, deduplicated real disk mounts, offline APT/security update radar, ``~/.photon`` dotfiles & Trash status, and cached async directory disk-usage bar charts.
+- **Dedicated ``src/`` & ``docsrc/`` Explorers**: Added ``inspect_tree.py`` and ``/api/tree/{src,docsrc}`` endpoints powering Repo Cockpit subtree quick-launch cards, a split-pane ``src/`` Source Explorer (namespace auto-unwrapping, package tree, global AST symbol index, CLI script links), and a split-pane ``docsrc/`` Codex & Docs Navigator (human titles, ``toctree`` reading order, referenced SVG plate switcher, and one-click ``publish.build``).
+
 0.2.2
 -----
 *2026-11-16*

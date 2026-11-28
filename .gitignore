@@ -7,3 +7,5 @@ dist/
 .ipynb_checkpoints
 __pycache__
 tags
+.venv/
+uv.lock

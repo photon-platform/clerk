@@ -20,13 +20,10 @@ Submodules
 .. toctree::
    :maxdepth: 1
 
-   /modules/api/photon_platform/clerk/curate/branch/index
    /modules/api/photon_platform/clerk/curate/cli/index
    /modules/api/photon_platform/clerk/curate/curator/index
-   /modules/api/photon_platform/clerk/curate/get_stat/index
    /modules/api/photon_platform/clerk/curate/git_init/index
    /modules/api/photon_platform/clerk/curate/git_reset/index
-   /modules/api/photon_platform/clerk/curate/modal/index
    /modules/api/photon_platform/clerk/curate/rollup/index
    /modules/api/photon_platform/clerk/curate/status_diff/index
 
