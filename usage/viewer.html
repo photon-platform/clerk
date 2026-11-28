@@ -1,0 +1,257 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-content_root="../">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Viewer (svxiv) — platform • clerk • PHOTON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="canonical" href="https://photon-platform.github.io/clerk/usage/viewer.html" />
+  <meta name="description" content="svxiv is a high-speed, custom-CSS SVG and raster image viewer built on GTK3 + WebKit2GTK 2.50 inside photon_platform.clerk.viewer. It combines sxiv’s keyboard-driven ergonomics and UNIX…" />
+  <meta property="og:site_name" content="PHOTON" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Viewer (svxiv) — platform • clerk • PHOTON" />
+  <meta property="og:description" content="svxiv is a high-speed, custom-CSS SVG and raster image viewer built on GTK3 + WebKit2GTK 2.50 inside photon_platform.clerk.viewer. It combines sxiv’s keyboard-driven ergonomics and UNIX…" />
+  <meta property="og:url" content="https://photon-platform.github.io/clerk/usage/viewer.html" />
+  <meta property="og:image" content="https://photon-platform.github.io/clerk/_static/logo.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta property="og:image:alt" content="platform • clerk — PHOTON" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Viewer (svxiv) — platform • clerk • PHOTON" />
+  <meta name="twitter:description" content="svxiv is a high-speed, custom-CSS SVG and raster image viewer built on GTK3 + WebKit2GTK 2.50 inside photon_platform.clerk.viewer. It combines sxiv’s keyboard-driven ergonomics and UNIX…" />
+  <meta name="twitter:image" content="https://photon-platform.github.io/clerk/_static/logo.png" />
+  <meta name="twitter:image:alt" content="platform • clerk — PHOTON" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=ea5fcf70" />
+  <link rel="stylesheet" type="text/css" href="../_static/css/styles.css?v=74ac3328" />
+  <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+  <link rel="stylesheet" href="../_static/css/print.css" type="text/css" media="print" />
+  <link rel="icon" href="../_static/favicon.ico" />
+</head>
+
+<body class="book-theme-classical-serif">
+  <header>
+    <div class="logo">
+      <a href="../index.html" title="Home">
+        <img src="../_static/logo.png" class="logo" alt="PHOTON-PLATFORM clerk"/>
+        <div class="org-repo">
+          <span class="org">PHOTON-PLATFORM</span>
+          <span class="sep" aria-hidden="true">&bull;</span>
+          <span class="repo">clerk</span>
+        </div>
+      </a>
+    </div>
+    <nav aria-label="Header">
+      <input type="checkbox" id="nav-Header-toggle" >
+      <label for="nav-Header-toggle" >Header</label>
+      <ul>
+        <li>
+          <a href="../mission/index.html"  >mission</a>
+        </li>
+        <li>
+          <a href="../modules/index.html"  >modules</a>
+        </li>
+        <li>
+          <a href="index.html" class="is-active" aria-selected="true" >usage</a>
+        </li>
+        <li>
+          <a href="../log/index.html"  >log</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="motto"></div>
+  </header>
+  <main class="book-main">
+    <article class="book-layout book-reading-pane">
+      <header class="book-header">
+        <div class="book-header-bar">
+          <nav class="book-breadcrumbs" aria-label="Breadcrumb">
+            <a class="book-section-home-link" href="index.html">usage</a>
+            <span class="book-crumb-sep" aria-hidden="true">/</span>
+            <span class="book-crumb-current" aria-current="page">Viewer (svxiv)</span>
+          </nav>
+        </div>
+        <div class="book-header-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="track.html" title="Track">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="../log/index.html" title="log"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </header>
+      <div class="content body book-content" role="main">
+        <section class="level-1" id="viewer-svxiv">
+        <h1>Viewer (svxiv)<a class="headerlink" href="#viewer-svxiv" title="Link to this heading">¶</a></h1>
+        <p><code class="docutils literal notranslate"><span class="pre">svxiv</span></code> is a high-speed, custom-CSS SVG and raster image viewer built on
+        GTK3 + WebKit2GTK 2.50 inside <code class="docutils literal notranslate"><span class="pre">photon_platform.clerk.viewer</span></code>. It combines
+        <code class="docutils literal notranslate"><span class="pre">sxiv</span></code>’s keyboard-driven ergonomics and UNIX stdin/stdout marking pipeline
+        with full browser-grade CSS custom properties (<code class="docutils literal notranslate"><span class="pre">var(--*)</span></code>), CSS Selectors
+        Level 4 (<code class="docutils literal notranslate"><span class="pre">:where()</span></code>), <code class="docutils literal notranslate"><span class="pre">vector-effect:</span> <span class="pre">non-scaling-stroke</span></code>, Shadow DOM
+        isolation, and a virtualized thumbnail grid engineered for 50,000+ SVGs.</p>
+        <section class="level-2" id="installation">
+        <h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h2>
+        <p><code class="docutils literal notranslate"><span class="pre">clerk</span></code> remains importable without GTK bindings. To enable <code class="docutils literal notranslate"><span class="pre">svxiv</span></code> with
+        <code class="docutils literal notranslate"><span class="pre">PyGObject&lt;3.52</span></code> (using the system <code class="docutils literal notranslate"><span class="pre">gir1.2-gtk-3.0</span></code> and
+        <code class="docutils literal notranslate"><span class="pre">gir1.2-webkit2-4.0</span></code> typelibs):</p>
+        <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>--editable<span class="w"> </span><span class="s2">"/home/phi/PROJECTS/photon-platform/clerk[viewer]"</span>
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-2" id="usage">
+        <h2>Usage<a class="headerlink" href="#usage" title="Link to this heading">¶</a></h2>
+        <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>svxiv<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span><span class="w"> </span><span class="o">[</span>PATH<span class="w"> </span>...<span class="o">]</span>
+        </pre></div>
+        </div>
+        <p>Examples:</p>
+        <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Browse a Codex directory in virtualized thumbnail grid and emit marked paths</span>
+        svxiv<span class="w"> </span>-t<span class="w"> </span>-o<span class="w"> </span>docsrc/heath/volume_I/
+
+        <span class="c1"># Recursively inspect 53,000+ GEOMETOR ETC SVGs</span>
+        svxiv<span class="w"> </span>-t<span class="w"> </span>-r<span class="w"> </span>/home/phi/PROJECTS/geometor/etc/resources/centers/
+
+        <span class="c1"># Pipe file list from fd/rg via stdin</span>
+        fd<span class="w"> </span>-e<span class="w"> </span>svg<span class="w"> </span><span class="p">|</span><span class="w"> </span>svxiv<span class="w"> </span>-i<span class="w"> </span>-t<span class="w"> </span>-o
+
+        <span class="c1"># Live-preview custom CSS edits (auto-reloads on save without losing zoom)</span>
+        svxiv<span class="w"> </span>--css<span class="w"> </span>custom.css<span class="w"> </span>--theme<span class="w"> </span>parchment<span class="w"> </span><span class="m">0003</span>.g1.svg
+
+        <span class="c1"># Headless pixel-exact PNG render via WebKit2GTK get_snapshot()</span>
+        svxiv<span class="w"> </span>--render<span class="w"> </span>plate.png<span class="w"> </span>--width<span class="w"> </span><span class="m">1200</span><span class="w"> </span>--theme<span class="w"> </span>dark<span class="w"> </span><span class="m">0003</span>.g1.svg
+
+        <span class="c1"># Optional warm Unix-socket daemon (~30ms subsequent window launches)</span>
+        svxiv<span class="w"> </span>--daemon
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-2" id="cli-options">
+        <h2>CLI Options<a class="headerlink" href="#cli-options" title="Link to this heading">¶</a></h2>
+        <ul class="simple">
+        <li><p><code class="docutils literal notranslate"><span class="pre">-t,</span> <span class="pre">--thumbnail</span></code>: Start in virtualized thumbnail grid mode.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">-o,</span> <span class="pre">--output</span></code>: Write marked file paths to <code class="docutils literal notranslate"><span class="pre">stdout</span></code> on quit.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">-b,</span> <span class="pre">--no-bar</span></code>: Hide the bottom status bar initially.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">-f,</span> <span class="pre">--fullscreen</span></code>: Launch fullscreen.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">-n</span> <span class="pre">NUM,</span> <span class="pre">--start</span> <span class="pre">NUM</span></code>: Start at 1-based item index <code class="docutils literal notranslate"><span class="pre">NUM</span></code>.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">-r,</span> <span class="pre">--recursive</span></code>: Recursively scan directories (skipping <code class="docutils literal notranslate"><span class="pre">.git</span></code>, <code class="docutils literal notranslate"><span class="pre">.venv</span></code>, <code class="docutils literal notranslate"><span class="pre">__pycache__</span></code>, <code class="docutils literal notranslate"><span class="pre">node_modules</span></code>, <code class="docutils literal notranslate"><span class="pre">.doctrees</span></code>).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">-i,</span> <span class="pre">--stdin</span></code> / <code class="docutils literal notranslate"><span class="pre">-</span></code>: Read newline-delimited paths from <code class="docutils literal notranslate"><span class="pre">stdin</span></code>.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">--css</span> <span class="pre">PATH</span></code>: Inject custom user CSS (repeatable; live-reloaded on save).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">--theme</span> <span class="pre">{dark,light,parchment,print,checker}</span></code>: Set initial viewport theme.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">--profile</span> <span class="pre">{auto,publish,explorer,medallion,raw}</span></code>: Set CSS profile cascade.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">--daemon</span></code> / <code class="docutils literal notranslate"><span class="pre">--no-daemon</span></code>: Run or bypass the warm daemon at <code class="docutils literal notranslate"><span class="pre">/run/user/$UID/svxiv.sock</span></code>.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">--render</span> <span class="pre">OUT.PNG</span></code> (<code class="docutils literal notranslate"><span class="pre">--width</span></code>, <code class="docutils literal notranslate"><span class="pre">--height</span></code>): Headless offscreen PNG snapshot.</p></li>
+        </ul>
+        </section>
+        <section class="level-2" id="keyboard-controls">
+        <h2>Keyboard Controls<a class="headerlink" href="#keyboard-controls" title="Link to this heading">¶</a></h2>
+        <ul class="simple">
+        <li><p><code class="docutils literal notranslate"><span class="pre">Enter</span></code>: Toggle Single Canvas ↔ Virtualized Thumbnail Grid.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">h</span></code> / <code class="docutils literal notranslate"><span class="pre">j</span></code> / <code class="docutils literal notranslate"><span class="pre">k</span></code> / <code class="docutils literal notranslate"><span class="pre">l</span></code>: Navigate grid tiles, or pan zoomed canvas (<code class="docutils literal notranslate"><span class="pre">h</span></code>/<code class="docutils literal notranslate"><span class="pre">l</span></code> step prev/next when unzoomed).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">Space</span></code> / <code class="docutils literal notranslate"><span class="pre">n</span></code> and <code class="docutils literal notranslate"><span class="pre">Backspace</span></code> / <code class="docutils literal notranslate"><span class="pre">p</span></code>: Next / previous item (preloaded ring).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">g</span></code> / <code class="docutils literal notranslate"><span class="pre">G</span></code> / <code class="docutils literal notranslate"><span class="pre">&lt;N&gt;g</span></code>: First / last / jump to item <code class="docutils literal notranslate"><span class="pre">#N</span></code>.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">m</span></code> / <code class="docutils literal notranslate"><span class="pre">M</span></code> / <code class="docutils literal notranslate"><span class="pre">u</span></code>: Mark/unmark current / invert marks / unmark all.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">Ctrl+n</span></code> / <code class="docutils literal notranslate"><span class="pre">Ctrl+p</span></code>: Next / previous marked item.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">+</span></code> / <code class="docutils literal notranslate"><span class="pre">-</span></code> / <code class="docutils literal notranslate"><span class="pre">=</span></code> / <code class="docutils literal notranslate"><span class="pre">w</span></code> / <code class="docutils literal notranslate"><span class="pre">W</span></code> / <code class="docutils literal notranslate"><span class="pre">e</span></code>: Zoom in/out, 100%, fit window, fit width, fit height.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">/</span></code>: Live incremental fuzzy filter on filename and relative path.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">t</span></code> / <code class="docutils literal notranslate"><span class="pre">T</span></code>: Cycle viewport theme (<code class="docutils literal notranslate"><span class="pre">dark</span></code> / <code class="docutils literal notranslate"><span class="pre">light</span></code> / <code class="docutils literal notranslate"><span class="pre">parchment</span></code> / <code class="docutils literal notranslate"><span class="pre">print</span></code> / <code class="docutils literal notranslate"><span class="pre">checker</span></code>).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">c</span></code> / <code class="docutils literal notranslate"><span class="pre">C</span></code>: Cycle CSS profile (<code class="docutils literal notranslate"><span class="pre">auto</span></code> / <code class="docutils literal notranslate"><span class="pre">publish</span></code> / <code class="docutils literal notranslate"><span class="pre">explorer</span></code> / <code class="docutils literal notranslate"><span class="pre">medallion</span></code> / <code class="docutils literal notranslate"><span class="pre">raw</span></code>) / toggle repo <code class="docutils literal notranslate"><span class="pre">custom.css</span></code>.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">o</span></code>: Cycle <code class="docutils literal notranslate"><span class="pre">.facsimile-img</span></code> underlay opacity (<code class="docutils literal notranslate"><span class="pre">100%</span></code> → <code class="docutils literal notranslate"><span class="pre">40%</span></code> → <code class="docutils literal notranslate"><span class="pre">0%</span></code>).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">L</span></code> then <code class="docutils literal notranslate"><span class="pre">1</span></code>–<code class="docutils literal notranslate"><span class="pre">6</span></code> (<code class="docutils literal notranslate"><span class="pre">0</span></code> resets): Toggle semantic SVG layers (<code class="docutils literal notranslate"><span class="pre">#elements</span></code>, <code class="docutils literal notranslate"><span class="pre">#graphics</span></code>, <code class="docutils literal notranslate"><span class="pre">#points</span></code>, <code class="docutils literal notranslate"><span class="pre">#labels</span></code>, <code class="docutils literal notranslate"><span class="pre">#highlights</span></code>, <code class="docutils literal notranslate"><span class="pre">.facsimile-img</span></code>).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">d</span></code>: Toggle live <code class="docutils literal notranslate"><span class="pre">data-ref</span></code> / coordinate hover inspection HUD.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">s</span></code>: Cycle Split Compare (<code class="docutils literal notranslate"><span class="pre">Off</span></code> → <code class="docutils literal notranslate"><span class="pre">SVG</span> <span class="pre">|</span> <span class="pre">Paired</span> <span class="pre">PNG</span></code> → <code class="docutils literal notranslate"><span class="pre">Dark</span> <span class="pre">|</span> <span class="pre">Light</span></code> → <code class="docutils literal notranslate"><span class="pre">Current</span> <span class="pre">|</span> <span class="pre">Marked</span></code>).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">v</span></code>: Toggle <code class="docutils literal notranslate"><span class="pre">viewBox</span></code> bounding wireframe and coordinate grid.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">f</span></code> / <code class="docutils literal notranslate"><span class="pre">b</span></code> / <code class="docutils literal notranslate"><span class="pre">r</span></code>: Fullscreen / status bar / reload item and CSS from disk.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">Ctrl+x</span> <span class="pre">&lt;key&gt;</span></code>: Execute <code class="docutils literal notranslate"><span class="pre">~/.config/svxiv/exec/key-handler</span></code> (fallback <code class="docutils literal notranslate"><span class="pre">~/.config/sxiv/exec/key-handler</span></code>).</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">P</span></code>: Pin marked (or current) items to <code class="docutils literal notranslate"><span class="pre">~/.local/state/clerk/focus.json</span></code>.</p></li>
+        <li><p><code class="docutils literal notranslate"><span class="pre">q</span></code>: Quit (emitting marked paths to <code class="docutils literal notranslate"><span class="pre">stdout</span></code> when <code class="docutils literal notranslate"><span class="pre">-o</span></code> is set).</p></li>
+        </ul>
+        </section>
+        </section>
+
+      </div>
+      <footer class="book-footer">
+        <div class="book-footer-ornament">&#10086;</div>
+        <div class="book-footer-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="track.html" title="Track">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+            <a class="book-toc-link" href="index.html">usage</a>
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="../log/index.html" title="log"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </footer>
+    </article>
+  </main>
+  <div class="asides">
+    <aside class="aside-search">
+      <h3>Search</h3>
+      <div id="searchbox" role="search">
+        <form id="rtd-search-form" class="wy-form search-form" action="../search.html" method="get">
+          <div class="search-field">
+            <input type="search" name="q" placeholder="Search docs..." aria-label="Search docs" autocomplete="off" />
+            <button type="submit" class="search-submit" aria-label="Search" title="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+          <input type="hidden" name="check_keywords" value="yes" />
+          <input type="hidden" name="area" value="default" />
+        </form>
+      </div>
+    </aside>
+    <aside class="aside-recent-logs">
+      <h3>Recent Logs</h3>
+      <ul>
+        <li><a href="../log/26.332-091000/index.html">Clerk Management Platform v0.3.0</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-types">
+      <h3>Types</h3>
+      <ul>
+        <li><a href="../types/log.html">log</a></li>
+      </ul>
+    </aside>
+  </div>
+  <footer>
+    <div class="footer-nav">
+      <ul>
+        <li><a href="../about.html"  >about</a></li>
+        <li><a href="https://github.com/photon-platform/clerk" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://github.com/photon-platform/clerk/issues" target="_blank" rel="noopener">Support</a></li>
+      </ul>
+    </div>
+    <hr />
+    <div role="contentinfo">
+      <p>
+        &copy; Copyright 2026, photon-platform.
+      </p>
+    </div>
+  </footer>
+
+  <script src="../_static/jquery.js?v=5d32c60e"></script>
+  <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+  <script src="../_static/documentation_options.js?v=e259d695"></script>
+  <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+  <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+  <script src="../_static/js/collection_controls.js?v=35d67a15"></script>
+  <script src="../_static/js/collection_directory.js?v=0928c9d3"></script>
+  <script src="../_static/js/geometor_interactive.js?v=219c1955"></script>
+  <script src="../_static/js/book_outline.js?v=aca1ae7c"></script>
+  <script src="../_static/js/search_highlight.js"></script>
+
+</body>
+</html>

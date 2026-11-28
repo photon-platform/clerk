@@ -11,11 +11,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <link rel="canonical" href="https://photon-platform.github.io/clerk/changelog.html" />
-  <meta name="description" content="Upgrade clerk init templates (progenitor.py, README.rst.j2, docsrc/index.rst.j2, docsrc/intro.rst.j2, action.yml.j2) to the unified Semantic Digital Archive standard: GEOMETOR • &lt;repo&gt;…" />
+  <meta name="description" content="Unified Management Platform &amp; 6-Level Situational Awareness: Added config.py, 6-level NodeContext detection (filesystem / workspace / org / repo / subtree / file), SQLite mtime-cached workspace…" />
   <meta property="og:site_name" content="PHOTON" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="changelog — platform • clerk • PHOTON" />
-  <meta property="og:description" content="Upgrade clerk init templates (progenitor.py, README.rst.j2, docsrc/index.rst.j2, docsrc/intro.rst.j2, action.yml.j2) to the unified Semantic Digital Archive standard: GEOMETOR • &lt;repo&gt;…" />
+  <meta property="og:description" content="Unified Management Platform &amp; 6-Level Situational Awareness: Added config.py, 6-level NodeContext detection (filesystem / workspace / org / repo / subtree / file), SQLite mtime-cached workspace…" />
   <meta property="og:url" content="https://photon-platform.github.io/clerk/changelog.html" />
   <meta property="og:image" content="https://photon-platform.github.io/clerk/_static/logo.png" />
   <meta property="og:image:type" content="image/png" />
@@ -24,18 +24,15 @@
   <meta property="og:image:alt" content="platform • clerk — PHOTON" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="changelog — platform • clerk • PHOTON" />
-  <meta name="twitter:description" content="Upgrade clerk init templates (progenitor.py, README.rst.j2, docsrc/index.rst.j2, docsrc/intro.rst.j2, action.yml.j2) to the unified Semantic Digital Archive standard: GEOMETOR • &lt;repo&gt;…" />
+  <meta name="twitter:description" content="Unified Management Platform &amp; 6-Level Situational Awareness: Added config.py, 6-level NodeContext detection (filesystem / workspace / org / repo / subtree / file), SQLite mtime-cached workspace…" />
   <meta name="twitter:image" content="https://photon-platform.github.io/clerk/_static/logo.png" />
   <meta name="twitter:image:alt" content="platform • clerk — PHOTON" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=ea5fcf70" />
-  <link rel="stylesheet" type="text/css" href="_static/css/styles.css?v=81e79cc0" />
+  <link rel="stylesheet" type="text/css" href="_static/css/styles.css?v=74ac3328" />
   <link rel="stylesheet" type="text/css" href="_static/graphviz.css?v=4ae1632d" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
   <link rel="stylesheet" href="_static/css/print.css" type="text/css" media="print" />
   <link rel="icon" href="_static/favicon.ico" />
 </head>
@@ -85,23 +82,37 @@
         <section class="level-1" id="changelog">
         <h1>changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
         <section class="level-2" id="id1">
-        <h2>0.2.2<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+        <h2>0.3.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+        <p><em>2026-11-28</em></p>
+        <p><strong>added</strong></p>
+        <ul class="simple">
+        <li><p><strong>Unified Management Platform &amp; 6-Level Situational Awareness</strong>: Added <code class="docutils literal notranslate"><span class="pre">config.py</span></code>, 6-level <code class="docutils literal notranslate"><span class="pre">NodeContext</span></code> detection (<code class="docutils literal notranslate"><span class="pre">filesystem</span></code> / <code class="docutils literal notranslate"><span class="pre">workspace</span></code> / <code class="docutils literal notranslate"><span class="pre">org</span></code> / <code class="docutils literal notranslate"><span class="pre">repo</span></code> / <code class="docutils literal notranslate"><span class="pre">subtree</span></code> / <code class="docutils literal notranslate"><span class="pre">file</span></code>), SQLite mtime-cached workspace census (<code class="docutils literal notranslate"><span class="pre">census.py</span></code>), <code class="docutils literal notranslate"><span class="pre">media.py</span></code>, <code class="docutils literal notranslate"><span class="pre">fs.py</span></code> Ranger-parity filesystem operations, <code class="docutils literal notranslate"><span class="pre">focus.py</span></code> human-AI focus bridge, and <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">status</span></code> / <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">sweep</span></code> / <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">doctor</span></code> CLI commands.</p></li>
+        <li><p><strong>Action Registry &amp; Zero-Dependency MCP Server</strong>: Added declarative <code class="docutils literal notranslate"><span class="pre">actions/</span></code> registry, builtins, and adapters (including <code class="docutils literal notranslate"><span class="pre">publish.folio</span></code> launcher) plus <code class="docutils literal notranslate"><span class="pre">clerk-mcp</span></code> (<code class="docutils literal notranslate"><span class="pre">mcp_server.py</span></code>) exposing 10 workspace tools over stdio JSON-RPC.</p></li>
+        <li><p><strong>Custom-CSS High-Speed SVG &amp; Image Viewer (``svxiv``)</strong>: Added GTK3/WebKit2GTK Shadow-DOM SVG viewer (<code class="docutils literal notranslate"><span class="pre">viewer/</span></code>) with theme/profile/repo CSS stacking, eager raster thumbnails, and native vector layout zoom.</p></li>
+        <li><p><strong>Desktop-Web Cockpit (``clerkd`` &amp; ``photon-app``)</strong>: Added FastAPI + Uvicorn + SSE daemon (<code class="docutils literal notranslate"><span class="pre">server/</span></code>), <code class="docutils literal notranslate"><span class="pre">systemd</span> <span class="pre">--user</span></code> multi-app service manager (<code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">service</span></code>), standalone GTK3/WebKit2GTK <code class="docutils literal notranslate"><span class="pre">photon-app</span></code> shell with GNOME Alt-Tab <cite>.desktop</cite> integration and <code class="docutils literal notranslate"><span class="pre">F11</span></code>/<code class="docutils literal notranslate"><span class="pre">f</span></code> fullscreen toggle, and Ranger-in-the-Browser Web UI (multi-tab Miller columns with <code class="docutils literal notranslate"><span class="pre">[</span></code>/<code class="docutils literal notranslate"><span class="pre">]</span></code> sibling navigation, Media Gallery, Git, Todos, and Managed Desktop-Web Apps portal).</p></li>
+        <li><p><strong>Syntax Highlighting &amp; File-Type Icons</strong>: Added offline Pygments line-numbered Obsidian-Amber syntax highlighting (<code class="docutils literal notranslate"><span class="pre">server/highlight.py</span></code>) with clickable outline symbol/heading jumps, wrap/copy controls, and crisp inline-SVG semantic file-type icons across Miller columns and previews.</p></li>
+        <li><p><strong>Home, Root &amp; Filesystem Dashboards</strong>: Added <code class="docutils literal notranslate"><span class="pre">system.py</span></code> and <code class="docutils literal notranslate"><span class="pre">/api/system/{dashboard,sizes}</span></code> endpoints providing live host vitals, deduplicated real disk mounts, offline APT/security update radar, <code class="docutils literal notranslate"><span class="pre">~/.photon</span></code> dotfiles &amp; Trash status, and cached async directory disk-usage bar charts.</p></li>
+        <li><p><strong>Dedicated ``src/`` &amp; ``docsrc/`` Explorers</strong>: Added <code class="docutils literal notranslate"><span class="pre">inspect_tree.py</span></code> and <code class="docutils literal notranslate"><span class="pre">/api/tree/{src,docsrc}</span></code> endpoints powering Repo Cockpit subtree quick-launch cards, a split-pane <code class="docutils literal notranslate"><span class="pre">src/</span></code> Source Explorer (namespace auto-unwrapping, package tree, global AST symbol index, CLI script links), and a split-pane <code class="docutils literal notranslate"><span class="pre">docsrc/</span></code> Codex &amp; Docs Navigator (human titles, <code class="docutils literal notranslate"><span class="pre">toctree</span></code> reading order, referenced SVG plate switcher, and one-click <code class="docutils literal notranslate"><span class="pre">publish.build</span></code>).</p></li>
+        </ul>
+        </section>
+        <section class="level-2" id="id2">
+        <h2>0.2.2<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-16</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
         <li><p>Upgrade <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> templates (<code class="docutils literal notranslate"><span class="pre">progenitor.py</span></code>, <code class="docutils literal notranslate"><span class="pre">README.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">docsrc/index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">docsrc/intro.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">action.yml.j2</span></code>) to the unified <strong>Semantic Digital Archive</strong> standard: <code class="docutils literal notranslate"><span class="pre">GEOMETOR</span> <span class="pre">•</span> <span class="pre">&lt;repo&gt;</span></code> storefront mastheads with top-of-page <strong>Visit the Online Archive</strong> CTA, <code class="docutils literal notranslate"><span class="pre">•</span></code>-delimited <code class="docutils literal notranslate"><span class="pre">semantic</span> <span class="pre">digital</span> <span class="pre">archive</span></code> descriptions and topic pill defaults (<code class="docutils literal notranslate"><span class="pre">books</span></code>, <code class="docutils literal notranslate"><span class="pre">catalogs</span></code>, <code class="docutils literal notranslate"><span class="pre">people</span></code>, <code class="docutils literal notranslate"><span class="pre">modules</span></code>), harmonized <code class="docutils literal notranslate"><span class="pre">semantic</span> <span class="pre">digital</span> <span class="pre">archive</span> <span class="pre">•</span> <span class="pre">...</span></code> Homepage overlines and opening narratives, and <code class="docutils literal notranslate"><span class="pre">geometor/model.git</span></code> CI wiring for catalog scaffolds.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id2">
-        <h2>0.2.1<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id3">
+        <h2>0.2.1<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-15</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
         <li><p>Align <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> templates (<code class="docutils literal notranslate"><span class="pre">progenitor.py</span></code>, <code class="docutils literal notranslate"><span class="pre">conf.py.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">intro.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">codex/index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">catalog/index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">about/index.rst.j2</span></code>) with the Digital Scriptorium Book Codex contract: human-first <code class="docutils literal notranslate"><span class="pre">A–Z</span></code> <code class="docutils literal notranslate"><span class="pre">site_title</span></code> metadata, <em>“the works of / ``&lt;FULL NAME&gt;``”</em> Author Home Pages with <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">collection::</span></code>, clean Book Title Pages (moving <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> / provenance details to <code class="docutils literal notranslate"><span class="pre">About</span></code>), standardized 3-part GEOMETOR Mission in <code class="docutils literal notranslate"><span class="pre">About</span></code>, and automatic <code class="docutils literal notranslate"><span class="pre">1200x630</span></code> <code class="docutils literal notranslate"><span class="pre">_static/social/</span></code> banner generation.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id3">
-        <h2>0.2.0<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id4">
+        <h2>0.2.0<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-15</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
@@ -114,24 +125,24 @@
         <li><p>Fix <code class="docutils literal notranslate"><span class="pre">determine_context</span></code> org detection when invoked directly at <code class="docutils literal notranslate"><span class="pre">~/PROJECTS/&lt;org&gt;</span></code> containing an org-level <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> workspace manifest.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id4">
-        <h2>0.1.4<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id5">
+        <h2>0.1.4<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-15</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
         <li><p>Provision canonical <code class="docutils literal notranslate"><span class="pre">geometor</span></code> and <code class="docutils literal notranslate"><span class="pre">photon-platform</span></code> <code class="docutils literal notranslate"><span class="pre">logo.png</span></code> and <code class="docutils literal notranslate"><span class="pre">favicon.ico</span></code> brand assets in <code class="docutils literal notranslate"><span class="pre">docsrc/_static/</span></code> during <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> project scaffolding, and add <code class="docutils literal notranslate"><span class="pre">clerk</span></code>’s own <code class="docutils literal notranslate"><span class="pre">docsrc/_static/logo.png</span></code> and <code class="docutils literal notranslate"><span class="pre">favicon.ico</span></code>.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id5">
-        <h2>0.1.3<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id6">
+        <h2>0.1.3<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-13</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
         <li><p>Update canonical <code class="docutils literal notranslate"><span class="pre">clerk</span></code> agent model to <code class="docutils literal notranslate"><span class="pre">flash</span></code>.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id6">
-        <h2>0.1.2<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id7">
+        <h2>0.1.2<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-12</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
@@ -139,64 +150,64 @@
         <li><p>Added <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">agents</span> <span class="pre">status</span></code> and <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">agents</span> <span class="pre">sync</span></code> CLI commands and symlink registry for PHOTON and GEOMETOR workspaces.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id7">
-        <h2>0.1.1<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id8">
+        <h2>0.1.1<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-19</em></p>
         <p><strong>added</strong></p>
         </section>
-        <section class="level-2" id="id8">
-        <h2>0.1.0<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id9">
+        <h2>0.1.0<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-17</em></p>
         <p><strong>added</strong></p>
         <p><strong>refactored</strong></p>
         </section>
-        <section class="level-2" id="id9">
-        <h2>0.0.11<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
-        <p><em>2025-12-12</em></p>
-        <p><strong>refactored</strong></p>
-        </section>
         <section class="level-2" id="id10">
-        <h2>0.0.10<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h2>
+        <h2>0.0.11<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-12</em></p>
         <p><strong>refactored</strong></p>
         </section>
         <section class="level-2" id="id11">
-        <h2>0.0.9<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h2>
+        <h2>0.0.10<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h2>
+        <p><em>2025-12-12</em></p>
+        <p><strong>refactored</strong></p>
+        </section>
+        <section class="level-2" id="id12">
+        <h2>0.0.9<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-12</em></p>
         <p><strong>changed</strong></p>
         </section>
-        <section class="level-2" id="id12">
-        <h2>0.0.8<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id13">
+        <h2>0.0.8<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-11</em></p>
         <p><strong>added</strong></p>
         </section>
-        <section class="level-2" id="id13">
-        <h2>0.0.7<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h2>
-        <p><em>2025-12-11</em></p>
-        <p><strong>refactored</strong></p>
-        </section>
         <section class="level-2" id="id14">
-        <h2>0.0.6<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h2>
-        <p><em>2025-11-06</em></p>
+        <h2>0.0.7<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h2>
+        <p><em>2025-12-11</em></p>
         <p><strong>refactored</strong></p>
         </section>
         <section class="level-2" id="id15">
-        <h2>0.0.5<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h2>
-        <p><em>2025-11-05</em></p>
+        <h2>0.0.6<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h2>
+        <p><em>2025-11-06</em></p>
         <p><strong>refactored</strong></p>
         </section>
         <section class="level-2" id="id16">
-        <h2>0.0.4<a class="headerlink" href="#id16" title="Link to this heading">¶</a></h2>
+        <h2>0.0.5<a class="headerlink" href="#id16" title="Link to this heading">¶</a></h2>
+        <p><em>2025-11-05</em></p>
+        <p><strong>refactored</strong></p>
+        </section>
+        <section class="level-2" id="id17">
+        <h2>0.0.4<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h2>
         <p><em>2025-11-05</em></p>
         <p><strong>added</strong></p>
         </section>
-        <section class="level-2" id="id17">
-        <h2>0.0.3<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id18">
+        <h2>0.0.3<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h2>
         <p><em>2025-11-04</em></p>
         <p><strong>changed</strong></p>
         </section>
-        <section class="level-2" id="id18">
-        <h2>0.0.2<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id19">
+        <h2>0.0.2<a class="headerlink" href="#id19" title="Link to this heading">¶</a></h2>
         <p><em>2025-11-04</em></p>
         <p><strong>added</strong></p>
         </section>
@@ -236,11 +247,25 @@
         </form>
       </div>
     </aside>
+    <aside class="aside-recent-logs">
+      <h3>Recent Logs</h3>
+      <ul>
+        <li><a href="log/26.332-091000/index.html">Clerk Management Platform v0.3.0</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-types">
+      <h3>Types</h3>
+      <ul>
+        <li><a href="types/log.html">log</a></li>
+      </ul>
+    </aside>
   </div>
   <footer>
     <div class="footer-nav">
       <ul>
         <li><a href="about.html"  >about</a></li>
+        <li><a href="https://github.com/photon-platform/clerk" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://github.com/photon-platform/clerk/issues" target="_blank" rel="noopener">Support</a></li>
       </ul>
     </div>
     <hr />
@@ -253,11 +278,13 @@
 
   <script src="_static/jquery.js?v=5d32c60e"></script>
   <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="_static/documentation_options.js?v=000c92bf"></script>
+  <script src="_static/documentation_options.js?v=e259d695"></script>
   <script src="_static/doctools.js?v=fd6eb6e6"></script>
   <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
-  <script src="_static/js/collection_controls.js?v=b6b5297a"></script>
-  <script src="_static/js/geometor_interactive.js?v=b2892320"></script>
+  <script src="_static/js/collection_controls.js?v=35d67a15"></script>
+  <script src="_static/js/collection_directory.js?v=0928c9d3"></script>
+  <script src="_static/js/geometor_interactive.js?v=219c1955"></script>
+  <script src="_static/js/book_outline.js?v=aca1ae7c"></script>
   <script src="_static/js/search_highlight.js"></script>
 
 </body>
