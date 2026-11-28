@@ -43,6 +43,7 @@ from ..service import (
     probe_service_health,
     service_logs,
 )
+from ..system import build_system_dashboard, scan_directory_sizes
 from ..track.core import _get_summary, get_todos
 from ..viewer.files import find_paired_raster, find_repo_css
 from ..viewer.styles import BASE_SHADOW_CSS, StyleEngine, get_theme_css
@@ -755,6 +756,34 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
             cmd = [*rule.command, str(target)]
         subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
         return {"ok": True, "mode": rule.name, "command": cmd}
+
+    # ---- System, Home & Root Dashboards + Directory Disk Usage ----
+    @app.get("/api/system/dashboard", tags=["system"])
+    def api_system_dashboard(
+        path: str | None = Query(default=None),
+        refresh: bool = Query(default=False),
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser() if path else Path.home()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {target}")
+        return build_system_dashboard(target, config=cfg, refresh=refresh)
+
+    @app.get("/api/system/sizes", tags=["system"])
+    def api_system_sizes(
+        path: str | None = Query(default=None),
+        include_hidden: bool = Query(default=True),
+        max_items: int = Query(default=30, ge=5, le=200),
+        refresh: bool = Query(default=False),
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser() if path else Path.home()
+        if not target.is_dir():
+            raise HTTPException(status_code=404, detail=f"Directory not found: {target}")
+        return scan_directory_sizes(
+            target,
+            max_items=max_items,
+            include_hidden=include_hidden,
+            refresh=refresh,
+        )
 
     # ---- Managed Services Portal & Doctor ----
     @app.get("/api/doctor", tags=["system"])
