@@ -140,17 +140,41 @@ def test_server_previews_css_media_and_todos(tmp_path: Path) -> None:
         assert raw_res.status_code == 200
         assert raw_res.headers["content-type"].startswith("image/png")
 
-        # Python AST symbols & RST headings
+        # Python AST symbols, Pygments syntax highlighting & RST headings
         py_prev = client.get(
             "/api/preview", params={"path": str(repo / "src" / "sample_codex" / "mod.py")}
         ).json()
         assert py_prev["kind"] == "text"
+        assert py_prev["lexer"] == "Python"
+        assert py_prev["line_count"] == 6
+        assert '<span class="hl-k">def</span>' in py_prev["highlighted_html"]
+        assert 'data-line="1"' in py_prev["highlighted_html"]
         sym_names = [s["name"] for s in py_prev["symbols"]]
         assert "Point" in sym_names
         assert "helper" in sym_names
 
         rst_prev = client.get("/api/preview", params={"path": str(repo / "docsrc" / "index.rst")}).json()
         assert "Sample Codex" in rst_prev["headings"]
+        assert rst_prev["heading_items"][0]["text"] == "Sample Codex"
+        assert rst_prev["heading_items"][0]["line"] == 4
+        assert "hl-gh" in rst_prev["highlighted_html"]
+
+        # Highlighter escapes HTML safely and handles multi-line strings + shebangs
+        from photon_platform.clerk.server.highlight import highlight_source
+
+        html_out, lex_name, nlines = highlight_source(
+            '"""line1\n<script>alert(1)</script>"""\ndef go():\n    return 1\n',
+            "demo.py",
+        )
+        assert lex_name == "Python"
+        assert nlines == 4
+        assert "<script>" not in html_out
+        assert "&lt;script&gt;" in html_out
+        assert html_out.count('class="code-line"') == 4
+
+        sh_html, sh_lex, _ = highlight_source("#!/usr/bin/env bash\necho hi\n", "runner")
+        assert "Bash" in sh_lex
+        assert "hl-" in sh_html
 
         # Shared svxiv CSS channels
         assert client.get("/api/css/base").status_code == 200

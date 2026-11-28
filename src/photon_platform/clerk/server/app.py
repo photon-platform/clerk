@@ -48,6 +48,7 @@ from ..viewer.files import find_paired_raster, find_repo_css
 from ..viewer.styles import BASE_SHADOW_CSS, StyleEngine, get_theme_css
 from ..viewer.svg_utils import extract_svg_metadata, read_svg_text, scope_inline_svg_styles
 from .events import EventBus, watch_focus_file
+from .highlight import highlight_source
 from .models import (
     ClipboardSetRequest,
     FocusSetRequest,
@@ -66,28 +67,54 @@ WEB_DIR: Path = Path(__file__).resolve().parent.parent / "web"
 _TEXT_PREVIEW_EXTS = frozenset(
     {
         ".py",
+        ".pyi",
         ".rst",
         ".md",
+        ".markdown",
         ".txt",
         ".toml",
         ".yaml",
         ".yml",
         ".json",
+        ".jsonl",
         ".css",
         ".scss",
         ".js",
+        ".mjs",
+        ".cjs",
+        ".jsx",
         ".ts",
+        ".tsx",
         ".html",
         ".htm",
+        ".j2",
+        ".jinja",
+        ".jinja2",
+        ".xml",
         ".sh",
+        ".bash",
+        ".zsh",
+        ".fish",
         ".scr",
         ".csml",
         ".csv",
+        ".tsv",
         ".conf",
         ".ini",
         ".cfg",
+        ".service",
+        ".timer",
+        ".socket",
+        ".desktop",
         ".tex",
+        ".bib",
         ".rs",
+        ".sql",
+        ".diff",
+        ".patch",
+        ".env",
+        ".log",
+        ".lock",
         ".gitignore",
     }
 )
@@ -155,20 +182,20 @@ def _extract_python_symbols(text: str) -> list[dict[str, Any]]:
     return symbols
 
 
-def _extract_doc_headings(text: str, ext: str) -> list[str]:
-    headings: list[str] = []
+def _extract_doc_headings(text: str, ext: str) -> list[dict[str, Any]]:
+    headings: list[dict[str, Any]] = []
     lines = text.splitlines()
     if ext == ".md":
-        for line in lines:
+        for idx, line in enumerate(lines, start=1):
             stripped = line.strip()
             if stripped.startswith("#"):
-                headings.append(stripped.lstrip("#").strip())
+                headings.append({"text": stripped.lstrip("#").strip(), "line": idx})
     else:
         for i in range(len(lines) - 1):
             cur = lines[i].strip()
             nxt = lines[i + 1].strip()
             if cur and nxt and len(nxt) >= len(cur) and len(set(nxt)) == 1 and nxt[0] in "=-~^\"`":
-                headings.append(cur)
+                headings.append({"text": cur, "line": i + 1})
     return headings[:40]
 
 
@@ -459,17 +486,23 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
                 raw_bytes = target.read_bytes()[:131072]
                 if b"\x00" not in raw_bytes:
                     text = raw_bytes.decode("utf-8", errors="replace")
+                    highlighted_html, lexer_name, line_count = highlight_source(text, target.name)
                     out: dict[str, Any] = {
                         **base,
                         "kind": "text",
-                        "language": ext.lstrip(".") or "text",
+                        "language": ext.lstrip(".") or lexer_name.lower(),
+                        "lexer": lexer_name,
+                        "line_count": line_count,
                         "text": text,
+                        "highlighted_html": highlighted_html,
                         "truncated": st.st_size > 131072,
                     }
                     if ext == ".py":
                         out["symbols"] = _extract_python_symbols(text)
                     elif ext in {".rst", ".md"}:
-                        out["headings"] = _extract_doc_headings(text, ext)
+                        doc_headings = _extract_doc_headings(text, ext)
+                        out["headings"] = [h["text"] for h in doc_headings]
+                        out["heading_items"] = doc_headings
                     return out
             except OSError:
                 pass

@@ -15,6 +15,7 @@ classifiers = [
 dependencies = [
     "textual",
     "rich",
+    "pygments",
     "jinja2",
     "click",
     "requests",

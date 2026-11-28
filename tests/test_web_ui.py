@@ -139,9 +139,29 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
             _eval(
                 """(() => {
                     const rows = Array.from(document.querySelectorAll('#col-current .miller-row'));
+                    const svgIcons = document.querySelectorAll('#col-current .row-icon .ft-svg').length;
+                    const rstRow = rows.find(r => r.textContent.includes('index.rst'));
+                    const rstHasCls = Boolean(rstRow && rstRow.querySelector('.row-icon.ft-rst'));
+                    if (rstRow) rstRow.click();
+                    return { rowCount: rows.length, svgIcons, rstHasCls, foundRst: Boolean(rstRow) };
+                })()""",
+                _after_step2_rst,
+            )
+            return False
+
+        def _after_step2_rst(res: Any) -> None:
+            results["miller_icons"] = res
+            GLib.timeout_add(450, _step2b_check_highlight)
+
+        def _step2b_check_highlight() -> bool:
+            _eval(
+                """(() => {
+                    const codeLines = document.querySelectorAll('#col-preview .code-line').length;
+                    const hlTokens = document.querySelectorAll('#col-preview [class^="hl-"]').length;
+                    const rows = Array.from(document.querySelectorAll('#col-current .miller-row'));
                     const svgRow = rows.find(r => r.textContent.includes('0001.g1.svg'));
                     if (svgRow) svgRow.click();
-                    return { rowCount: rows.length, foundSvg: Boolean(svgRow) };
+                    return { codeLines, hlTokens, foundSvg: Boolean(svgRow) };
                 })()""",
                 _after_step2_click,
             )
@@ -254,6 +274,10 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
     assert not results.get("timeout"), f"Web UI test timed out: {results}"
     assert results["dashboard"]["orgCount"] == 1
     assert results["dashboard"]["kpiCount"] >= 4
+    assert results["miller_icons"]["svgIcons"] == results["miller_icons"]["rowCount"]
+    assert results["miller_icons"]["rstHasCls"] is True
+    assert results["miller_click"]["codeLines"] >= 4
+    assert results["miller_click"]["hlTokens"] >= 1
     assert results["miller_click"]["foundSvg"] is True
     assert results["svg_shadow"]["hasShadow"] is True
     assert results["svg_shadow"]["hasSvg"] is True
