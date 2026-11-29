@@ -1,0 +1,218 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-content_root="../../">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Context-Health Diagnostics in clerk doctor (v0.3.2) — platform • clerk • PHOTON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="canonical" href="https://photon-platform.github.io/clerk/log/26.333-094500/" />
+  <meta name="description" content="Added check_context_health to clerk doctor to audit workspace GEMINI.md hierarchy coverage, flag files approaching Antigravity’s 24 KB truncation limit (&gt;20,000 bytes), detect broken org/root…" />
+  <meta property="og:site_name" content="PHOTON" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Context-Health Diagnostics in clerk doctor (v0.3.2) — platform • clerk • PHOTON" />
+  <meta property="og:description" content="Added check_context_health to clerk doctor to audit workspace GEMINI.md hierarchy coverage, flag files approaching Antigravity’s 24 KB truncation limit (&gt;20,000 bytes), detect broken org/root…" />
+  <meta property="og:url" content="https://photon-platform.github.io/clerk/log/26.333-094500/" />
+  <meta property="og:image" content="https://photon-platform.github.io/clerk/_static/social/banner.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="platform • clerk — PHOTON" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Context-Health Diagnostics in clerk doctor (v0.3.2) — platform • clerk • PHOTON" />
+  <meta name="twitter:description" content="Added check_context_health to clerk doctor to audit workspace GEMINI.md hierarchy coverage, flag files approaching Antigravity’s 24 KB truncation limit (&gt;20,000 bytes), detect broken org/root…" />
+  <meta name="twitter:image" content="https://photon-platform.github.io/clerk/_static/social/banner.png" />
+  <meta name="twitter:image:alt" content="platform • clerk — PHOTON" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=ea5fcf70" />
+  <link rel="stylesheet" type="text/css" href="../../_static/css/styles.css?v=74ac3328" />
+  <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
+  <link rel="stylesheet" type="text/css" href="../../_static/css/geometor-svg.css?v=3b7c6bb1" />
+  <link rel="stylesheet" href="../../_static/css/print.css" type="text/css" media="print" />
+  <link rel="icon" href="../../_static/favicon.ico" />
+</head>
+
+<body class="book-theme-classical-serif">
+  <header>
+    <div class="logo">
+      <a href="../../index.html" title="Home">
+        <img src="../../_static/logo.png" class="logo" alt="PHOTON-PLATFORM clerk"/>
+        <div class="org-repo">
+          <span class="org">PHOTON-PLATFORM</span>
+          <span class="sep" aria-hidden="true">&bull;</span>
+          <span class="repo">clerk</span>
+        </div>
+      </a>
+    </div>
+    <nav aria-label="Header">
+      <input type="checkbox" id="nav-Header-toggle" >
+      <label for="nav-Header-toggle" >Header</label>
+      <ul>
+        <li>
+          <a href="../../mission/index.html"  >mission</a>
+        </li>
+        <li>
+          <a href="../../modules/index.html"  >modules</a>
+        </li>
+        <li>
+          <a href="../../usage/index.html"  >usage</a>
+        </li>
+        <li>
+          <a href="../index.html" class="is-active" aria-selected="true" >log</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="motto"></div>
+  </header>
+  <main class="book-main">
+    <article class="book-layout book-reading-pane">
+      <header class="book-header">
+        <div class="book-header-bar">
+          <nav class="book-breadcrumbs" aria-label="Breadcrumb">
+            <a class="book-section-home-link" href="../index.html">log</a>
+            <span class="book-crumb-sep" aria-hidden="true">/</span>
+            <span class="book-crumb-current" aria-current="page">Context-Health Diagnostics in clerk doctor…</span>
+          </nav>
+          <div class="book-provenance-badges">
+            <span class="book-badge canonical-badge">26.333-094500</span>
+          </div>
+        </div>
+        <div class="book-header-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="../index.html" title="log">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="../26.333-072000/index.html" title="Unified SVG Stage Alignment in svxiv &amp; Context Routing (v0.3.1)"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </header>
+      <div class="content body book-content" role="main">
+        <section class="level-1" id="context-health-diagnostics-in-clerk-doctor-v0-3-2">
+        <h1>Context-Health Diagnostics in clerk doctor (v0.3.2)<a class="headerlink" href="#context-health-diagnostics-in-clerk-doctor-v0-3-2" title="Link to this heading">¶</a></h1>
+        <div class="card-summary docutils container">
+        <p>Added <code class="docutils literal notranslate"><span class="pre">check_context_health</span></code> to <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">doctor</span></code> to audit workspace
+        <code class="docutils literal notranslate"><span class="pre">GEMINI.md</span></code> hierarchy coverage, flag files approaching Antigravity’s 24 KB
+        truncation limit (<code class="docutils literal notranslate"><span class="pre">&gt;20,000</span></code> bytes), detect broken org/root symlinks, and
+        catch stray runtime artifacts at <code class="docutils literal notranslate"><span class="pre">~/PROJECTS</span></code>.</p>
+        </div>
+        <section class="level-2" id="verification">
+        <h2>Verification<a class="headerlink" href="#verification" title="Link to this heading">¶</a></h2>
+        <ul class="simple">
+        <li><p><strong>57 passed, 4 skipped</strong> in <code class="docutils literal notranslate"><span class="pre">pytest</span></code>.</p></li>
+        <li><p>Zero <code class="docutils literal notranslate"><span class="pre">ruff</span> <span class="pre">check</span></code> issues on <code class="docutils literal notranslate"><span class="pre">doctor.py</span></code> and <code class="docutils literal notranslate"><span class="pre">test_service.py</span></code>.</p></li>
+        <li><p>Clean <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">build</span></code> verified.</p></li>
+        </ul>
+        </section>
+        </section>
+
+      </div>
+      <footer class="book-footer">
+
+        <div class="meta">
+          <span class="date">26.333-094500</span>
+          <span class="author">phi</span>
+          <span class="tags">
+            <a href="../../tags/doctor.html">doctor</a>
+            <a href="../../tags/context.html">context</a>
+            <a href="../../tags/hygiene.html">hygiene</a>
+            <a href="../../tags/clerk.html">clerk</a>
+          </span>
+        </div>
+        <div class="book-footer-ornament">&#10086;</div>
+        <div class="book-footer-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="../index.html" title="log">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+            <a class="book-toc-link" href="../index.html">log</a>
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="../26.333-072000/index.html" title="Unified SVG Stage Alignment in svxiv &amp; Context Routing (v0.3.1)"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </footer>
+    </article>
+  </main>
+  <div class="asides">
+    <aside class="aside-search">
+      <h3>Search</h3>
+      <div id="searchbox" role="search">
+        <form id="rtd-search-form" class="wy-form search-form" action="../../search.html" method="get">
+          <div class="search-field">
+            <input type="search" name="q" placeholder="Search docs..." aria-label="Search docs" autocomplete="off" />
+            <button type="submit" class="search-submit" aria-label="Search" title="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+          <input type="hidden" name="check_keywords" value="yes" />
+          <input type="hidden" name="area" value="default" />
+        </form>
+      </div>
+    </aside>
+    <aside class="aside-recent-logs">
+      <h3>Recent Logs</h3>
+      <ul>
+        <li><a href="#" class="is-active" aria-current="page" aria-selected="true">Context-Health Diagnostics in clerk doctor (v0.3.2)</a></li>
+        <li><a href="../26.333-072000/index.html">Unified SVG Stage Alignment in svxiv & Context Routing (v0.3.1)</a></li>
+        <li><a href="../26.332-091000/index.html">Clerk Management Platform v0.3.0</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-tags">
+      <h3>Tags</h3>
+      <ul>
+        <li><a href="../../tags/clerk.html">clerk</a></li>
+        <li><a href="../../tags/context.html">context</a></li>
+        <li><a href="../../tags/doctor.html">doctor</a></li>
+        <li><a href="../../tags/hygiene.html">hygiene</a></li>
+        <li><a href="../../tags/svg-stage.html">svg-stage</a></li>
+        <li><a href="../../tags/svxiv.html">svxiv</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-types">
+      <h3>Types</h3>
+      <ul>
+        <li><a href="../../types/log.html">log</a></li>
+      </ul>
+    </aside>
+  </div>
+  <footer>
+    <div class="footer-nav">
+      <ul>
+        <li><a href="../../about.html"  >about</a></li>
+        <li><a href="https://github.com/photon-platform/clerk" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://github.com/photon-platform/clerk/issues" target="_blank" rel="noopener">Support</a></li>
+      </ul>
+    </div>
+    <hr />
+    <div role="contentinfo">
+      <p>
+        &copy; Copyright 2026, photon-platform.
+      </p>
+    </div>
+  </footer>
+
+  <script src="../../_static/jquery.js?v=5d32c60e"></script>
+  <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+  <script src="../../_static/documentation_options.js?v=71d9d8e6"></script>
+  <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+  <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+  <script src="../../_static/js/collection_controls.js?v=35d67a15"></script>
+  <script src="../../_static/js/collection_directory.js?v=0928c9d3"></script>
+  <script src="../../_static/js/geometor-stage.js?v=7baf8423"></script>
+  <script src="../../_static/js/geometor_interactive.js?v=171809dd"></script>
+  <script src="../../_static/js/book_outline.js?v=aca1ae7c"></script>
+  <script src="../../_static/js/search_highlight.js"></script>
+
+</body>
+</html>

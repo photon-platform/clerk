@@ -10,7 +10,11 @@ from click.testing import CliRunner
 
 from photon_platform.clerk.clerk import cli
 from photon_platform.clerk.config import ClerkConfig, ServiceSpec, load_services
-from photon_platform.clerk.doctor import check_press_manifest_alignment, run_doctor
+from photon_platform.clerk.doctor import (
+    check_context_health,
+    check_press_manifest_alignment,
+    run_doctor,
+)
 from photon_platform.clerk.service import (
     install_all_services,
     install_service,
@@ -212,5 +216,47 @@ def test_probe_service_health_detects_broken_shebang_and_doctor(tmp_path: Path) 
     report = run_doctor(cfg)
     assert "fleet" in report
     assert "services" in report
+    assert "context" in report
     assert report["press"]["missing_repos"] == ["missing_codex"]
+
+
+def test_check_context_health_detects_missing_oversized_broken_and_stray(tmp_path: Path) -> None:
+    ws = tmp_path / "PROJECTS"
+    (ws / "geometor" / "euclid" / ".git").mkdir(parents=True)
+    (ws / "photon-platform" / "clerk" / ".git").mkdir(parents=True)
+    (ws / "illumiphi" / "client" / ".git").mkdir(parents=True)
+    (ws / ".geminiignore").write_text("illumiphi/\n", encoding="utf-8")
+
+    # Root GEMINI.md ok, geometor GEMINI.md ok, photon-platform missing GEMINI.md
+    (ws / "GEMINI.md").write_text("# PROJECTS\n", encoding="utf-8")
+    (ws / "geometor" / "GEMINI.md").write_text("# GEOMETOR\n", encoding="utf-8")
+    # Oversized repo GEMINI.md
+    (ws / "geometor" / "euclid" / "GEMINI.md").write_text("x" * 25_000, encoding="utf-8")
+    # Broken symlink in org root
+    (ws / "geometor" / "STANDARDS.md").symlink_to(".config/NONEXISTENT.md")
+    # Stray runtime artifacts at workspace root
+    (ws / "explorer.log").write_text("log\n", encoding="utf-8")
+    (ws / "constructions").mkdir()
+
+    res = check_context_health(ws, max_bytes=20_000)
+    assert res["ok"] is False
+    assert res["root_gemini_ok"] is True
+    assert res["missing_org_gemini"] == ["photon-platform"]
+    assert len(res["oversized_gemini"]) == 1
+    assert res["oversized_gemini"][0]["path"] == "geometor/euclid/GEMINI.md"
+    assert res["broken_symlinks"] == ["geometor/STANDARDS.md"]
+    assert "explorer.log" in res["stray_root_artifacts"]
+    assert "constructions" in res["stray_root_artifacts"]
+
+    # Clean up issues and confirm green pass
+    (ws / "photon-platform" / "GEMINI.md").write_text("# PHOTON\n", encoding="utf-8")
+    (ws / "geometor" / "euclid" / "GEMINI.md").write_text("# Euclid\n", encoding="utf-8")
+    (ws / "geometor" / "STANDARDS.md").unlink()
+    (ws / "explorer.log").unlink()
+    (ws / "constructions").rmdir()
+
+    res_clean = check_context_health(ws, max_bytes=20_000)
+    assert res_clean["ok"] is True
+    assert res_clean["gemini_count"] == 4
+
 

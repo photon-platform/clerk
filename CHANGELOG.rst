@@ -1,6 +1,14 @@
 changelog
 =========
 
+0.3.2
+-----
+*2026-11-29*
+
+**added**
+
+- **Context-Health Diagnostics (`clerk doctor`)**: Added ``check_context_health`` in ``doctor.py`` to audit root/org ``GEMINI.md`` presence (respecting ``.geminiignore``), flag oversized ``GEMINI.md`` files approaching Antigravity's 24 KB limit (``>20,000`` bytes), detect broken workspace/org symlinks, and catch stray root runtime artifacts (``explorer.log``, ``.ruff_cache``, empty top-level directories).
+
 0.3.1
 -----
 *2026-11-29*
