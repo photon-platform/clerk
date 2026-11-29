@@ -42,6 +42,13 @@ dev = [
     "ruff>=0.6",
 ]
 
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
 [project.scripts]
 clerk = "photon_platform.clerk.__main__:cli"
 clerk-mcp = "photon_platform.clerk.mcp_server:main"

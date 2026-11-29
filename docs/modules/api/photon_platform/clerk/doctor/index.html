@@ -104,6 +104,9 @@
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.CONTEXT_MAX_BYTES" title="photon_platform.clerk.doctor.CONTEXT_MAX_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CONTEXT_MAX_BYTES</span></code></a></p></td>
         <td><p></p></td>
         </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.EXPECTED_PYTHON_MINOR" title="photon_platform.clerk.doctor.EXPECTED_PYTHON_MINOR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EXPECTED_PYTHON_MINOR</span></code></a></p></td>
+        <td><p></p></td>
+        </tr>
         </tbody>
         </table>
         </section>
@@ -117,10 +120,13 @@
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.check_context_health" title="photon_platform.clerk.doctor.check_context_health"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_context_health</span></code></a>(→ dict[str, Any])</p></td>
         <td><p>Audit workspace <code class="docutils literal notranslate"><span class="pre">GEMINI.md</span></code> hierarchy, symlinks, and root hygiene.</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.run_doctor" title="photon_platform.clerk.doctor.run_doctor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_doctor</span></code></a>(→ dict[str, Any])</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.check_venv_health" title="photon_platform.clerk.doctor.check_venv_health"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_venv_health</span></code></a>(→ dict[str, Any])</p></td>
+        <td><p>Audit Python/uv virtual environments across workspace orgs and repositories.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.run_doctor" title="photon_platform.clerk.doctor.run_doctor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_doctor</span></code></a>(→ dict[str, Any])</p></td>
         <td><p>Run an end-to-end health audit of the PHOTON / GEOMETOR workspace and services.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.doctor_cmd" title="photon_platform.clerk.doctor.doctor_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">doctor_cmd</span></code></a>(→ None)</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.doctor.doctor_cmd" title="photon_platform.clerk.doctor.doctor_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">doctor_cmd</span></code></a>(→ None)</p></td>
         <td><p>Audit Python toolchain, managed web services, agents, Press manifest, and fleet health.</p></td>
         </tr>
         </tbody>
@@ -131,6 +137,11 @@
         <dl class="py data">
         <dt class="sig sig-object py" id="photon_platform.clerk.doctor.CONTEXT_MAX_BYTES">
         <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.doctor.</span></span><span class="sig-name descname"><span class="pre">CONTEXT_MAX_BYTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">20000</span></span><a class="headerlink" href="#photon_platform.clerk.doctor.CONTEXT_MAX_BYTES" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py data">
+        <dt class="sig sig-object py" id="photon_platform.clerk.doctor.EXPECTED_PYTHON_MINOR">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.doctor.</span></span><span class="sig-name descname"><span class="pre">EXPECTED_PYTHON_MINOR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'3.13'</span></span><a class="headerlink" href="#photon_platform.clerk.doctor.EXPECTED_PYTHON_MINOR" title="Link to this definition">¶</a></dt>
         <dd></dd></dl>
 
         <dl class="py function">
@@ -152,6 +163,27 @@
         </dd>
         <dt class="field-even">Returns<span class="colon">:</span></dt>
         <dd class="field-even"><p>Structured dictionary describing context-file health and any hygiene findings.</p>
+        </dd>
+        </dl>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.clerk.doctor.check_venv_health">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.doctor.</span></span><span class="sig-name descname"><span class="pre">check_venv_health</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">projects_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pathlib.Path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected_python</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">EXPECTED_PYTHON_MINOR</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.clerk.doctor.check_venv_health" title="Link to this definition">¶</a></dt>
+        <dd><p>Audit Python/uv virtual environments across workspace orgs and repositories.</p>
+        <p>Flags empty stub <code class="docutils literal notranslate"><span class="pre">.venv</span></code> directories (zero installed distributions),
+        virtual environments targeting an unexpected Python minor version (unless
+        explicitly pinned via <code class="docutils literal notranslate"><span class="pre">.python-version</span></code>), legacy <code class="docutils literal notranslate"><span class="pre">venv/</span></code> directories,
+        and broken <code class="docutils literal notranslate"><span class="pre">.venv</span></code> symlinks.</p>
+        <dl class="field-list simple">
+        <dt class="field-odd">Parameters<span class="colon">:</span></dt>
+        <dd class="field-odd"><ul class="simple">
+        <li><p><strong>projects_dir</strong> – Workspace root (e.g. <code class="docutils literal notranslate"><span class="pre">~/PROJECTS</span></code>).</p></li>
+        <li><p><strong>expected_python</strong> – Expected default Python <code class="docutils literal notranslate"><span class="pre">major.minor</span></code> version.</p></li>
+        </ul>
+        </dd>
+        <dt class="field-even">Returns<span class="colon">:</span></dt>
+        <dd class="field-even"><p>Structured dictionary summarizing virtual-environment health.</p>
         </dd>
         </dl>
         </dd></dl>
@@ -218,6 +250,7 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../log/26.333-125800/index.html">Python & uv Virtual-Environment Hygiene Diagnostics (v0.3.4)</a></li>
         <li><a href="../../../../../log/26.333-115500/index.html">Lint Cleanup, Sphinx Warning Fixes & Todo Triage (v0.3.3)</a></li>
         <li><a href="../../../../../log/26.333-094500/index.html">Context-Health Diagnostics in clerk doctor (v0.3.2)</a></li>
         <li><a href="../../../../../log/26.333-072000/index.html">Unified SVG Stage Alignment in svxiv & Context Routing (v0.3.1)</a></li>
@@ -233,8 +266,10 @@
         <li><a href="../../../../../tags/doctor.html">doctor</a></li>
         <li><a href="../../../../../tags/hygiene.html">hygiene</a></li>
         <li><a href="../../../../../tags/lint.html">lint</a></li>
+        <li><a href="../../../../../tags/python.html">python</a></li>
         <li><a href="../../../../../tags/svg-stage.html">svg-stage</a></li>
         <li><a href="../../../../../tags/svxiv.html">svxiv</a></li>
+        <li><a href="../../../../../tags/uv.html">uv</a></li>
       </ul>
     </aside>
     <aside class="aside-types">
@@ -262,7 +297,7 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=d5a15cff"></script>
+  <script src="../../../../../_static/documentation_options.js?v=1e28cc32"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=35d67a15"></script>

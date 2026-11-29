@@ -1,6 +1,14 @@
 changelog
 =========
 
+0.3.4
+-----
+*2026-11-29*
+
+**added**
+
+- **Python / ``uv`` Virtual-Environment Diagnostics (`clerk doctor`)**: Added ``check_venv_health`` in ``doctor.py`` to audit org and repo ``.venv`` environments across the workspace, flagging empty 0-package stub ``.venv`` directories, non-3.13 virtual environments (while respecting explicit ``.python-version`` pins), legacy ``venv/`` directories, and broken ``.venv`` symlinks. Added ``studio`` to expected global tools, updated ``clerk init`` ``.gitignore.j2`` to ignore ``.venv`` symlinks as well as directories, and added ``[dependency-groups] dev`` to ``pyproject.toml``.
+
 0.3.3
 -----
 *2026-11-29*

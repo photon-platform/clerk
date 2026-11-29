@@ -13,6 +13,7 @@ from photon_platform.clerk.config import ClerkConfig, ServiceSpec, load_services
 from photon_platform.clerk.doctor import (
     check_context_health,
     check_press_manifest_alignment,
+    check_venv_health,
     run_doctor,
 )
 from photon_platform.clerk.service import (
@@ -217,6 +218,7 @@ def test_probe_service_health_detects_broken_shebang_and_doctor(tmp_path: Path) 
     assert "fleet" in report
     assert "services" in report
     assert "context" in report
+    assert "venvs" in report
     assert report["press"]["missing_repos"] == ["missing_codex"]
 
 
@@ -258,5 +260,56 @@ def test_check_context_health_detects_missing_oversized_broken_and_stray(tmp_pat
     res_clean = check_context_health(ws, max_bytes=20_000)
     assert res_clean["ok"] is True
     assert res_clean["gemini_count"] == 4
+
+
+def test_check_venv_health_detects_stubs_wrong_python_legacy_and_broken(
+    tmp_path: Path,
+) -> None:
+    ws = tmp_path / "PROJECTS"
+    geo = ws / "geometor"
+    # Shared org 3.13 venv with an installed package
+    (geo / ".venv" / "lib" / "python3.13" / "site-packages" / "sympy-1.13.dist-info").mkdir(
+        parents=True
+    )
+
+    # Valid symlinked codex repo
+    (geo / "euclid" / ".git").mkdir(parents=True)
+    (geo / "euclid" / ".venv").symlink_to("../.venv")
+
+    # Empty 0-dist stub .venv
+    (geo / "stubrepo" / ".git").mkdir(parents=True)
+    (geo / "stubrepo" / ".venv" / "lib" / "python3.13" / "site-packages").mkdir(parents=True)
+
+    # Non-3.13 venv without .python-version pin
+    (geo / "oldpy" / ".git").mkdir(parents=True)
+    (geo / "oldpy" / ".venv" / "lib" / "python3.12" / "site-packages" / "pkg-0.1.dist-info").mkdir(
+        parents=True
+    )
+
+    # Explicitly pinned 3.11 venv + compatibility symlink venv -> .venv (should be OK)
+    pw = ws / "phi-WORKS"
+    (pw / "cad" / ".git").mkdir(parents=True)
+    (pw / "cad" / ".python-version").write_text("3.11\n", encoding="utf-8")
+    (pw / "cad" / ".venv" / "lib" / "python3.11" / "site-packages" / "occ-0.1.dist-info").mkdir(
+        parents=True
+    )
+    (pw / "cad" / "venv").symlink_to(".venv")
+
+    # Real legacy venv/ dir + broken .venv symlink
+    (pw / "legacy" / ".git").mkdir(parents=True)
+    (pw / "legacy" / "venv").mkdir(parents=True)
+    (pw / "legacy" / ".venv").symlink_to("../nonexistent")
+
+    res = check_venv_health(ws, expected_python="3.13")
+    assert res["ok"] is False
+    assert res["symlink_count"] == 1
+    assert res["real_venv_count"] == 4
+    assert res["stub_venvs"] == ["geometor/stubrepo/.venv"]
+    assert res["wrong_python_venvs"] == [
+        {"path": "geometor/oldpy/.venv", "python": "3.12", "expected": "3.13"}
+    ]
+    assert res["legacy_venvs"] == ["phi-WORKS/legacy/venv"]
+    assert res["broken_symlinks"] == ["phi-WORKS/legacy/.venv"]
+
 
 

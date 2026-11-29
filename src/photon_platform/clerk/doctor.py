@@ -20,13 +20,16 @@ from .service import probe_service_health
 
 __all__ = [
     "CONTEXT_MAX_BYTES",
+    "EXPECTED_PYTHON_MINOR",
     "check_context_health",
     "check_press_manifest_alignment",
+    "check_venv_health",
     "doctor_cmd",
     "run_doctor",
 ]
 
 CONTEXT_MAX_BYTES = 20_000
+EXPECTED_PYTHON_MINOR = "3.13"
 
 _STRAY_ROOT_NAMES: frozenset[str] = frozenset(
     {
@@ -45,6 +48,7 @@ _EXPECTED_TOOLS: tuple[str, ...] = (
     "svxiv",
     "photon-app",
     "publish",
+    "studio",
     "ruff",
     "pytest",
 )
@@ -213,6 +217,143 @@ def check_context_health(
     }
 
 
+def _detect_venv_python(venv_dir: Path) -> str | None:
+    """Return ``major.minor`` Python version for a real virtual environment."""
+    lib_dir = venv_dir / "lib"
+    if lib_dir.is_dir():
+        for entry in sorted(lib_dir.iterdir()):
+            if entry.is_dir() and entry.name.startswith("python"):
+                ver = entry.name.removeprefix("python")
+                if ver:
+                    return ver
+    cfg = venv_dir / "pyvenv.cfg"
+    if cfg.is_file():
+        try:
+            for line in cfg.read_text(encoding="utf-8", errors="ignore").splitlines():
+                key, sep, val = line.partition("=")
+                if sep and key.strip() in {"version_info", "version"}:
+                    parts = val.strip().split(".")
+                    if len(parts) >= 2:
+                        return f"{parts[0]}.{parts[1]}"
+        except OSError:
+            pass
+    return None
+
+
+def _venv_has_distributions(venv_dir: Path) -> bool:
+    """Return ``True`` if a real virtual environment contains installed packages."""
+    lib_dir = venv_dir / "lib"
+    if not lib_dir.is_dir():
+        return False
+    for sp in lib_dir.glob("python*/site-packages"):
+        if sp.is_dir() and (any(sp.glob("*.dist-info")) or any(sp.glob("*.egg-info"))):
+            return True
+    return False
+
+
+def _read_pinned_python(target_dir: Path) -> str | None:
+    """Return ``major.minor`` if ``target_dir/.python-version`` explicitly pins one."""
+    pin = target_dir / ".python-version"
+    if not pin.is_file():
+        return None
+    try:
+        lines = pin.read_text(encoding="utf-8").strip().splitlines()
+        if not lines:
+            return None
+        parts = lines[0].strip().split(".")
+    except OSError:
+        return None
+    if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+        return f"{parts[0]}.{parts[1]}"
+    return None
+
+
+def check_venv_health(
+    projects_dir: Path,
+    *,
+    expected_python: str = EXPECTED_PYTHON_MINOR,
+) -> dict[str, Any]:
+    """Audit Python/uv virtual environments across workspace orgs and repositories.
+
+    Flags empty stub ``.venv`` directories (zero installed distributions),
+    virtual environments targeting an unexpected Python minor version (unless
+    explicitly pinned via ``.python-version``), legacy ``venv/`` directories,
+    and broken ``.venv`` symlinks.
+
+    Args:
+        projects_dir: Workspace root (e.g. ``~/PROJECTS``).
+        expected_python: Expected default Python ``major.minor`` version.
+
+    Returns:
+        Structured dictionary summarizing virtual-environment health.
+    """
+    if not projects_dir.is_dir():
+        return {
+            "ok": False,
+            "expected_python": expected_python,
+            "real_venv_count": 0,
+            "symlink_count": 0,
+            "stub_venvs": [],
+            "wrong_python_venvs": [],
+            "legacy_venvs": [],
+            "broken_symlinks": [],
+        }
+
+    real_venv_count = 0
+    symlink_count = 0
+    stub_venvs: list[str] = []
+    wrong_python_venvs: list[dict[str, str]] = []
+    legacy_venvs: list[str] = []
+    broken_symlinks: list[str] = []
+
+    def _inspect_target(target_dir: Path) -> None:
+        nonlocal real_venv_count, symlink_count
+        venv_path = target_dir / ".venv"
+        if venv_path.is_symlink():
+            if not venv_path.exists():
+                broken_symlinks.append(str(venv_path.relative_to(projects_dir)))
+            else:
+                symlink_count += 1
+        elif venv_path.is_dir():
+            real_venv_count += 1
+            rel = str(venv_path.relative_to(projects_dir))
+            if not _venv_has_distributions(venv_path):
+                stub_venvs.append(rel)
+            else:
+                py_ver = _detect_venv_python(venv_path)
+                target_py = _read_pinned_python(target_dir) or expected_python
+                if py_ver and py_ver != target_py:
+                    wrong_python_venvs.append(
+                        {"path": rel, "python": py_ver, "expected": target_py}
+                    )
+
+        legacy_path = target_dir / "venv"
+        if legacy_path.is_dir() and not legacy_path.is_symlink():
+            legacy_venvs.append(str(legacy_path.relative_to(projects_dir)))
+
+    for org_dir in discover_orgs(projects_dir):
+        _inspect_target(org_dir)
+        for repo_dir in discover_org_repos(org_dir):
+            _inspect_target(repo_dir)
+
+    ok = (
+        not stub_venvs
+        and not wrong_python_venvs
+        and not legacy_venvs
+        and not broken_symlinks
+    )
+    return {
+        "ok": ok,
+        "expected_python": expected_python,
+        "real_venv_count": real_venv_count,
+        "symlink_count": symlink_count,
+        "stub_venvs": sorted(stub_venvs),
+        "wrong_python_venvs": sorted(wrong_python_venvs, key=lambda x: x["path"]),
+        "legacy_venvs": sorted(legacy_venvs),
+        "broken_symlinks": sorted(broken_symlinks),
+    }
+
+
 def run_doctor(config: ClerkConfig | None = None) -> dict[str, Any]:
     """Run an end-to-end health audit of the PHOTON / GEOMETOR workspace and services.
 
@@ -302,6 +443,27 @@ def run_doctor(config: ClerkConfig | None = None) -> dict[str, Any]:
             f"Stray workspace root artifact(s): {', '.join(context_check['stray_root_artifacts'])}"
         )
 
+    # 7. Python / uv virtual-environment hygiene
+    venv_check = check_venv_health(cfg.projects_dir)
+    if venv_check["stub_venvs"]:
+        issues.append(
+            f"Empty stub .venv dir(s): {', '.join(venv_check['stub_venvs'])}"
+        )
+    if venv_check["wrong_python_venvs"]:
+        formatted = ", ".join(
+            f"{item['path']} ({item['python']} != {item['expected']})"
+            for item in venv_check["wrong_python_venvs"]
+        )
+        issues.append(f"Non-{venv_check['expected_python']} .venv(s): {formatted}")
+    if venv_check["legacy_venvs"]:
+        issues.append(
+            f"Legacy venv/ dir(s): {', '.join(venv_check['legacy_venvs'])}"
+        )
+    if venv_check["broken_symlinks"]:
+        issues.append(
+            f"Broken .venv symlink(s): {', '.join(venv_check['broken_symlinks'])}"
+        )
+
     return {
         "ok": len(issues) == 0,
         "python_version": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
@@ -316,6 +478,7 @@ def run_doctor(config: ClerkConfig | None = None) -> dict[str, Any]:
         "fleet": fleet,
         "press": press_check,
         "context": context_check,
+        "venvs": venv_check,
     }
 
 
@@ -371,6 +534,13 @@ def doctor_cmd(as_json: bool) -> None:
         ctx_state = "ok" if ctx.get("ok") else "issues found"
         console.print(
             f"Context: {ctx.get('gemini_count', 0)} GEMINI.md · {ctx_state}"
+        )
+    venvs = report.get("venvs") or {}
+    if venvs:
+        venv_state = "ok" if venvs.get("ok") else "issues found"
+        console.print(
+            f"Venvs: {venvs.get('real_venv_count', 0)} real · "
+            f"{venvs.get('symlink_count', 0)} symlinks · {venv_state}"
         )
     if report["issues"]:
         console.print("[bold yellow]Issues found:[/]")
