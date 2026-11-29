@@ -27,7 +27,7 @@
       "type": "article",
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
-      "description": "Code Quality & Lint Hygiene: Applied 85 safe ruff auto-fixes across src/ and tests/ (Python 3.13 built-in generics, import sorting, and dead code cleanup).",
+      "description": "Python / uv Virtual-Environment Diagnostics (`clerk doctor`): Added check_venv_health in doctor.py to audit org and repo .venv environments across the workspace, flagging empty 0-package stub .venv directories, non-3.13 virtual…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -169,6 +169,27 @@
           "lint",
           "docs",
           "hygiene",
+          "clerk"
+        ]
+      }
+    },
+    "log/26.333-125800/index": {
+      "id": "log/26.333-125800/index",
+      "docname": "log/26.333-125800/index",
+      "type": "log",
+      "title": "Python & uv Virtual-Environment Hygiene Diagnostics (v0.3.4)",
+      "url": "https://photon-platform.github.io/clerk/log/26.333-125800/",
+      "description": "Added check_venv_health to clerk doctor to catch accidental empty stub .venv directories, non-3.13 virtual environments (respecting explicit .python-version pins), legacy venv/ directories, and broken .venv symlinks across all workspace…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Python & uv Virtual-Environment Hygiene Diagnostics (v0.3.4)",
+      "facets": {
+        "author": "phi",
+        "date": "26.333-125800",
+        "tags": [
+          "uv",
+          "python",
+          "doctor",
           "clerk"
         ]
       }
