@@ -19,11 +19,11 @@ def main():
 
     # Initialize local Git repository
     print("Initializing local Git repository...")
-    run_command(f"git init")
+    run_command("git init")
 
     # Add and commit all files
-    run_command(f"git add .")
-    run_command(f"git commit -m 'Initial commit'")
+    run_command("git add .")
+    run_command("git commit -m 'Initial commit'")
 
     # Create remote GitHub repository using the GitHub CLI
     print("Creating remote GitHub repository...")
@@ -36,8 +36,8 @@ def main():
     # Set the remote origin for the local Git repository and push
     print("Connecting local and remote repositories...")
     run_command(f"git remote add origin git@github.com:{github_user}/{repo_name}.git")
-    run_command(f"git branch -M main")
-    run_command(f"git push -u origin main")
+    run_command("git branch -M main")
+    run_command("git push -u origin main")
 
     print(f"Repository setup complete: https://github.com/{github_user}/{repo_name}")
 

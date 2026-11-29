@@ -1,7 +1,8 @@
 import ast
-import sys
 import os
+import sys
 from pathlib import Path
+
 
 def get_stdlib_modules():
     with os.popen(f"{sys.executable} -c 'import sys; print(sys.path)'") as file:

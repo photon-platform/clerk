@@ -1,7 +1,8 @@
 import os
-import subprocess
 import shutil
+import subprocess
 import sys
+
 
 def get_remote_origin_url(repo_path):
     """

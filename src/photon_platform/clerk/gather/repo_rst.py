@@ -1,14 +1,14 @@
 """
 GitHub repository utility - fetches repo info and creates RST documentation
 """
-from rich import print
-import subprocess
 import json
-from pathlib import Path
+import subprocess
 from datetime import datetime
-from slugify import slugify
-import base64
+from pathlib import Path
+
 import requests
+from rich import print
+from slugify import slugify
 
 
 def run_gh_command(args: list, fields: str = None) -> dict:

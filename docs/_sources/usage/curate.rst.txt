@@ -21,6 +21,9 @@ Curator operations default to the current **Project Root** if not explicitly pro
 Usage
 -----
 
-.. click:: photon_platform.clerk.curate.cli:curate
-   :prog: clerk curate
-   :nested: full
+.. code-block:: bash
+
+   clerk curate status
+   clerk curate branches
+   clerk curate rollup
+   clerk curate --help

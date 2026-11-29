@@ -1,6 +1,7 @@
 import inspect
-import parso
+
 import graphviz
+import parso
 
 # test module
 import requests as testmodule

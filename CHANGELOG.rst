@@ -1,6 +1,15 @@
 changelog
 =========
 
+0.3.3
+-----
+*2026-11-29*
+
+**changed**
+
+- **Code Quality & Lint Hygiene**: Applied 85 safe ``ruff`` auto-fixes across ``src/`` and ``tests/`` (Python 3.13 built-in generics, import sorting, and dead code cleanup).
+- **Documentation Cleanliness**: Fixed ``docsrc/`` Sphinx errors and warnings (replaced missing ``.. click::`` directives in ``usage/``, fixed broken ``demos/demo.rst`` include, escaped ``track/core.py`` glob docstring, wired root ``:hidden:`` toctree, and retired completed todos).
+
 0.3.2
 -----
 *2026-11-29*

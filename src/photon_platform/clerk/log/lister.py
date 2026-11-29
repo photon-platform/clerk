@@ -1,17 +1,15 @@
 """
 PHOTON lister
 """
-from textual.app import App, ComposeResult
-from textual.containers import Container, Horizontal, Vertical
-from textual.widgets import Header, Footer, Static, Button, Input
-
-from rich import inspect, print
-from rich.text import Text
-
 from datetime import datetime
 from pathlib import Path
 
-from jinja2 import Environment, PackageLoader, select_autoescape
+from jinja2 import Environment, PackageLoader
+from rich import print
+from rich.text import Text
+from textual.app import App, ComposeResult
+from textual.containers import Container
+from textual.widgets import Button, Footer, Header, Input, Static
 
 LOG_TEMPLATE = 'log.rst.j2'
 

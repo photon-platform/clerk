@@ -1,6 +1,9 @@
-import click
 from pathlib import Path
+
+import click
+
 from .modulator import Modulator
+
 
 def resolve_project_path(ctx, path):
     context = ctx.obj.get('context')
@@ -23,7 +26,6 @@ def resolve_namespace(ctx, namespace):
 @click.group()
 def build():
     """Shapes Python modules and packages."""
-    pass
 
 @build.command('module')
 @click.option('--project-path', help='The path to the project.')

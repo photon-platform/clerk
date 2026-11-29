@@ -1,5 +1,6 @@
-import inspect
 import ast
+import inspect
+
 import graphviz
 
 

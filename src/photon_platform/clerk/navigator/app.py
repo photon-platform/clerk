@@ -1,14 +1,16 @@
 """
 Clerk Navigator Application.
 """
-from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, Static
-from textual.containers import Container
 from pathlib import Path
 
-from ..context import Context, determine_context
+from textual.app import App, ComposeResult
+from textual.containers import Container
+from textual.widgets import Footer, Header
+
+from ..context import Context
 from .screens.org_screen import OrgScreen
 from .screens.repo_screen import RepoScreen
+
 
 class ClerkNavigator(App):
     """A context-sensitive navigation TUI for the PHOTON platform."""

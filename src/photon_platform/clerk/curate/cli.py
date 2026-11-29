@@ -1,13 +1,14 @@
+
 import click
-import os
+
 from . import curator as curator_actions
 from . import rollup as rollup_module
 from . import status_diff as status_diff_module
 
+
 @click.group()
 def curate():
     """Organizes git/archive management."""
-    pass
 
 @curate.command('branches')
 @click.option('--repo-path', default='', help='The path to the repository.')

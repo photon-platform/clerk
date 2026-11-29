@@ -13,6 +13,6 @@ Gather operations are currently **Context Agnostic**. They operate on the explic
 Usage
 -----
 
-.. click:: photon_platform.clerk.gather.cli:gather
-   :prog: clerk gather
-   :nested: full
+.. code-block:: bash
+
+   clerk gather --help

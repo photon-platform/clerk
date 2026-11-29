@@ -1,8 +1,17 @@
 """Clerk track CLI module."""
-import click
 import os
 from pathlib import Path
-from .core import get_todos, report_todos_md, report_todos_rich, report_todos_json, report_todos_list
+
+import click
+
+from .core import (
+    get_todos,
+    report_todos_json,
+    report_todos_list,
+    report_todos_md,
+    report_todos_rich,
+)
+
 
 @click.group(invoke_without_command=True)
 @click.option('--group', is_flag=True, help='Group output by project')

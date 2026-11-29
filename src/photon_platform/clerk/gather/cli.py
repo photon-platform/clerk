@@ -1,10 +1,11 @@
 import click
+
 from . import gather as gather_actions
+
 
 @click.group()
 def gather():
     """Gathers content from various sources."""
-    pass
 
 @gather.command('url')
 @click.argument('url_string')

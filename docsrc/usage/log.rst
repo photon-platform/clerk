@@ -16,6 +16,6 @@ Logger **requires** a valid project context to function.
 Usage
 -----
 
-.. click:: photon_platform.clerk.log.cli:log
-   :prog: clerk log
-   :nested: full
+.. code-block:: bash
+
+   clerk log --help

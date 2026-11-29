@@ -2,7 +2,7 @@
 import os
 import re
 from pathlib import Path
-from typing import List, Dict, Optional
+
 
 def get_frontmatter_and_content(file_path: Path) -> tuple[dict, str]:
     """Extract frontmatter and content from a markdown or RST file.
@@ -53,8 +53,8 @@ def get_frontmatter_and_content(file_path: Path) -> tuple[dict, str]:
             
     return frontmatter, content
 
-def get_todos(base_path: Path) -> Dict[str, List[Dict]]:
-    """Scan for docsrc/todos/*.md files recursively from base_path.
+def get_todos(base_path: Path) -> dict[str, list[dict]]:
+    """Scan for ``docsrc/todos/*.md`` and ``.rst`` files recursively from base_path.
 
     Returns a dictionary of relative paths to valid todo dictionaries.
     """
@@ -71,9 +71,7 @@ def get_todos(base_path: Path) -> Dict[str, List[Dict]]:
         is_todo_dir = False
         if root_path.name == "todos":
             # Check parent to see context
-            if root_path.parent.name == "docsrc":
-                 is_todo_dir = True
-            elif "PROJECTS" in str(root_path): # simplistic check for org level todos
+            if root_path.parent.name == "docsrc" or "PROJECTS" in str(root_path):
                  is_todo_dir = True
                  
         if is_todo_dir:
@@ -127,12 +125,14 @@ def get_todos(base_path: Path) -> Dict[str, List[Dict]]:
 
 
 import json
+
 from rich.console import Console
 from rich.padding import Padding
 
-def report_todos_md(todos_map: Dict[str, List[Dict]]) -> None:
+
+def report_todos_md(todos_map: dict[str, list[dict]]) -> None:
     """Print a formatted markdown report of todos."""
-    print(f"# Clerk Track Report\n")
+    print("# Clerk Track Report\n")
     
     # Sort projects alphabetically
     for project in sorted(todos_map.keys()):
@@ -149,10 +149,10 @@ def report_todos_md(todos_map: Dict[str, List[Dict]]) -> None:
             summary = _get_summary(item)
             print(f"- [ ] {summary} <!-- order: {item['order']} --> ([{item['filename']}]({item['file_path']}))")
         
-        print("") # Newline between projects
+        print() # Newline between projects
 
 
-def report_todos_rich(todos_map: Dict[str, List[Dict]], group_by_project: bool = False) -> None:
+def report_todos_rich(todos_map: dict[str, list[dict]], group_by_project: bool = False) -> None:
     """Print a formatted rich text report of todos."""
     console = Console()
     
@@ -184,7 +184,7 @@ def report_todos_rich(todos_map: Dict[str, List[Dict]], group_by_project: bool =
         for item in sorted_items:
             _print_rich_item(console, item, show_project=True)
 
-def _print_rich_item(console: Console, item: Dict, show_project: bool = False) -> None:
+def _print_rich_item(console: Console, item: dict, show_project: bool = False) -> None:
     """Print a single todo item."""
     summary = _get_summary(item)
     order = item['order']
@@ -224,7 +224,7 @@ def _print_rich_item(console: Console, item: Dict, show_project: bool = False) -
     console.print()
 
 
-def report_todos_json(todos_map: Dict[str, List[Dict]]) -> None:
+def report_todos_json(todos_map: dict[str, list[dict]]) -> None:
     """Print a JSON representation of todos."""
     # Enrich items with summary for JSON output too
     output_map = {}
@@ -237,7 +237,7 @@ def report_todos_json(todos_map: Dict[str, List[Dict]]) -> None:
             
     print(json.dumps(output_map, indent=2))
 
-def report_todos_list(todos_map: Dict[str, List[Dict]]) -> None:
+def report_todos_list(todos_map: dict[str, list[dict]]) -> None:
     """Print a simple list of todo titles, sorted globally by order."""
     all_items = []
     for project, items in todos_map.items():
@@ -253,7 +253,7 @@ def report_todos_list(todos_map: Dict[str, List[Dict]]) -> None:
         order_str = f"{item['order']:>3}"
         print(f"{order_str} {item['project']} - {summary}")
 
-def _get_summary(item: Dict) -> str:
+def _get_summary(item: dict) -> str:
     """Extract title/summary from item content.
 
     Prioritizes the first Markdown heading (starting with #) 

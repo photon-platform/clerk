@@ -1,15 +1,14 @@
 
-import os
-import subprocess
-from datetime import datetime
 import glob
 import re
+import subprocess
+from datetime import datetime
 
 
 def get_version_file():
     for filename in glob.iglob('src/**/__init__.py', recursive=True):
         with open(filename, 'r') as f:
-            if re.search(r'^__version__\s*=\s*".*"', f.read(), re.M):
+            if re.search(r'^__version__\s*=\s*".*"', f.read(), re.MULTILINE):
                 return filename
     return None
 
@@ -20,7 +19,7 @@ def get_version():
         return None
     with open(version_file, 'r') as f:
         content = f.read()
-    match = re.search(r'^__version__\s*=\s*"(.*)"', content, re.M)
+    match = re.search(r'^__version__\s*=\s*"(.*)"', content, re.MULTILINE)
     if match:
         return match.group(1)
     return None

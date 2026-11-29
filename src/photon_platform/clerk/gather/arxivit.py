@@ -1,10 +1,12 @@
 """
 ArXiv reference utility - downloads papers and creates RST documentation
 """
-from rich import print
-import arxiv
 from pathlib import Path
+
+import arxiv
+from rich import print
 from slugify import slugify
+
 
 def get_paper_data(paper_id: str) -> dict:
     """Fetch paper metadata from arXiv."""

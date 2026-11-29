@@ -1,12 +1,11 @@
-from textual.app import ComposeResult
-from textual.widgets import Static
-from rich.panel import Panel
-from rich.text import Text
-from rich.table import Table
-from pathlib import Path
-from typing import Optional
 import subprocess
-import os
+from pathlib import Path
+
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+from textual.widgets import Static
+
 
 class DashboardPanel(Static):
     """A panel for situational awareness showing project or org stats."""
@@ -47,7 +46,7 @@ class DashboardPanel(Static):
             padding=(1, 2)
         ))
 
-    def find_project_root(self, path: Path) -> Optional[Path]:
+    def find_project_root(self, path: Path) -> Path | None:
         """Climb up from path to find a .git or pyproject.toml."""
         current = path.resolve()
         while current != current.parent:

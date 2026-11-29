@@ -8,14 +8,13 @@ Curate
     curator.merge_to_main('release-1.0.0', 'Release 1.0.0')
 
 """
-from git import Repo
-from pathlib import Path
-from git.exc import InvalidGitRepositoryError
-from github import Github
 import tomllib
-import os
-from rich import print, inspect
 from datetime import date
+from pathlib import Path
+
+from git import Repo
+from git.exc import InvalidGitRepositoryError
+from rich import print
 
 
 def action_get_repo(repo_path: str = "."):
@@ -226,7 +225,7 @@ def action_create_release_branch(repo, release_version: str, description: str) -
     try:
         repo.git.push("--set-upstream", "origin", release_version)
     except Exception as e:
-        return False, f"Failed to push branch: {str(e)}"
+        return False, f"Failed to push branch: {e!s}"
     return True, f"\n{release_version} set and pushed to remote"
 
 def action_create_tag(repo, tag_name: str, message: str) -> tuple[bool, str]:
@@ -237,4 +236,4 @@ def action_create_tag(repo, tag_name: str, message: str) -> tuple[bool, str]:
         repo.git.push("origin", tag_name)
         return True, f"Tag '{tag_name}' created and pushed successfully."
     except Exception as e:
-        return False, f"Failed to create or push tag '{tag_name}': {str(e)}"
+        return False, f"Failed to create or push tag '{tag_name}': {e!s}"

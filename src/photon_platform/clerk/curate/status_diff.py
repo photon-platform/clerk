@@ -2,6 +2,7 @@
 import subprocess
 import sys
 
+
 def run_command(command):
     """Runs a shell command and returns its output."""
     try:

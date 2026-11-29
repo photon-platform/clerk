@@ -1,14 +1,15 @@
 """
 Screen for organization-level navigation.
 """
-from textual.app import ComposeResult
-from textual.screen import Screen
-from textual.widgets import Header, Footer, DataTable, Static
-from textual.containers import Container
 from pathlib import Path
-import subprocess
-from datetime import datetime
+
+from textual.app import ComposeResult
+from textual.containers import Container
+from textual.screen import Screen
+from textual.widgets import DataTable, Footer, Header, Static
+
 from photon_platform.clerk.navigator.widgets.dashboard import DashboardPanel
+
 
 class OrgScreen(Screen):
     """Lists repositories within an organization."""

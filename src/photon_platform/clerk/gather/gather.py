@@ -2,7 +2,7 @@
 Gather content from various web sources.
 """
 import os
-import re
+
 import requests
 from bs4 import BeautifulSoup
 from slugify import slugify
@@ -10,8 +10,6 @@ from slugify import slugify
 from .arxivit import action_gather_arxiv
 from .get_youtube import action_gather_youtube
 from .repo_rst import action_gather_repo
-
-
 
 
 def _download_and_summarize_url(url):

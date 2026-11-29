@@ -1,12 +1,14 @@
 """
 Screen for file preview and agent actions.
 """
-from textual.app import ComposeResult
-from textual.screen import Screen
-from textual.widgets import Header, Footer, Static
-from textual.containers import Vertical, ScrollableContainer
-from rich.syntax import Syntax
 from pathlib import Path
+
+from rich.syntax import Syntax
+from textual.app import ComposeResult
+from textual.containers import ScrollableContainer, Vertical
+from textual.screen import Screen
+from textual.widgets import Footer, Header, Static
+
 
 class FileScreen(Screen):
     """Provides a preview of a file and actions for coordination."""

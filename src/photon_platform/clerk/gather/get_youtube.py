@@ -1,12 +1,14 @@
 """
 YouTube video utility - creates RST documentation with video metadata and embedded player
 """
-from rich import print
 import json
 import subprocess
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
+
+from rich import print
 from slugify import slugify
+
 
 def run_yt_command(video_id: str, option: str, output_file: Path = None) -> dict:
     """Run yt command and return parsed output or save to file."""
