@@ -1,6 +1,12 @@
 demo
 ====
 
+Quickstart workflow examples for ``clerk``:
 
-.. literalinclude:: ../../demos/demo.py
-   :language: python
+.. code-block:: bash
+
+   clerk status
+   clerk doctor
+   clerk agents status
+   clerk track
+   clerk serve

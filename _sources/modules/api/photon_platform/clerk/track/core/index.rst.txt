@@ -33,29 +33,29 @@ Module Contents
    For RST: Assumes field lists at the top (e.g. :order: 1).
 
 
-.. py:function:: get_todos(base_path: pathlib.Path) -> Dict[str, List[Dict]]
+.. py:function:: get_todos(base_path: pathlib.Path) -> dict[str, list[dict]]
 
-   Scan for docsrc/todos/*.md files recursively from base_path.
+   Scan for ``docsrc/todos/*.md`` and ``.rst`` files recursively from base_path.
 
    Returns a dictionary of relative paths to valid todo dictionaries.
 
 
-.. py:function:: report_todos_md(todos_map: Dict[str, List[Dict]]) -> None
+.. py:function:: report_todos_md(todos_map: dict[str, list[dict]]) -> None
 
    Print a formatted markdown report of todos.
 
 
-.. py:function:: report_todos_rich(todos_map: Dict[str, List[Dict]], group_by_project: bool = False) -> None
+.. py:function:: report_todos_rich(todos_map: dict[str, list[dict]], group_by_project: bool = False) -> None
 
    Print a formatted rich text report of todos.
 
 
-.. py:function:: report_todos_json(todos_map: Dict[str, List[Dict]]) -> None
+.. py:function:: report_todos_json(todos_map: dict[str, list[dict]]) -> None
 
    Print a JSON representation of todos.
 
 
-.. py:function:: report_todos_list(todos_map: Dict[str, List[Dict]]) -> None
+.. py:function:: report_todos_list(todos_map: dict[str, list[dict]]) -> None
 
    Print a simple list of todo titles, sorted globally by order.
 

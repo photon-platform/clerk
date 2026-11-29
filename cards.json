@@ -27,7 +27,7 @@
       "type": "article",
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
-      "description": "Unified SVG Stage Styles (`svxiv`): Updated viewer/styles.py to load canonical geometor-svg.css from geometor/explorer (falling back to legacy svg.css and bundled CSS) and support both .geometor-svg roots and canonical data-layer layer…",
+      "description": "Code Quality & Lint Hygiene: Applied 85 safe ruff auto-fixes across src/ and tests/ (Python 3.13 built-in generics, import sorting, and dead code cleanup).",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -48,7 +48,8 @@
       "type": "article",
       "title": "demo",
       "url": "https://photon-platform.github.io/clerk/demos/demo.html",
-      "description_source": "empty",
+      "description": "Quickstart workflow examples for clerk:",
+      "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "demo"
     },
@@ -126,6 +127,48 @@
         "tags": [
           "svxiv",
           "svg-stage",
+          "clerk"
+        ]
+      }
+    },
+    "log/26.333-094500/index": {
+      "id": "log/26.333-094500/index",
+      "docname": "log/26.333-094500/index",
+      "type": "log",
+      "title": "Context-Health Diagnostics in clerk doctor (v0.3.2)",
+      "url": "https://photon-platform.github.io/clerk/log/26.333-094500/",
+      "description": "Added check_context_health to clerk doctor to audit workspace GEMINI.md hierarchy coverage, flag files approaching Antigravity’s 24 KB truncation limit (>20,000 bytes), detect broken org/root symlinks, and catch stray runtime artifacts at…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Context-Health Diagnostics in clerk doctor (v0.3.2)",
+      "facets": {
+        "author": "phi",
+        "date": "26.333-094500",
+        "tags": [
+          "doctor",
+          "context",
+          "hygiene",
+          "clerk"
+        ]
+      }
+    },
+    "log/26.333-115500/index": {
+      "id": "log/26.333-115500/index",
+      "docname": "log/26.333-115500/index",
+      "type": "log",
+      "title": "Lint Cleanup, Sphinx Warning Fixes & Todo Triage (v0.3.3)",
+      "url": "https://photon-platform.github.io/clerk/log/26.333-115500/",
+      "description": "Applied 85 safe ruff fixes across src/ and tests/, eliminated Sphinx errors and warnings across docsrc/usage/, docsrc/demos/, and track/core.py, wired the root :hidden: toctree, and retired completed todos (mcp_interfaces…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Lint Cleanup, Sphinx Warning Fixes & Todo Triage (v0.3.3)",
+      "facets": {
+        "author": "phi",
+        "date": "26.333-115500",
+        "tags": [
+          "lint",
+          "docs",
+          "hygiene",
           "clerk"
         ]
       }
@@ -1047,17 +1090,6 @@
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "Add Ruff Settings"
     },
-    "todos/expand_engelbart": {
-      "id": "todos/expand_engelbart",
-      "docname": "todos/expand_engelbart",
-      "type": "article",
-      "title": "Expand Engelbart",
-      "url": "https://photon-platform.github.io/clerk/todos/expand_engelbart.html",
-      "description": "expand Engelbart",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
-      "image_alt": "Expand Engelbart"
-    },
     "todos/global_testing_upgrade": {
       "id": "todos/global_testing_upgrade",
       "docname": "todos/global_testing_upgrade",
@@ -1100,27 +1132,6 @@
       "description_source": "empty",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "todos"
-    },
-    "todos/mcp_interfaces": {
-      "id": "todos/mcp_interfaces",
-      "docname": "todos/mcp_interfaces",
-      "type": "article",
-      "title": "MCP Interfaces",
-      "url": "https://photon-platform.github.io/clerk/todos/mcp_interfaces.html",
-      "description_source": "empty",
-      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
-      "image_alt": "MCP Interfaces"
-    },
-    "todos/uv_integration": {
-      "id": "todos/uv_integration",
-      "docname": "todos/uv_integration",
-      "type": "article",
-      "title": "UV Integration",
-      "url": "https://photon-platform.github.io/clerk/todos/uv_integration.html",
-      "description": "uv integration - particularly dependencies and dev deps",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
-      "image_alt": "UV Integration"
     },
     "usage/build": {
       "id": "usage/build",

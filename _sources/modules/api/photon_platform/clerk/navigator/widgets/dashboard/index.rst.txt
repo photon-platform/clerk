@@ -29,7 +29,7 @@ Module Contents
 
 
 
-   .. py:method:: find_project_root(path: pathlib.Path) -> Optional[pathlib.Path]
+   .. py:method:: find_project_root(path: pathlib.Path) -> pathlib.Path | None
 
       Climb up from path to find a .git or pyproject.toml.
 

@@ -18,6 +18,7 @@ If these cannot be detected, you will be prompted to provide them.
 Usage
 -----
 
-.. click:: photon_platform.clerk.build.cli:build
-   :prog: clerk build
-   :nested: full
+.. code-block:: bash
+
+   clerk build module <module_name>
+   clerk build --help

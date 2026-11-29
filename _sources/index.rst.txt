@@ -3,19 +3,21 @@ PHOTON • clerk
 
 .. include:: intro.rst
 
-..
-    .. toctree::
-        :maxdepth: 2
-        :caption: Contents:
+.. toctree::
+   :hidden:
+   :maxdepth: 2
 
-        intro
-        todos/index
-        log/index
-        connect
-        about
-
-
-
+   mission/index
+   usage/index
+   modules/index
+   demos/index
+   log/index
+   todos/index
+   refs/index
+   about
+   connect
+   glossary
+   changelog
 
 indices
 -------
