@@ -83,7 +83,8 @@ Module Contents
         overflow: hidden;
       }
       
-      .svxiv-root > svg#drawing {
+      .svxiv-root > svg#drawing,
+      .svxiv-root > svg.geometor-svg {
         width: 100% !important;
         height: 100% !important;
         max-height: none !important;
@@ -91,11 +92,16 @@ Module Contents
         border-radius: 0 !important;
       }
       
-      .svxiv-root.svxiv-hide-elements #elements { display: none !important; }
-      .svxiv-root.svxiv-hide-graphics #graphics { display: none !important; }
-      .svxiv-root.svxiv-hide-points #points { display: none !important; }
-      .svxiv-root.svxiv-hide-labels #labels { display: none !important; }
-      .svxiv-root.svxiv-hide-highlights #highlights { display: none !important; }
+      .svxiv-root.svxiv-hide-elements #elements,
+      .svxiv-root.svxiv-hide-elements [data-layer="elements"] { display: none !important; }
+      .svxiv-root.svxiv-hide-graphics #graphics,
+      .svxiv-root.svxiv-hide-graphics [data-layer="graphics"] { display: none !important; }
+      .svxiv-root.svxiv-hide-points #points,
+      .svxiv-root.svxiv-hide-points [data-layer="points"] { display: none !important; }
+      .svxiv-root.svxiv-hide-labels #labels,
+      .svxiv-root.svxiv-hide-labels [data-layer="labels"] { display: none !important; }
+      .svxiv-root.svxiv-hide-highlights #highlights,
+      .svxiv-root.svxiv-hide-highlights [data-layer="highlights"] { display: none !important; }
       .svxiv-root.svxiv-hide-facsimile .facsimile-img { opacity: 0 !important; }
       """
 
@@ -421,7 +427,7 @@ Module Contents
 
 .. py:function:: load_explorer_css() -> str
 
-   Load ``svg.css`` from ``geometor/explorer``, with bundled fallback.
+   Load canonical ``geometor-svg.css`` from ``geometor/explorer``, with legacy & bundled fallback.
 
 
 .. py:function:: get_theme_css(theme: str) -> str
