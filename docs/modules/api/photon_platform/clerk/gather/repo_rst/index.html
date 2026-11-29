@@ -17,15 +17,15 @@
   <meta property="og:title" content="photon_platform.clerk.gather.repo_rst — platform • clerk • PHOTON" />
   <meta property="og:description" content="GitHub repository utility - fetches repo info and creates RST documentation" />
   <meta property="og:url" content="https://photon-platform.github.io/clerk/modules/api/photon_platform/clerk/gather/repo_rst/" />
-  <meta property="og:image" content="https://photon-platform.github.io/clerk/_static/logo.png" />
+  <meta property="og:image" content="https://photon-platform.github.io/clerk/_static/social/banner.png" />
   <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="512" />
-  <meta property="og:image:height" content="512" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
   <meta property="og:image:alt" content="platform • clerk — PHOTON" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="photon_platform.clerk.gather.repo_rst — platform • clerk • PHOTON" />
   <meta name="twitter:description" content="GitHub repository utility - fetches repo info and creates RST documentation" />
-  <meta name="twitter:image" content="https://photon-platform.github.io/clerk/_static/logo.png" />
+  <meta name="twitter:image" content="https://photon-platform.github.io/clerk/_static/social/banner.png" />
   <meta name="twitter:image:alt" content="platform • clerk — PHOTON" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,6 +33,7 @@
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=ea5fcf70" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/styles.css?v=74ac3328" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/graphviz.css?v=4ae1632d" />
+  <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/geometor-svg.css?v=3b7c6bb1" />
   <link rel="stylesheet" href="../../../../../../_static/css/print.css" type="text/css" media="print" />
   <link rel="icon" href="../../../../../../_static/favicon.ico" />
 </head>
@@ -127,37 +128,37 @@
         <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">¶</a></h2>
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.clerk.gather.repo_rst.run_gh_command">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">run_gh_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">fields</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.run_gh_command" title="Link to this definition">¶</a></dt>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">run_gh_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fields</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.run_gh_command" title="Link to this definition">¶</a></dt>
         <dd><p>Run GitHub CLI command and return JSON output.</p>
         </dd></dl>
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.clerk.gather.repo_rst.get_repo_data">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">get_repo_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.get_repo_data" title="Link to this definition">¶</a></dt>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">get_repo_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.get_repo_data" title="Link to this definition">¶</a></dt>
         <dd><p>Fetch repository metadata from GitHub.</p>
         </dd></dl>
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.clerk.gather.repo_rst.create_include_files">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">create_include_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.create_include_files" title="Link to this definition">¶</a></dt>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">create_include_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pathlib.Path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.create_include_files" title="Link to this definition">¶</a></dt>
         <dd><p>Create include files for analysis sections.</p>
         </dd></dl>
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.clerk.gather.repo_rst.format_rst">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">format_rst</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">readme_content</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.format_rst" title="Link to this definition">¶</a></dt>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">format_rst</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">readme_content</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.format_rst" title="Link to this definition">¶</a></dt>
         <dd><p>Format repository data as RST document.</p>
         </dd></dl>
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.clerk.gather.repo_rst.fetch_and_save_readme">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">fetch_and_save_readme</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#tuple" title="(in Python v3.13)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.fetch_and_save_readme" title="Link to this definition">¶</a></dt>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">fetch_and_save_readme</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pathlib.Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.fetch_and_save_readme" title="Link to this definition">¶</a></dt>
         <dd><p>Fetch and save README file, trying MD then RST format.</p>
         </dd></dl>
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.clerk.gather.repo_rst.action_gather_repo">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">action_gather_repo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'.'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.action_gather_repo" title="Link to this definition">¶</a></dt>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.gather.repo_rst.</span></span><span class="sig-name descname"><span class="pre">action_gather_repo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'.'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pathlib.Path</span></span></span><a class="headerlink" href="#photon_platform.clerk.gather.repo_rst.action_gather_repo" title="Link to this definition">¶</a></dt>
         <dd><p>Save repository metadata as RST.</p>
         </dd></dl>
 
@@ -203,7 +204,16 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../../log/26.333-072000/index.html">Unified SVG Stage Alignment in svxiv & Context Routing (v0.3.1)</a></li>
         <li><a href="../../../../../../log/26.332-091000/index.html">Clerk Management Platform v0.3.0</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-tags">
+      <h3>Tags</h3>
+      <ul>
+        <li><a href="../../../../../../tags/clerk.html">clerk</a></li>
+        <li><a href="../../../../../../tags/svg-stage.html">svg-stage</a></li>
+        <li><a href="../../../../../../tags/svxiv.html">svxiv</a></li>
       </ul>
     </aside>
     <aside class="aside-types">
@@ -231,12 +241,13 @@
 
   <script src="../../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../../_static/documentation_options.js?v=e259d695"></script>
+  <script src="../../../../../../_static/documentation_options.js?v=4621528c"></script>
   <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../../_static/js/collection_controls.js?v=35d67a15"></script>
   <script src="../../../../../../_static/js/collection_directory.js?v=0928c9d3"></script>
-  <script src="../../../../../../_static/js/geometor_interactive.js?v=219c1955"></script>
+  <script src="../../../../../../_static/js/geometor-stage.js?v=7baf8423"></script>
+  <script src="../../../../../../_static/js/geometor_interactive.js?v=171809dd"></script>
   <script src="../../../../../../_static/js/book_outline.js?v=aca1ae7c"></script>
   <script src="../../../../../../_static/js/search_highlight.js"></script>
 

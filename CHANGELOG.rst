@@ -1,6 +1,15 @@
 changelog
 =========
 
+0.3.1
+-----
+*2026-11-29*
+
+**changed**
+
+- **Unified SVG Stage Styles (`svxiv`)**: Updated ``viewer/styles.py`` to load canonical ``geometor-svg.css`` from ``geometor/explorer`` (falling back to legacy ``svg.css`` and bundled CSS) and support both ``.geometor-svg`` roots and canonical ``data-layer`` layer toggles alongside legacy ``#id`` selectors.
+- **Process Routing Cleanup**: Removed retired ``seer`` companion MCP server routing from ``context.py``.
+
 0.3.0
 -----
 *2026-11-28*

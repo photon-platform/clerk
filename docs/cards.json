@@ -27,7 +27,7 @@
       "type": "article",
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
-      "description": "Unified Management Platform & 6-Level Situational Awareness: Added config.py, 6-level NodeContext detection (filesystem / workspace / org / repo / subtree / file), SQLite mtime-cached workspace census (census.py), media.py, fs.py…",
+      "description": "Unified SVG Stage Styles (`svxiv`): Updated viewer/styles.py to load canonical geometor-svg.css from geometor/explorer (falling back to legacy svg.css and bundled CSS) and support both .geometor-svg roots and canonical data-layer layer…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -108,6 +108,26 @@
       "facets": {
         "author": "phi",
         "date": "26.332-091000"
+      }
+    },
+    "log/26.333-072000/index": {
+      "id": "log/26.333-072000/index",
+      "docname": "log/26.333-072000/index",
+      "type": "log",
+      "title": "Unified SVG Stage Alignment in svxiv & Context Routing (v0.3.1)",
+      "url": "https://photon-platform.github.io/clerk/log/26.333-072000/",
+      "description": "Aligned svxiv Shadow-DOM stylesheet resolution with geometor-svg.css and data-layer toggles across unified .geometor-svg figures, and cleaned up stale MCP server routing in context.py.",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Unified SVG Stage Alignment in svxiv & Context Routing (v0.3.1)",
+      "facets": {
+        "author": "phi",
+        "date": "26.333-072000",
+        "tags": [
+          "svxiv",
+          "svg-stage",
+          "clerk"
+        ]
       }
     },
     "log/index": {

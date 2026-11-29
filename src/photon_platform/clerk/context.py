@@ -481,9 +481,6 @@ def route_processes(
     ):
         _add_skill("geometor-construct")
 
-    if archetype == "seer":
-        _add_mcp("seer")
-
     if archetype == "cad" or repo_name in {"ingetrazo", "mountangel", "elementarium"}:
         _add_mcp("ingetrazo")
 

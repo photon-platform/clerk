@@ -56,6 +56,6 @@ Package Contents
 ----------------
 
 .. py:data:: __version__
-   :value: '0.3.0'
+   :value: '0.3.1'
 
 
