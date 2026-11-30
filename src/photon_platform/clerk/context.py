@@ -462,6 +462,7 @@ def route_processes(
         _add_mcp("publish")
 
     if "sphinx_docs" in capabilities or subtree in {"docsrc", "docs"}:
+        _add_skill("publish")
         _add_mcp("publish")
 
     if (

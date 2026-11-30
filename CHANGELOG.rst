@@ -1,6 +1,16 @@
 changelog
 =========
 
+0.3.5
+-----
+*2026-11-30*
+
+**changed**
+
+- **Unified 4-Agent Registry & Governing Skills**: Updated ``agents/registry.py`` and ``context.py`` to track the consolidated ``publish.md`` subagent and ``publish`` + ``scriptorium-codex`` skills (replacing legacy ``scriptorium.md`` and ``folio-curator.md``).
+- **Hero Book Card Scaffolding (`clerk init`)**: Upgraded ``docsrc/index.rst.j2`` and ``docsrc/codex/index.rst.j2`` to emit unified ``.. card:: <edition>/index`` + ``:layout: hero`` homepages and complete Book Root metadata (``:site_title:``, ``:year:``, ``:kicker:``, ``:description:``, ``:media_style:``).
+- **Agent & Skill Hygiene**: Fixed legacy ``Cwd`` command references in ``clerk.md``, ``clerk-branch``, and ``clerk-rollup`` to explicit ``--repo`` / ``--directory`` / ``--no-cache`` invocations and added ``phi-WORKS`` to org listings.
+
 0.3.4
 -----
 *2026-11-29*

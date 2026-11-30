@@ -8,7 +8,7 @@ description: >-
 
 # Clerk Branch Workflow (`clerk-branch`)
 
-Use this runbook whenever starting a new feature, refactor, or bug-fix task across one or more repositories in `/home/phi/PROJECTS/{photon-platform,geometor,phiarchitect,harmonic-resonance}`.
+Use this runbook whenever starting a new feature, refactor, or bug-fix task across one or more repositories in `/home/phi/PROJECTS/{photon-platform,geometor,phiarchitect,phi-WORKS,harmonic-resonance}`.
 
 ---
 
@@ -49,10 +49,10 @@ Before creating branches or editing files, inspect every target repository and c
    - Read `GEMINI.md`, `README.rst`, `STANDARDS.md`, and `ROADMAP.md` (if present) in each target repository.
    - Check `src/<namespace>/<repo_name>/__init__.py` for the current `__version__` and public exports.
 2. **Verify Python 3.13 Sandbox Baseline**:
-   - All commands run via `uv`-managed Python 3.13 inside the offline terminal sandbox (`--no-sync` prevents PyPI network calls):
+   - All commands run via `uv`-managed Python 3.13 inside the offline terminal sandbox (`--no-sync` prevents PyPI network calls, `--directory` / `--no-cache` keep `/home/phi/PROJECTS/` free of stray caches):
      ```bash
-     uv run --no-sync pytest
-     ruff check src tests
+     uv run --directory /home/phi/PROJECTS/<org>/<repo> --no-sync pytest
+     ruff check --no-cache /home/phi/PROJECTS/<org>/<repo>/src /home/phi/PROJECTS/<org>/<repo>/tests
      ```
    - Clarify any ambiguous user requirements before writing implementation code.
 

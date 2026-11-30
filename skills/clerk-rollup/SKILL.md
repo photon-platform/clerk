@@ -38,16 +38,16 @@ All checks run inside the sandbox (`BypassSandbox: false`) on `uv`-managed Pytho
 
 1. **Unit Tests**:
    ```bash
-   uv run --no-sync pytest
+   uv run --directory /home/phi/PROJECTS/<org>/<repo> --no-sync pytest
    ```
 2. **Lint & Type/Docstring Checks**:
    ```bash
-   ruff check src tests
+   ruff check --no-cache /home/phi/PROJECTS/<org>/<repo>/src /home/phi/PROJECTS/<org>/<repo>/tests
    ```
 3. **Sphinx Documentation Build (`publish build`)**:
-   Whenever `docsrc/`, docstrings, RST apparatus, or theme assets are affected, run `publish build` with `Cwd` set to the repository root and confirm zero broken references or Sphinx errors:
+   Whenever `docsrc/`, docstrings, RST apparatus, or theme assets are affected, run `publish build` with explicit `--repo` (or call MCP `publish_build`) and confirm zero broken references or Sphinx errors:
    ```bash
-   publish build
+   publish build --repo /home/phi/PROJECTS/<org>/<repo> --jobs 4 --json
    ```
 
 ---

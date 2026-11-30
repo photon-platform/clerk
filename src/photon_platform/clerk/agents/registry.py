@@ -41,8 +41,8 @@ DEFAULT_TOOL_REPO_SPECS: tuple[ToolRepoSpec, ...] = (
     ),
     ToolRepoSpec(
         rel_path="photon-platform/publish",
-        expected_skills=("scriptorium-codex",),
-        expected_agents=("scriptorium.md",),
+        expected_skills=("publish", "scriptorium-codex"),
+        expected_agents=("publish.md",),
     ),
     ToolRepoSpec(
         rel_path="geometor/.config",

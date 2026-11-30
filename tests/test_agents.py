@@ -50,8 +50,9 @@ def _scaffold_projects(tmp_path: Path) -> tuple[Path, Path]:
     _write_skill(clerk_repo, "clerk-rollup")
     _write_agent(clerk_repo, "clerk.md")
 
+    _write_skill(publish_repo, "publish")
     _write_skill(publish_repo, "scriptorium-codex")
-    _write_agent(publish_repo, "scriptorium.md")
+    _write_agent(publish_repo, "publish.md")
 
     _write_skill(geometor_cfg, "geometor-construct")
     _write_agent(geometor_cfg, "geometer.md")
@@ -78,13 +79,14 @@ def test_discover_customizations_ignores_retired_studio_copies(tmp_path: Path) -
     assert skills == {
         "clerk-branch": "photon-platform/clerk",
         "clerk-rollup": "photon-platform/clerk",
+        "publish": "photon-platform/publish",
         "scriptorium-codex": "photon-platform/publish",
         "geometor-construct": "geometor/.config",
         "studio": "photon-platform/studio",
     }
     assert agents_map == {
         "clerk.md": "photon-platform/clerk",
-        "scriptorium.md": "photon-platform/publish",
+        "publish.md": "photon-platform/publish",
         "geometer.md": "geometor/.config",
         "studio.md": "photon-platform/studio",
     }
