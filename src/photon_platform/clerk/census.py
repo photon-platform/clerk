@@ -510,7 +510,8 @@ def _scan_docs(repo_dir: Path) -> tuple[bool, bool, str, int, int, tuple[dict[st
     """Inspect ``docsrc/`` and ``docs/`` for freshness, counts, and Book Codex subtrees."""
     docsrc = repo_dir / "docsrc"
     has_docsrc = docsrc.is_dir()
-    docs_index = repo_dir / "docs" / "index.html"
+    docs_dir = repo_dir / "docs"
+    docs_index = docs_dir / "index.html"
     has_docs = docs_index.is_file()
     if not has_docsrc:
         return False, has_docs, "none", 0, 0, ()
@@ -521,6 +522,14 @@ def _scan_docs(repo_dir: Path) -> tuple[bool, bool, str, int, int, tuple[dict[st
             built_mtime = docs_index.stat().st_mtime
         except OSError:
             has_docs = False
+    if has_docs:
+        for marker in (".buildinfo", "objects.inv", "searchindex.js"):
+            try:
+                mp = docs_dir / marker
+                if mp.is_file():
+                    built_mtime = max(built_mtime, mp.stat().st_mtime)
+            except OSError:
+                pass
 
     rst_count = 0
     svg_count = 0

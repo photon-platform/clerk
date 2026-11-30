@@ -493,13 +493,21 @@ def _compute_docs_status(project_root: Path) -> str:
     docsrc = project_root / "docsrc"
     if not docsrc.is_dir():
         return "none"
-    docs_index = project_root / "docs" / "index.html"
+    docs_dir = project_root / "docs"
+    docs_index = docs_dir / "index.html"
     if not docs_index.is_file():
         return "missing"
     try:
         built_mtime = docs_index.stat().st_mtime
     except OSError:
         return "missing"
+    for marker in (".buildinfo", "objects.inv", "searchindex.js"):
+        try:
+            mp = docs_dir / marker
+            if mp.is_file():
+                built_mtime = max(built_mtime, mp.stat().st_mtime)
+        except OSError:
+            pass
 
     # Quick check against top-level docsrc files and conf.py
     for candidate in (docsrc / "conf.py", docsrc / "index.rst"):

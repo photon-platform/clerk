@@ -375,3 +375,35 @@ def test_cli_status_and_sweep_json(tmp_path: Path, monkeypatch) -> None:
     sweep_data = json.loads(res_sweep.output)
     assert sweep_data["matched_repos"] == 1
     assert sweep_data["repos"][0]["name"] == "model"
+
+
+def test_incremental_docs_freshness_uses_build_markers(tmp_path: Path) -> None:
+    """Incremental Sphinx builds update `.buildinfo`/`objects.inv` even when `index.html` is unchanged."""
+    repo = tmp_path / "demo"
+    (repo / "docsrc" / "sub").mkdir(parents=True)
+    (repo / "docs").mkdir(parents=True)
+
+    t_base = time.time() - 100.0
+    idx_rst = repo / "docsrc" / "index.rst"
+    sub_rst = repo / "docsrc" / "sub" / "page.rst"
+    idx_html = repo / "docs" / "index.html"
+    buildinfo = repo / "docs" / ".buildinfo"
+
+    idx_rst.write_text("Demo\n====\n", encoding="utf-8")
+    idx_html.write_text("<html></html>", encoding="utf-8")
+    os.utime(idx_rst, (t_base, t_base))
+    os.utime(idx_html, (t_base + 5, t_base + 5))
+
+    # Subpage modified after index.html -> stale before rebuild
+    sub_rst.write_text("Sub\n===\n", encoding="utf-8")
+    os.utime(sub_rst, (t_base + 20, t_base + 20))
+    assert scan_repo(repo).docs_status == "stale"
+
+    # Incremental Sphinx build finishes: `.buildinfo` updated while `index.html` stays older
+    buildinfo.write_text("sphinx", encoding="utf-8")
+    os.utime(buildinfo, (t_base + 40, t_base + 40))
+    assert scan_repo(repo).docs_status == "fresh"
+
+    # Editing subpage again after `.buildinfo` -> stale again
+    os.utime(sub_rst, (t_base + 60, t_base + 60))
+    assert scan_repo(repo).docs_status == "stale"

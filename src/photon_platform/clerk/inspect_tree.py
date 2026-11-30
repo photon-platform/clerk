@@ -664,7 +664,15 @@ def inspect_docsrc_tree(
     docs_status = "none"
     if docs_out and built_index and built_index.is_file():
         src_latest = max((p["mtime"] for p in direct_pages), default=0.0)
-        docs_status = "stale" if src_latest > built_index.stat().st_mtime + 2.0 else "fresh"
+        built_mtime = built_index.stat().st_mtime
+        for marker in (".buildinfo", "objects.inv", "searchindex.js"):
+            mp = docs_out / marker
+            if mp.is_file():
+                try:
+                    built_mtime = max(built_mtime, mp.stat().st_mtime)
+                except OSError:
+                    pass
+        docs_status = "stale" if src_latest > built_mtime + 2.0 else "fresh"
     elif (docsrc_root / "conf.py").is_file():
         docs_status = "missing"
 

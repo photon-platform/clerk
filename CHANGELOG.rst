@@ -1,6 +1,15 @@
 changelog
 =========
 
+0.3.6
+-----
+*2026-11-30*
+
+**fixed**
+
+- **Incremental Sphinx Docs Freshness**: Updated ``census._scan_docs``, ``context._compute_docs_status``, and ``inspect_tree`` to compute the latest build timestamp across ``docs/index.html``, ``docs/.buildinfo``, ``docs/objects.inv``, and ``docs/searchindex.js`` so incremental ``publish build`` runs that only rewrite modified subpages are accurately reported as ``fresh`` instead of falsely remaining ``stale-docs``.
+- **Social Banner Cache Ignore Template**: Added ``docsrc/_static/social/*.png.sha`` to ``clerk init`` ``.gitignore.j2`` so local build sidecars are never tracked in newly scaffolded repositories.
+
 0.3.5
 -----
 *2026-11-30*
