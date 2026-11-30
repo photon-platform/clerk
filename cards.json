@@ -27,7 +27,7 @@
       "type": "article",
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
-      "description": "Python / uv Virtual-Environment Diagnostics (`clerk doctor`): Added check_venv_health in doctor.py to audit org and repo .venv environments across the workspace, flagging empty 0-package stub .venv directories, non-3.13 virtual…",
+      "description": "Unified 4-Agent Registry & Governing Skills: Updated agents/registry.py and context.py to track the consolidated publish.md subagent and publish + scriptorium-codex skills (replacing legacy scriptorium.md and folio-curator.md).",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -190,6 +190,28 @@
           "uv",
           "python",
           "doctor",
+          "clerk"
+        ]
+      }
+    },
+    "log/26.334-074600/index": {
+      "id": "log/26.334-074600/index",
+      "docname": "log/26.334-074600/index",
+      "type": "log",
+      "title": "Unified 4-Agent Registry & Hero Book Card Scaffolding (v0.3.5)",
+      "url": "https://photon-platform.github.io/clerk/log/26.334-074600/",
+      "description": "Aligned clerk’s canonical agent registry and context router with the consolidated publish.md subagent and publish + scriptorium-codex skills, upgraded clerk init codex templates to emit .. card:: :layout: hero homepages and full Book Root…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Unified 4-Agent Registry & Hero Book Card Scaffolding (v0.3.5)",
+      "facets": {
+        "author": "phi",
+        "date": "26.334-074600",
+        "tags": [
+          "agents",
+          "registry",
+          "init",
+          "hero-cards",
           "clerk"
         ]
       }
