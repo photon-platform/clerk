@@ -29,7 +29,7 @@
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
       "kicker": "photon-platform • clerk",
-      "description": "Incremental Sphinx Docs Freshness: Updated census._scan_docs, context._compute_docs_status, and inspect_tree to compute the latest build timestamp across docs/index.html, docs/.buildinfo, docs/objects.inv, and docs/searchindex.js so…",
+      "description": "Native Printing & Navigation in photon-app: Connected WebKit2GTK’s print signal (print_op.run_dialog(win)) so window.print(), Ctrl+P (in standalone non-Clerk apps), Ctrl+Shift+P, and the photonApp JS bridge print action open the native…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -228,6 +228,22 @@
           "hero-cards",
           "clerk"
         ]
+      }
+    },
+    "log/26.335-082300/index": {
+      "id": "log/26.335-082300/index",
+      "docname": "log/26.335-082300/index",
+      "type": "log",
+      "title": "Clerk v0.3.7 — Native GTK Printing in photon-app",
+      "url": "https://photon-platform.github.io/clerk/log/26.335-082300/",
+      "kicker": "photon-platform • clerk",
+      "description": "Enabled native GTK3/WebKit2GTK printing and browser navigation shortcuts across standalone photon-app windows:",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Clerk v0.3.7 — Native GTK Printing in photon-app",
+      "facets": {
+        "author": "phi",
+        "date": "26.335-082300"
       }
     },
     "log/index": {
