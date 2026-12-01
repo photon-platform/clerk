@@ -1,6 +1,14 @@
 changelog
 =========
 
+0.3.7
+-----
+*2026-12-01*
+
+**fixed**
+
+- **Native Printing & Navigation in ``photon-app``**: Connected WebKit2GTK's ``print`` signal (``print_op.run_dialog(win)``) so ``window.print()``, ``Ctrl+P`` (in standalone non-Clerk apps), ``Ctrl+Shift+P``, and the ``photonApp`` JS bridge ``print`` action open the native GTK Print Dialog, and added ``Alt+Left``/``Alt+Right`` history navigation, ``F5`` reload, and ``Ctrl+=``/``-``/``0`` zoom shortcuts.
+
 0.3.6
 -----
 *2026-11-30*
