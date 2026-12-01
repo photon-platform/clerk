@@ -306,6 +306,14 @@ def launch_app_shell(
                 win.fullscreen()
                 is_fullscreen["value"] = True
 
+        def _trigger_print() -> None:
+            op = WebKit2.PrintOperation.new(webview)
+            op.run_dialog(win)
+
+        def _on_print(_wv: Any, print_op: Any) -> bool:
+            print_op.run_dialog(win)
+            return True
+
         def _on_window_state(_w: Any, event: Any) -> bool:
             is_fullscreen["value"] = bool(
                 event.new_window_state & Gdk.WindowState.FULLSCREEN
@@ -313,8 +321,44 @@ def launch_app_shell(
             return False
 
         def _on_key_press(_w: Any, event: Any) -> bool:
-            if event.keyval == Gdk.KEY_F11:
+            mods = event.state & (
+                Gdk.ModifierType.CONTROL_MASK
+                | Gdk.ModifierType.SHIFT_MASK
+                | Gdk.ModifierType.MOD1_MASK
+            )
+            ctrl = bool(mods & Gdk.ModifierType.CONTROL_MASK)
+            shift = bool(mods & Gdk.ModifierType.SHIFT_MASK)
+            alt = bool(mods & Gdk.ModifierType.MOD1_MASK)
+            key = event.keyval
+
+            if key == Gdk.KEY_F11:
                 _toggle_fullscreen()
+                return True
+            if (
+                ctrl
+                and not alt
+                and key in (Gdk.KEY_p, Gdk.KEY_P)
+                and (shift or app_id != "org.photon.Clerk")
+            ):
+                _trigger_print()
+                return True
+            if alt and not ctrl and key == Gdk.KEY_Left and webview.can_go_back():
+                webview.go_back()
+                return True
+            if alt and not ctrl and key == Gdk.KEY_Right and webview.can_go_forward():
+                webview.go_forward()
+                return True
+            if not ctrl and not alt and key == Gdk.KEY_F5:
+                webview.reload()
+                return True
+            if ctrl and not alt and key in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
+                webview.set_zoom_level(min(3.0, webview.get_zoom_level() + 0.1))
+                return True
+            if ctrl and not alt and key in (Gdk.KEY_minus, Gdk.KEY_KP_Subtract):
+                webview.set_zoom_level(max(0.4, webview.get_zoom_level() - 0.1))
+                return True
+            if ctrl and not alt and key in (Gdk.KEY_0, Gdk.KEY_KP_0):
+                webview.set_zoom_level(1.0)
                 return True
             return False
 
@@ -331,11 +375,14 @@ def launch_app_shell(
                 win.set_title(str(msg["title"]))
             elif action == "fullscreen":
                 _toggle_fullscreen()
+            elif action == "print":
+                _trigger_print()
             elif action == "close_window":
                 win.destroy()
 
         win.connect("window-state-event", _on_window_state)
         win.connect("key-press-event", _on_key_press)
+        webview.connect("print", _on_print)
         ucm.connect("script-message-received::photonApp", _on_js_msg)
         webview.load_uri(target_url)
         win.add(webview)
