@@ -29,7 +29,7 @@
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
       "kicker": "photon-platform • clerk",
-      "description": "Unified 4-Agent Registry & Governing Skills: Updated agents/registry.py and context.py to track the consolidated publish.md subagent and publish + scriptorium-codex skills (replacing legacy scriptorium.md and folio-curator.md).",
+      "description": "Incremental Sphinx Docs Freshness: Updated census._scan_docs, context._compute_docs_status, and inspect_tree to compute the latest build timestamp across docs/index.html, docs/.buildinfo, docs/objects.inv, and docs/searchindex.js so…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
