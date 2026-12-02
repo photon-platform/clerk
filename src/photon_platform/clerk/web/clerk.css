@@ -251,6 +251,52 @@ kbd {
   color: var(--ui-accent);
 }
 
+.pill-btn.ok,
+.tool-btn.ok {
+  background: var(--ui-assert-dim);
+  border-color: rgba(94, 194, 126, 0.55);
+  color: var(--ui-assert);
+}
+
+.pill-btn.ok:hover,
+.tool-btn.ok:hover {
+  background: rgba(94, 194, 126, 0.24);
+  border-color: var(--ui-assert);
+}
+
+.pill-btn.info,
+.tool-btn.info {
+  background: var(--ui-hyper-dim);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: var(--ui-hyper);
+}
+
+.pill-btn.info:hover,
+.tool-btn.info:hover {
+  background: rgba(96, 165, 250, 0.24);
+  border-color: var(--ui-hyper);
+}
+
+.card-launch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border-soft);
+}
+
+.subtree-action {
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.subtree-action:hover {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+
 .tool-btn.is-on {
   background: var(--ui-hyper-dim);
   border-color: rgba(96, 165, 250, 0.55);

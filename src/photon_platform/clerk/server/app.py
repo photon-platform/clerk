@@ -17,7 +17,13 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse, Response, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 
 from .. import __version__
 from ..actions.registry import get_default_registry
@@ -36,6 +42,15 @@ from ..fs import (
     trash_paths,
 )
 from ..inspect_tree import inspect_docsrc_tree, inspect_src_tree
+from ..launchers import (
+    build_site_url,
+    get_folio_session,
+    launch_folio_viewer,
+    launch_site_viewer,
+    list_folio_sessions,
+    resolve_site_root,
+    stop_folio_session,
+)
 from ..media import query_media
 from ..service import (
     control_service,
@@ -54,12 +69,15 @@ from .highlight import highlight_source
 from .models import (
     ClipboardSetRequest,
     FocusSetRequest,
+    FolioLaunchRequest,
+    FolioStopRequest,
     FsCreateRequest,
     FsRenameRequest,
     FsTransferRequest,
     FsTrashRequest,
     OpenExternalRequest,
     RunActionRequest,
+    SiteLaunchRequest,
 )
 
 __all__ = ["create_app"]
@@ -306,6 +324,74 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         mime, _ = mimetypes.guess_type(str(target))
         return FileResponse(target, media_type=mime or "application/octet-stream")
 
+    # ---- Built-In Static Website Serving (/site/<org>/<repo>/...) ----
+    def _resolve_repo_for_site(org: str, repo: str) -> Path:
+        if "/" in org or "\\" in org or "/" in repo or "\\" in repo or org in {".", ".."} or repo in {".", ".."}:
+            raise HTTPException(status_code=404, detail="Invalid repository path")
+        ws_root = cfg.projects_dir.expanduser().resolve()
+        repo_dir = (ws_root / org / repo).resolve()
+        if not repo_dir.is_relative_to(ws_root) or not repo_dir.is_dir():
+            raise HTTPException(status_code=404, detail=f"Repository not found: {org}/{repo}")
+        return repo_dir
+
+    @app.get("/site/{org}/{repo}", include_in_schema=False)
+    def serve_site_root_redirect(org: str, repo: str) -> RedirectResponse:
+        _resolve_repo_for_site(org, repo)
+        return RedirectResponse(
+            url=f"/site/{quote(org, safe='')}/{quote(repo, safe='')}/",
+            status_code=307,
+        )
+
+    @app.get("/site/{org}/{repo}/{subpath:path}", include_in_schema=False)
+    def serve_repo_site(org: str, repo: str, subpath: str = "") -> Response:
+        repo_dir = _resolve_repo_for_site(org, repo)
+        site_root = resolve_site_root(repo_dir)
+        if site_root is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No built website found in {org}/{repo} (docs/index.html missing). Run Build Docs first.",
+            )
+
+        clean_sub = subpath.lstrip("/")
+        if not clean_sub or clean_sub.endswith("/"):
+            candidate = (site_root / clean_sub / "index.html").resolve()
+        else:
+            candidate = (site_root / clean_sub).resolve()
+
+        site_root_resolved = site_root.resolve()
+        if not candidate.is_relative_to(site_root_resolved):
+            raise HTTPException(status_code=404, detail="Path outside site root")
+
+        if candidate.is_dir():
+            if not subpath.endswith("/"):
+                encoded_sub = "/".join(quote(seg, safe="") for seg in clean_sub.split("/"))
+                return RedirectResponse(
+                    url=f"/site/{quote(org, safe='')}/{quote(repo, safe='')}/{encoded_sub}/",
+                    status_code=307,
+                )
+            candidate = (candidate / "index.html").resolve()
+
+        if not candidate.is_file() or not candidate.is_relative_to(site_root_resolved):
+            raise HTTPException(status_code=404, detail=f"Site file not found: {subpath or 'index.html'}")
+
+        ext = candidate.suffix.lower()
+        headers = {"Cache-Control": "no-cache"}
+        if ext == ".svgz":
+            headers["Content-Encoding"] = "gzip"
+            return FileResponse(candidate, media_type="image/svg+xml", headers=headers)
+        mime, _ = mimetypes.guess_type(str(candidate))
+        if ext == ".svg":
+            mime = "image/svg+xml"
+        elif ext in {".html", ".htm"}:
+            mime = "text/html; charset=utf-8"
+        elif ext == ".css":
+            mime = "text/css; charset=utf-8"
+        elif ext in {".js", ".mjs"}:
+            mime = "application/javascript; charset=utf-8"
+        elif ext == ".woff2":
+            mime = "font/woff2"
+        return FileResponse(candidate, media_type=mime or "application/octet-stream", headers=headers)
+
     # ---- Health & Configuration ----
     @app.get("/api/health", tags=["system"])
     def api_health() -> dict[str, Any]:
@@ -335,13 +421,25 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         target = Path(path).expanduser() if path else cfg.projects_dir
         if not target.exists():
             raise HTTPException(status_code=404, detail=f"Path not found: {target}")
-        return inspect_node(
+        report = inspect_node(
             target,
             include_children=include_children,
             include_interactive=True,
             refresh=refresh,
             config=cfg,
         )
+        repo_data = report.get("repo")
+        if isinstance(repo_data, dict) and repo_data.get("path"):
+            repo_root = Path(repo_data["path"])
+            site_root = resolve_site_root(repo_root)
+            site_url = build_site_url(repo_root, projects_dir=cfg.projects_dir)
+            report["site"] = {
+                "available": site_root is not None and site_url is not None,
+                "url": site_url,
+                "site_root": str(site_root) if site_root else None,
+            }
+            report["folio_session"] = get_folio_session(repo_root, config=cfg)
+        return report
 
     @app.get("/api/sweep", tags=["awareness"])
     def api_sweep(
@@ -772,7 +870,76 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         if not target.is_dir():
             raise HTTPException(status_code=404, detail=f"Directory not found: {path}")
         ctx = determine_context(target)
-        return inspect_docsrc_tree(target, repo_root=ctx.project_root)
+        tree = inspect_docsrc_tree(target, repo_root=ctx.project_root)
+        repo_root = Path(tree["repo_root"])
+        site_url = build_site_url(repo_root, projects_dir=cfg.projects_dir)
+        tree["site_url"] = site_url
+        tree["folio_session"] = get_folio_session(repo_root, config=cfg)
+        if site_url:
+            for pg in tree.get("pages") or []:
+                built_rel = pg.get("built_rel")
+                if built_rel:
+                    pg["site_page_url"] = build_site_url(
+                        repo_root,
+                        projects_dir=cfg.projects_dir,
+                        subpath=built_rel,
+                    )
+        return tree
+
+    # ---- Built-In Site & Folio Viewer Launchers ----
+    @app.post("/api/site/launch", tags=["services"])
+    def api_site_launch(req: SiteLaunchRequest) -> dict[str, Any]:
+        target_path = Path(req.path).expanduser().resolve()
+        if not target_path.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+        ctx = determine_context(target_path)
+        repo_root = ctx.project_root or (target_path if target_path.is_dir() else target_path.parent)
+        return launch_site_viewer(
+            repo_root,
+            target=req.target,
+            subpath=req.subpath,
+            new_window=req.new_window,
+            config=cfg,
+        )
+
+    @app.get("/api/folio/sessions", tags=["services"])
+    def api_folio_sessions() -> dict[str, Any]:
+        sessions = list_folio_sessions(config=cfg)
+        return {"count": len(sessions), "sessions": sessions}
+
+    @app.post("/api/folio/launch", tags=["services"])
+    def api_folio_launch(req: FolioLaunchRequest) -> dict[str, Any]:
+        target_path = Path(req.path).expanduser().resolve()
+        if not target_path.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+        ctx = determine_context(target_path)
+        repo_root = ctx.project_root or (target_path if target_path.is_dir() else target_path.parent)
+        res = launch_folio_viewer(
+            repo_root,
+            target=req.target,
+            port=req.port,
+            new_window=req.new_window,
+            config=cfg,
+        )
+        if res.get("ok"):
+            bus.publish("folio_sessions_updated", {"sessions": list_folio_sessions(config=cfg)})
+        return res
+
+    @app.post("/api/folio/stop", tags=["services"])
+    def api_folio_stop(req: FolioStopRequest) -> dict[str, Any]:
+        if req.port is None and not req.path:
+            raise HTTPException(status_code=400, detail="Provide either 'path' or 'port'")
+        key: Path | int
+        if req.port is not None:
+            key = req.port
+        else:
+            target_path = Path(req.path or "").expanduser().resolve()
+            ctx = determine_context(target_path)
+            key = ctx.project_root or target_path
+        res = stop_folio_session(key, config=cfg)
+        if res.get("ok"):
+            bus.publish("folio_sessions_updated", {"sessions": list_folio_sessions(config=cfg)})
+        return res
 
     # ---- System, Home & Root Dashboards + Directory Disk Usage ----
     @app.get("/api/system/dashboard", tags=["system"])

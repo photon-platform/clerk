@@ -314,6 +314,19 @@ def launch_app_shell(
             print_op.run_dialog(win)
             return True
 
+        def _on_create(_wv: Any, navigation_action: Any) -> Any:
+            req = navigation_action.get_request() if navigation_action else None
+            uri = req.get_uri() if req else ""
+            if not uri:
+                return None
+            parsed_uri = urlparse(uri)
+            if parsed_uri.hostname in {"127.0.0.1", "localhost", "::1"}:
+                _spawn_window(uri)
+            elif parsed_uri.scheme in {"http", "https"}:
+                with contextlib.suppress(Exception):
+                    Gio.AppInfo.launch_default_for_uri(uri, None)
+            return None
+
         def _on_window_state(_w: Any, event: Any) -> bool:
             is_fullscreen["value"] = bool(
                 event.new_window_state & Gdk.WindowState.FULLSCREEN
@@ -383,6 +396,7 @@ def launch_app_shell(
         win.connect("window-state-event", _on_window_state)
         win.connect("key-press-event", _on_key_press)
         webview.connect("print", _on_print)
+        webview.connect("create", _on_create)
         ucm.connect("script-message-received::photonApp", _on_js_msg)
         webview.load_uri(target_url)
         win.add(webview)

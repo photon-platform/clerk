@@ -467,12 +467,14 @@ def _parse_doc_page(doc_path: Path, rel_path: str, docsrc_root: Path, docs_out: 
 
     # Check paired built HTML output in docs/
     built_html: str | None = None
+    built_rel: str | None = None
     if docs_out is not None and docs_out.is_dir():
         try:
             rel_from_docsrc = doc_path.relative_to(docsrc_root).with_suffix(".html")
             html_candidate = docs_out / rel_from_docsrc
             if html_candidate.is_file():
                 built_html = str(html_candidate)
+                built_rel = rel_from_docsrc.as_posix()
         except ValueError:
             pass
 
@@ -495,6 +497,7 @@ def _parse_doc_page(doc_path: Path, rel_path: str, docsrc_root: Path, docs_out: 
         "toctree_refs": toctree_refs[:40],
         "image_refs": image_refs[:12],
         "built_html": built_html,
+        "built_rel": built_rel,
         "is_index": doc_path.name in {"index.rst", "index.md"},
         "is_folio": bool(re.match(r"^\d{3,4}\.rst$", doc_path.name)),
     }

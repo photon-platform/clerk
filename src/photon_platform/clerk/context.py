@@ -262,6 +262,9 @@ def detect_archetype_and_capabilities(
     docs_dir = project_root / "docs"
     has_docsrc = docsrc_dir.is_dir()
     has_docs_html = (docs_dir / "index.html").is_file()
+    has_root_html = (project_root / "index.html").is_file()
+    if has_docs_html or has_root_html:
+        caps.add("has_site")
     if has_docsrc and (docsrc_dir / "conf.py").is_file():
         caps.add("sphinx_docs")
     if has_docsrc and ((docsrc_dir / "log").is_dir() or (docsrc_dir / "logs").is_dir()):
@@ -292,6 +295,9 @@ def detect_archetype_and_capabilities(
         )
         try:
             for sub in res_dir.iterdir():
+                if sub.is_file() and _FOLIO_SCAN_RE.match(sub.name):
+                    caps.add("folio_scans")
+                    continue
                 if not sub.is_dir() or sub.name.startswith("."):
                     continue
                 if (sub / "folio_map.json").is_file() or (sub / "structure_map.json").is_file():
@@ -300,6 +306,11 @@ def detect_archetype_and_capabilities(
                     has_folio_reviews = True
                 if (sub / "pdfs").is_dir():
                     caps.add("folio_scans")
+                if "folio_scans" not in caps:
+                    for child in _safe_iterdir(sub):
+                        if child.is_file() and _FOLIO_SCAN_RE.match(child.name):
+                            caps.add("folio_scans")
+                            break
                 if any(
                     (sub / fn).is_file()
                     for fn in ("persons.json", "citations.json", "glossary.json")
@@ -308,7 +319,7 @@ def detect_archetype_and_capabilities(
         except OSError:
             pass
 
-    if has_folio_map:
+    if has_folio_map or has_folio_reviews:
         caps.add("folio_scans")
     if has_folio_reviews:
         caps.add("folio_review")

@@ -168,111 +168,121 @@ def _handle_publish_folio_links(
     return _run_subprocess_action("publish.folio_links", cmd, root, dry_run=dry_run)
 
 
+def _handle_publish_site(
+    ctx: Context, params: dict[str, Any], dry_run: bool
+) -> ActionResult:
+    """Open this repository's built website served via ``clerkd`` ``/site/<org>/<repo>/``."""
+    from ..launchers import launch_site_viewer
+
+    root = _repo_root(ctx)
+    target = str(params.get("target") or "app")
+    subpath = str(params.get("subpath") or "")
+    res = launch_site_viewer(
+        root,
+        target=target,
+        subpath=subpath,
+        dry_run=dry_run,
+    )
+    if not res.get("ok"):
+        return ActionResult(
+            ok=False,
+            action_id="publish.site",
+            path=str(root),
+            dry_run=dry_run,
+            error=str(res.get("error") or "Unable to open built website"),
+            data=res,
+        )
+    prefix = "[dry-run] Would open" if dry_run else "Opened"
+    return ActionResult(
+        ok=True,
+        action_id="publish.site",
+        path=str(root),
+        dry_run=dry_run,
+        summary=f"{prefix} website for {root.name} ({target}): {res.get('url', '')}",
+        data=res,
+    )
+
+
+def _handle_publish_serve(
+    ctx: Context, params: dict[str, Any], dry_run: bool
+) -> ActionResult:
+    """Serve ``docs/`` via ``publish serve`` on the first open port >= 8000."""
+    root = _repo_root(ctx)
+    pub_bin = _find_tool("publish")
+    if not pub_bin:
+        return ActionResult(
+            ok=False,
+            action_id="publish.serve",
+            path=str(root),
+            dry_run=dry_run,
+            error="publish executable not found on PATH or ~/.local/bin",
+        )
+    cmd = [pub_bin, "serve", "--repo", str(root)]
+    if params.get("port"):
+        cmd.extend(["--port", str(int(params["port"]))])
+    if params.get("build"):
+        cmd.append("--build")
+    if dry_run:
+        return ActionResult(
+            ok=True,
+            action_id="publish.serve",
+            path=str(root),
+            dry_run=True,
+            summary=f"[dry-run] Would run: {' '.join(cmd)}",
+            data={"command": cmd},
+        )
+    subprocess.Popen(
+        cmd,
+        cwd=root,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    return ActionResult(
+        ok=True,
+        action_id="publish.serve",
+        path=str(root),
+        dry_run=False,
+        summary=f"Launched publish serve for {root.name}",
+        data={"command": cmd},
+    )
+
+
 def _handle_publish_folio_ui(
     ctx: Context, params: dict[str, Any], dry_run: bool
 ) -> ActionResult:
-    """Launch ``publish folio`` for this codex repo inside a standalone ``photon-app`` window."""
-    import socket
-    import time
+    """Start (or reuse) ``publish folio`` for this codex and open it in ``photon-app`` or browser."""
+    from ..launchers import launch_folio_viewer
 
     root = _repo_root(ctx)
-    port = int(params.get("port", 5050))
-    while port < 5100:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            if s.connect_ex(("127.0.0.1", port)) != 0:
-                break
-        port += 1
-
-    pub_py = (
-        Path.home()
-        / ".local"
-        / "share"
-        / "uv"
-        / "tools"
-        / "photon-platform-publish"
-        / "bin"
-        / "python"
+    target = str(params.get("target") or "app")
+    raw_port = params.get("port")
+    port = int(raw_port) if raw_port is not None else None
+    res = launch_folio_viewer(
+        root,
+        target=target,
+        port=port,
+        dry_run=dry_run,
     )
-    pub_bin = _find_tool("publish")
-    if pub_py.is_file():
-        srv_cmd = [
-            str(pub_py),
-            "-m",
-            "photon_platform.publish.folio_review.app",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-            "--root",
-            str(root),
-        ]
-    elif pub_bin:
-        srv_cmd = [pub_bin, "folio", "--host", "127.0.0.1", "--port", str(port), "--root", str(root)]
-    else:
+    if not res.get("ok"):
         return ActionResult(
             ok=False,
             action_id="publish.folio",
             path=str(root),
             dry_run=dry_run,
-            error="publish tool not found",
+            error=str(res.get("error") or "Failed to launch Folio Review"),
+            data=res,
         )
-
-    app_bin = _find_tool("photon-app") or "photon-app"
-    icon = root / "docsrc" / "_static" / "logo.png"
-    if not icon.is_file():
-        icon = (
-            Path.home()
-            / "PROJECTS"
-            / "photon-platform"
-            / "publish"
-            / "src"
-            / "photon_platform"
-            / "publish"
-            / "folio_review"
-            / "static"
-            / "logo.png"
-        )
-    slug = f"org.photon.Folio.{root.name.replace('-', '_')}"
-    url = f"http://127.0.0.1:{port}"
-    ui_cmd = [
-        app_bin,
-        "--id",
-        slug,
-        "--wm-class",
-        slug,
-        "--title",
-        f"Folio Review — {root.name}",
-        "--url",
-        url,
-    ]
-    if icon.is_file():
-        ui_cmd.extend(["--icon", str(icon)])
-
-    if dry_run:
-        return ActionResult(
-            ok=True,
-            action_id="publish.folio",
-            path=str(root),
-            dry_run=True,
-            summary=f"[dry-run] Would start Folio Review on {url} and open {slug}",
-            data={"server_command": srv_cmd, "ui_command": ui_cmd, "url": url},
-        )
-
-    subprocess.Popen(srv_cmd, cwd=root, start_new_session=True)
-    deadline = time.monotonic() + 5.0
-    while time.monotonic() < deadline:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            if s.connect_ex(("127.0.0.1", port)) == 0:
-                break
-        time.sleep(0.1)
-    subprocess.Popen(ui_cmd, cwd=root, start_new_session=True)
+    url = str(res.get("url") or "")
+    reused_note = " (reused running server)" if res.get("reused") else ""
+    prefix = "[dry-run] Would open" if dry_run else "Opened"
     return ActionResult(
         ok=True,
         action_id="publish.folio",
         path=str(root),
-        dry_run=False,
-        summary=f"Opened Folio Review window for {root.name} at {url}",
-        data={"url": url, "server_command": srv_cmd, "ui_command": ui_cmd},
+        dry_run=dry_run,
+        summary=f"{prefix} Folio Review for {root.name} at {url}{reused_note}",
+        data=res,
     )
 
 
@@ -741,17 +751,64 @@ def register_adapter_actions(registry: ActionRegistry) -> None:
     )
     registry.register(
         ActionSpec(
-            id="publish.folio",
-            title="Open Folio Review App Window",
-            description="Launch publish folio review server for this codex inside a standalone photon-app window.",
-            category="publish",
+            id="publish.site",
+            title="Open Built Website (clerkd)",
+            description="Serve docs/ directly from clerkd (/site/<org>/<repo>/) in a photon-app window or browser.",
+            category="docs",
             levels=_ALL_PROJECT_LEVELS,
-            requires=frozenset({"folio_archive"}),
+            requires=frozenset({"has_site"}),
             safety="interactive",
             input_schema={
                 "type": "object",
                 "properties": {
-                    "port": {"type": "integer", "default": 5050},
+                    "target": {
+                        "type": "string",
+                        "enum": ["app", "browser", "url"],
+                        "default": "app",
+                    },
+                    "subpath": {"type": "string", "default": ""},
+                },
+            },
+            handler=_handle_publish_site,
+        )
+    )
+    registry.register(
+        ActionSpec(
+            id="publish.serve",
+            title="Serve Docs on Dedicated Port (publish serve)",
+            description="Launch standalone publish serve HTTP server on port 8000+ and open Chrome.",
+            category="docs",
+            levels=_ALL_PROJECT_LEVELS,
+            requires=frozenset({"sphinx_docs"}),
+            safety="interactive",
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "port": {"type": "integer", "default": 8000},
+                    "build": {"type": "boolean", "default": False},
+                },
+            },
+            handler=_handle_publish_serve,
+        )
+    )
+    registry.register(
+        ActionSpec(
+            id="publish.folio",
+            title="Open Folio Review Viewer",
+            description="Start (or reuse) the publish folio review server for this codex and open it in photon-app or browser.",
+            category="docs",
+            levels=_ALL_PROJECT_LEVELS,
+            requires=frozenset({"folio_scans"}),
+            safety="interactive",
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "target": {
+                        "type": "string",
+                        "enum": ["app", "browser", "server"],
+                        "default": "app",
+                    },
+                    "port": {"type": "integer"},
                 },
             },
             handler=_handle_publish_folio_ui,

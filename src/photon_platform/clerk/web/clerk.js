@@ -16,6 +16,7 @@ const state = {
   projectsDir: "",
   bookmarks: {},
   services: [],
+  folioSessions: [],
   focusSlots: {},
   clipboard: { mode: "clear", paths: [] },
   tabs: [],
@@ -531,8 +532,12 @@ async function loadDashboardView({ refresh = false } = {}) {
   const level = data.context?.level || "filesystem";
 
   if (level === "workspace" && data.workspace) {
-    const [svcResp] = await Promise.all([apiGet("/api/services").catch(() => ({ services: [] }))]);
+    const [svcResp, folioResp] = await Promise.all([
+      apiGet("/api/services").catch(() => ({ services: [] })),
+      apiGet("/api/folio/sessions").catch(() => ({ sessions: [] })),
+    ]);
     state.services = svcResp.services || [];
+    state.folioSessions = folioResp.sessions || [];
     renderWorkspaceDashboard(container, data);
   } else if (level === "org" && data.org) {
     renderOrgDashboard(container, data);
@@ -1192,6 +1197,25 @@ function renderWorkspaceDashboard(container, data) {
     })
     .join("");
 
+  const folioSessionsHtml = (state.folioSessions || [])
+    .map(
+      (f) => `
+      <div class="service-card">
+        <div class="card-top">
+          <div class="repo-cell-name"><span class="card-title">${esc(f.org)} / ${esc(f.name)}</span></div>
+          <span class="pill ok">:${esc(f.port)} live</span>
+        </div>
+        <div class="muted">Folio Review · PID ${esc(f.pid)} · <a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a></div>
+        <div class="toolbar-group">
+          <button class="tool-btn accent folio-sess-open" data-path="${esc(f.repo_root)}" data-target="app">App Window</button>
+          <a class="tool-btn" href="${esc(f.url)}" target="_blank" rel="noopener">Browser</a>
+          <button class="tool-btn folio-sess-nav" data-path="${esc(f.repo_root)}">Repo</button>
+          <button class="tool-btn danger folio-sess-stop" data-port="${esc(f.port)}">Stop</button>
+        </div>
+      </div>`
+    )
+    .join("");
+
   container.innerHTML = `
     <div class="dash-header">
       <div class="dash-title-wrap">
@@ -1240,6 +1264,17 @@ function renderWorkspaceDashboard(container, data) {
       <span class="muted">systemd --user &amp; standalone photon-app windows</span>
     </div>
     <div class="card-grid">${servicesHtml || '<div class="muted">No services configured in services.toml</div>'}</div>
+
+    ${
+      folioSessionsHtml
+        ? `
+      <div class="section-heading">
+        <span>Active Folio Viewers (${state.folioSessions.length})</span>
+        <span class="muted">On-demand publish folio review servers</span>
+      </div>
+      <div class="card-grid">${folioSessionsHtml}</div>`
+        : ""
+    }
 
     ${
       attentionRepos.length
@@ -1293,6 +1328,16 @@ function renderWorkspaceDashboard(container, data) {
       const res = await apiGet(`/api/services/${btn.dataset.id}/logs?lines=80`);
       showConsoleOutput({ action_id: `service.${btn.dataset.id}.logs`, ok: res.ok, stdout: res.logs, stderr: res.stderr });
     });
+  });
+
+  container.querySelectorAll(".folio-sess-open").forEach((btn) => {
+    btn.addEventListener("click", () => launchRepoFolio(btn.dataset.path, { target: btn.dataset.target || "app" }));
+  });
+  container.querySelectorAll(".folio-sess-nav").forEach((btn) => {
+    btn.addEventListener("click", () => navigateTo(btn.dataset.path, { mode: "dashboard" }));
+  });
+  container.querySelectorAll(".folio-sess-stop").forEach((btn) => {
+    btn.addEventListener("click", () => stopRepoFolio({ port: Number(btn.dataset.port) }));
   });
 }
 
@@ -1470,6 +1515,12 @@ function renderRepoDashboard(container, data) {
   const r = data.repo;
   const actions = data.available_actions || [];
   const subtrees = data.subtrees || [];
+  const siteInfo = data.site || {};
+  const hasSite = Boolean(siteInfo.available && siteInfo.url);
+  const caps = r.capabilities || [];
+  const hasFolio = caps.includes("folio_scans") || caps.includes("folio_review");
+  const hasSphinx = caps.includes("sphinx_docs");
+  const folioSess = data.folio_session || null;
   const reviewStr = Object.entries(r.folio_review_stats || {})
     .map(([k, v]) => `${k}:${v}`)
     .join(", ");
@@ -1494,6 +1545,12 @@ function renderRepoDashboard(container, data) {
                         ? { name: "x.scr", file_kind: "studio_script" }
                         : { is_dir: true, name: st.name };
           const isPrimary = st.name === "src" || st.name === "docsrc";
+          let badgeHtml = `<span class="pill ${isPrimary ? "accent" : ""}">${st.mode === "dashboard" ? "Explore" : st.mode}</span>`;
+          if (st.name === "docs" && hasSite) {
+            badgeHtml = `<span class="pill ok subtree-action" data-launch="site" title="Open built website (Shift+Click for browser)">Site ↗</span>`;
+          } else if (st.name === "resources" && hasFolio) {
+            badgeHtml = `<span class="pill info subtree-action" data-launch="folio" title="Open Folio Review viewer (Shift+Click for browser)">${folioSess ? `:${esc(folioSess.port)} ↗` : "Folio ↗"}</span>`;
+          }
           return `
           <button type="button" class="subtree-card ${isPrimary ? "is-primary" : ""}" data-path="${esc(st.path)}" data-mode="${esc(st.mode)}">
             <div class="row-left">
@@ -1503,7 +1560,7 @@ function renderRepoDashboard(container, data) {
                 <div class="subtree-card-detail muted">${esc(st.detail || st.label)}</div>
               </div>
             </div>
-            <span class="pill ${isPrimary ? "accent" : ""}">${st.mode === "dashboard" ? "Explore" : st.mode}</span>
+            ${badgeHtml}
           </button>`;
         })
         .join("")}
@@ -1519,12 +1576,14 @@ function renderRepoDashboard(container, data) {
           <p class="dash-subtitle">${esc(r.description || r.path)}</p>
           <div class="pill-row" style="margin-top:6px;">
             <span class="pill accent">${esc(r.archetype)}</span>
-            ${(r.capabilities || []).map((c) => `<span class="pill info">${esc(c)}</span>`).join("")}
+            ${caps.map((c) => `<span class="pill info">${esc(c)}</span>`).join("")}
             ${r.press_series ? `<span class="pill ok">Press: ${esc(r.press_series)} (${esc(r.press_stage || "")})</span>` : ""}
           </div>
         </div>
       </div>
       <div class="toolbar-group">
+        ${hasSite ? `<button class="pill-btn ok" id="repo-site-btn" title="Open built website served by clerkd (Shift+Click for browser)">Website ↗</button>` : ""}
+        ${hasFolio ? `<button class="pill-btn info" id="repo-folio-btn" title="Launch or focus Folio Review viewer (Shift+Click for browser)">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Viewer"}</button>` : ""}
         <button class="pill-btn accent" id="repo-files-btn">Files (F)</button>
         <button class="pill-btn" id="repo-gallery-btn">Gallery (I)</button>
         <button class="pill-btn" id="repo-git-btn">Git (G)</button>
@@ -1562,6 +1621,17 @@ function renderRepoDashboard(container, data) {
           <span class="k">Apparatus</span><span class="v">${r.has_apparatus ? "yes" : "no"}${reviewStr ? ` (${esc(reviewStr)})` : ""}</span>
           <span class="k">Books</span><span class="v">${(r.book_subtrees || []).map((b) => esc(b.title)).join(", ") || "—"}</span>
         </div>
+        ${
+          hasSite || hasSphinx || hasFolio
+            ? `
+          <div class="card-launch-row">
+            ${hasSite ? `<button class="tool-btn ok" id="card-site-app" title="Open built website in a standalone photon-app window">Site Window</button><button class="tool-btn" id="card-site-browser" title="Open built website in browser">Browser ↗</button>` : ""}
+            ${hasSphinx && !hasSite ? `<button class="tool-btn accent" id="card-build-docs">Build Docs</button>` : ""}
+            ${hasFolio ? `<button class="tool-btn info" id="card-folio-app" title="Open Folio Review in a standalone photon-app window">${folioSess ? `Folio Window (:${esc(folioSess.port)})` : "Folio Window"}</button><button class="tool-btn" id="card-folio-browser" title="Open Folio Review in browser">Folio Tab ↗</button>` : ""}
+            ${folioSess ? `<button class="tool-btn danger" id="card-folio-stop" title="Stop running Folio Review server on port ${esc(folioSess.port)}">Stop :${esc(folioSess.port)}</button>` : ""}
+          </div>`
+            : ""
+        }
       </div>
 
       <div class="cockpit-card">
@@ -1596,6 +1666,34 @@ function renderRepoDashboard(container, data) {
     </div>
   `;
 
+  document.getElementById("repo-site-btn")?.addEventListener("click", (e) => {
+    const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
+    launchRepoSite(r.path, { target, relUrl: siteInfo.url });
+  });
+  document.getElementById("repo-folio-btn")?.addEventListener("click", (e) => {
+    const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
+    launchRepoFolio(r.path, { target });
+  });
+  document.getElementById("card-site-app")?.addEventListener("click", () =>
+    launchRepoSite(r.path, { target: "app", relUrl: siteInfo.url })
+  );
+  document.getElementById("card-site-browser")?.addEventListener("click", () =>
+    launchRepoSite(r.path, { target: isPhotonApp() ? "browser" : "tab", relUrl: siteInfo.url })
+  );
+  document.getElementById("card-build-docs")?.addEventListener("click", async () => {
+    await runRegisteredAction("publish.build", {}, false);
+    loadCurrentView({ refresh: true });
+  });
+  document.getElementById("card-folio-app")?.addEventListener("click", () =>
+    launchRepoFolio(r.path, { target: "app" })
+  );
+  document.getElementById("card-folio-browser")?.addEventListener("click", () =>
+    launchRepoFolio(r.path, { target: isPhotonApp() ? "browser" : "tab" })
+  );
+  document.getElementById("card-folio-stop")?.addEventListener("click", () =>
+    stopRepoFolio({ path: r.path })
+  );
+
   document.getElementById("repo-files-btn")?.addEventListener("click", () => setMode("files"));
   document.getElementById("repo-gallery-btn")?.addEventListener("click", () => setMode("gallery"));
   document.getElementById("repo-git-btn")?.addEventListener("click", () => setMode("git"));
@@ -1606,8 +1704,21 @@ function renderRepoDashboard(container, data) {
     btn.addEventListener("click", () => runRegisteredAction(btn.dataset.action, {}, false));
   });
 
+  container.querySelectorAll(".subtree-action").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
+      if (el.dataset.launch === "site") {
+        launchRepoSite(r.path, { target, relUrl: siteInfo.url });
+      } else if (el.dataset.launch === "folio") {
+        launchRepoFolio(r.path, { target });
+      }
+    });
+  });
+
   container.querySelectorAll(".subtree-card").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      if (e.target.closest(".subtree-action")) return;
       navigateTo(btn.dataset.path, { mode: btn.dataset.mode || "dashboard" });
     });
     btn.addEventListener("auxclick", (e) => {
@@ -1944,6 +2055,10 @@ function renderDocsrcDashboard(container, data, tree) {
   const r = data.repo;
   const subtrees = data.subtrees || [];
   const srcEntry = subtrees.find((s) => s.name === "src");
+  const caps = r.capabilities || [];
+  const hasFolio = caps.includes("folio_scans") || caps.includes("folio_review");
+  const folioSess = tree.folio_session || data.folio_session || null;
+  const siteUrl = tree.site_url || data.site?.url || null;
   const t = tree.totals || {};
   let activeSubtab = "structure";
   let filterText = "";
@@ -1983,6 +2098,8 @@ function renderDocsrcDashboard(container, data, tree) {
             <button id="doc-back-repo" class="pill-btn">Repo Cockpit</button>
             ${srcEntry ? `<button id="doc-jump-src" class="pill-btn">src/</button>` : ""}
             <button id="doc-build-btn" class="pill-btn accent" title="Run publish.build in this repo">Build Docs</button>
+            ${siteUrl ? `<button id="doc-open-site" class="pill-btn ok" title="Open built website served by clerkd (Shift+Click for browser)">Website ↗</button>` : ""}
+            ${hasFolio ? `<button id="doc-open-folio" class="pill-btn info" title="Launch or focus Folio Review viewer (Shift+Click for browser)">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Viewer"}</button>` : ""}
             <button id="doc-open-gallery" class="pill-btn">Gallery (I)</button>
             <button id="doc-open-files" class="pill-btn">Files (F)</button>
           </div>
@@ -2030,10 +2147,15 @@ function renderDocsrcDashboard(container, data, tree) {
             `<button type="button" class="tool-btn accent doc-plate-jump" data-path="${esc(imgPath)}" title="Preview referenced diagram">${esc(basename(imgPath))}</button>`
         )
         .join("");
+      const builtPageBtn = pg.site_page_url
+        ? `<button type="button" class="tool-btn ok doc-open-built-page" data-subpath="${esc(pg.built_rel || "")}" data-url="${esc(pg.site_page_url)}" title="Open this built HTML page served by clerkd (Shift+Click for browser)">View Built Page ↗</button>`
+        : pg.built_html
+          ? '<span class="pill ok">html built</span>'
+          : "";
       bannerHtml = `
         <div class="meta-banner-top">
           <strong>${esc(pg.title)}</strong>
-          ${pg.built_html ? '<span class="pill ok">html built</span>' : ""}
+          ${builtPageBtn}
           ${metaPills}
         </div>
         ${
@@ -2048,6 +2170,15 @@ function renderDocsrcDashboard(container, data, tree) {
       onAfterRender: (pane) => {
         pane.querySelectorAll(".doc-plate-jump").forEach((btn) => {
           btn.addEventListener("click", () => openPlatePreview(btn.dataset.path, filePath));
+        });
+        pane.querySelector(".doc-open-built-page")?.addEventListener("click", (e) => {
+          const btn = e.currentTarget;
+          const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
+          launchRepoSite(tree.repo_root, {
+            target,
+            subpath: btn.dataset.subpath || "",
+            relUrl: btn.dataset.url || null,
+          });
         });
       },
     });
@@ -2213,9 +2344,18 @@ function renderDocsrcDashboard(container, data, tree) {
   document.getElementById("doc-jump-src")?.addEventListener("click", () =>
     navigateTo(srcEntry.path, { mode: "dashboard" })
   );
-  document.getElementById("doc-build-btn")?.addEventListener("click", () =>
-    runRegisteredAction("publish.build", {}, false)
-  );
+  document.getElementById("doc-build-btn")?.addEventListener("click", async () => {
+    await runRegisteredAction("publish.build", {}, false);
+    loadCurrentView({ refresh: true });
+  });
+  document.getElementById("doc-open-site")?.addEventListener("click", (e) => {
+    const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
+    launchRepoSite(tree.repo_root, { target, relUrl: siteUrl });
+  });
+  document.getElementById("doc-open-folio")?.addEventListener("click", (e) => {
+    const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
+    launchRepoFolio(tree.repo_root, { target });
+  });
   document.getElementById("doc-open-gallery")?.addEventListener("click", () => setMode("gallery"));
   document.getElementById("doc-open-files")?.addEventListener("click", () => setMode("files"));
 
@@ -2948,6 +3088,84 @@ async function runRegisteredAction(actionId, params = {}, dryRun = false) {
   }
 }
 
+function isPhotonApp() {
+  return Boolean(window.webkit?.messageHandlers?.photonApp);
+}
+
+async function launchRepoSite(repoPath, { target = null, subpath = "", relUrl = null } = {}) {
+  const effectiveTarget = target || (isPhotonApp() ? "app" : "tab");
+  if (effectiveTarget === "tab" && relUrl) {
+    window.open(relUrl, "_blank", "noopener");
+    showToast("Opened website in new tab", { variant: "ok", ttl: 2000 });
+    return;
+  }
+  try {
+    const apiTarget = effectiveTarget === "tab" ? "url" : effectiveTarget;
+    const res = await apiPost("/api/site/launch", {
+      path: repoPath,
+      target: apiTarget,
+      subpath: subpath || "",
+    });
+    if (!res.ok) {
+      showToast(res.error || "Unable to open website", { variant: "err" });
+      return;
+    }
+    if (effectiveTarget === "tab" && res.rel_url) {
+      window.open(res.rel_url, "_blank", "noopener");
+      showToast("Opened website in new tab", { variant: "ok", ttl: 2000 });
+      return;
+    }
+    showToast(
+      apiTarget === "browser" ? `Opened website in browser` : `Opened site window`,
+      { variant: "ok", ttl: 2500 }
+    );
+  } catch (err) {
+    showToast(`Site launch failed: ${err.message}`, { variant: "err" });
+  }
+}
+
+async function launchRepoFolio(repoPath, { target = null } = {}) {
+  const effectiveTarget = target || (isPhotonApp() ? "app" : "tab");
+  const statusEl = document.getElementById("status-info");
+  if (statusEl) statusEl.textContent = "Starting Folio Review...";
+  try {
+    const apiTarget = effectiveTarget === "tab" ? "url" : effectiveTarget;
+    const res = await apiPost("/api/folio/launch", {
+      path: repoPath,
+      target: apiTarget,
+    });
+    if (!res.ok) {
+      showToast(res.error || "Folio Review failed to start", { variant: "err", ttl: 6000 });
+      if (statusEl) statusEl.textContent = "Folio launch failed";
+      return;
+    }
+    if (effectiveTarget === "tab" && res.url) {
+      window.open(res.url, "_blank", "noopener");
+    }
+    const suffix = res.reused ? " (reused)" : "";
+    showToast(`Folio Review live at :${res.port}${suffix}`, { variant: "ok", ttl: 3000 });
+    if (statusEl) statusEl.textContent = `Folio :${res.port} ready`;
+    if (activeTab().mode === "dashboard") loadCurrentView();
+  } catch (err) {
+    showToast(`Folio launch failed: ${err.message}`, { variant: "err" });
+    if (statusEl) statusEl.textContent = "Folio error";
+  }
+}
+
+async function stopRepoFolio({ path = null, port = null } = {}) {
+  try {
+    const res = await apiPost("/api/folio/stop", { path, port });
+    if (!res.ok) {
+      showToast(res.error || "Could not stop Folio server", { variant: "err" });
+      return;
+    }
+    showToast(`Stopped Folio Review :${res.session?.port ?? port ?? ""}`, { variant: "ok", ttl: 2500 });
+    if (activeTab().mode === "dashboard") loadCurrentView();
+  } catch (err) {
+    showToast(`Stop Folio failed: ${err.message}`, { variant: "err" });
+  }
+}
+
 async function openExternal(path, mode = "default", paths = []) {
   try {
     const res = await apiPost("/api/open", { path, mode, paths });
@@ -3279,6 +3497,18 @@ function connectSSE() {
   });
   es.addEventListener("fs_changed", () => {
     if (activeTab().mode === "files") loadMillerView();
+  });
+  es.addEventListener("folio_sessions_updated", (ev) => {
+    try {
+      const payload = JSON.parse(ev.data || "{}");
+      state.folioSessions = payload.sessions || [];
+      const lvl = state.inspectData?.context?.level;
+      if (activeTab().mode === "dashboard" && (lvl === "workspace" || lvl === "repo")) {
+        loadCurrentView();
+      }
+    } catch {
+      // Ignore malformed SSE payload
+    }
   });
   es.onerror = () => {
     dot.className = "sse-dot is-err";

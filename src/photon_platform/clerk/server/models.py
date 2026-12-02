@@ -9,12 +9,15 @@ from pydantic import BaseModel, Field
 __all__ = [
     "ClipboardSetRequest",
     "FocusSetRequest",
+    "FolioLaunchRequest",
+    "FolioStopRequest",
     "FsCreateRequest",
     "FsRenameRequest",
     "FsTransferRequest",
     "FsTrashRequest",
     "OpenExternalRequest",
     "RunActionRequest",
+    "SiteLaunchRequest",
 ]
 
 
@@ -85,3 +88,34 @@ class OpenExternalRequest(BaseModel):
     path: str
     mode: Literal["default", "editor", "terminal", "svxiv", "mpv"] = "default"
     paths: list[str] = Field(default_factory=list)
+
+
+class SiteLaunchRequest(BaseModel):
+    """Open a repository's built website via ``clerkd`` ``/site/<org>/<repo>/``."""
+
+    path: str = Field(..., description="Repository root or any path inside the repository.")
+    target: Literal["app", "browser", "url"] = Field(
+        default="app",
+        description="Launch mode: standalone photon-app window, desktop browser, or URL only.",
+    )
+    subpath: str = Field(default="", description="Optional relative page path inside the built site.")
+    new_window: bool = Field(default=False, description="Force a new photon-app window when target='app'.")
+
+
+class FolioLaunchRequest(BaseModel):
+    """Start (or reuse) and open a Folio Review server for a codex repository."""
+
+    path: str = Field(..., description="Repository root or any path inside the repository.")
+    target: Literal["app", "browser", "server", "url"] = Field(
+        default="app",
+        description="Launch mode: standalone photon-app window, desktop browser, or server URL only.",
+    )
+    port: int | None = Field(default=None, description="Optional preferred port (default: auto 5050..5099).")
+    new_window: bool = Field(default=False, description="Force a new photon-app window when target='app'.")
+
+
+class FolioStopRequest(BaseModel):
+    """Stop a running managed Folio Review server by repo path or TCP port."""
+
+    path: str | None = Field(default=None, description="Repository root path.")
+    port: int | None = Field(default=None, description="Listening TCP port of the Folio server.")
