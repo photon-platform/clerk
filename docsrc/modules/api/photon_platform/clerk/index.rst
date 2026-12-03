@@ -31,6 +31,7 @@ Submodules
    /modules/api/photon_platform/clerk/gather/index
    /modules/api/photon_platform/clerk/init/index
    /modules/api/photon_platform/clerk/inspect_tree/index
+   /modules/api/photon_platform/clerk/launchers/index
    /modules/api/photon_platform/clerk/log/index
    /modules/api/photon_platform/clerk/mcp_server/index
    /modules/api/photon_platform/clerk/media/index
@@ -56,6 +57,6 @@ Package Contents
 ----------------
 
 .. py:data:: __version__
-   :value: '0.3.7'
+   :value: '0.4.0'
 
 

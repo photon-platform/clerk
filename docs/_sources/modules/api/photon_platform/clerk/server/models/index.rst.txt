@@ -22,6 +22,9 @@ Classes
    photon_platform.clerk.server.models.FsCreateRequest
    photon_platform.clerk.server.models.FsTrashRequest
    photon_platform.clerk.server.models.OpenExternalRequest
+   photon_platform.clerk.server.models.SiteLaunchRequest
+   photon_platform.clerk.server.models.FolioLaunchRequest
+   photon_platform.clerk.server.models.FolioStopRequest
 
 
 Module Contents
@@ -208,7 +211,7 @@ Module Contents
    Bases: :py:obj:`pydantic.BaseModel`
 
 
-   Launch an external desktop tool (opener, editor, svxiv, mpv, or terminal).
+   Launch an external desktop tool, numbered ``Open With`` option, or custom command.
 
 
    .. py:attribute:: path
@@ -223,5 +226,81 @@ Module Contents
 
    .. py:attribute:: paths
       :type:  list[str]
+
+
+   .. py:attribute:: option_id
+      :type:  str | None
+
+
+   .. py:attribute:: custom_cmd
+      :type:  str | None
+
+
+   .. py:attribute:: dry_run
+      :type:  bool
+
+
+.. py:class:: SiteLaunchRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Open a repository's built website via ``clerkd`` ``/site/<org>/<repo>/``.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: target
+      :type:  Literal['app', 'browser', 'url']
+
+
+   .. py:attribute:: subpath
+      :type:  str
+
+
+   .. py:attribute:: new_window
+      :type:  bool
+
+
+.. py:class:: FolioLaunchRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Start (or reuse) and open a Folio Review server for a codex repository.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: target
+      :type:  Literal['app', 'browser', 'server', 'url']
+
+
+   .. py:attribute:: port
+      :type:  int | None
+
+
+   .. py:attribute:: new_window
+      :type:  bool
+
+
+.. py:class:: FolioStopRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Stop a running managed Folio Review server by repo path or TCP port.
+
+
+   .. py:attribute:: path
+      :type:  str | None
+
+
+   .. py:attribute:: port
+      :type:  int | None
 
 

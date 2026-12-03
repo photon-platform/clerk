@@ -1,6 +1,25 @@
 changelog
 =========
 
+0.4.0
+-----
+*2026-12-03*
+
+**added**
+
+- **Built-In Static Website Serving (``/site/<org>/<repo>/``)**: Added zero-port static website routes in ``clerkd`` serving ``<repo>/docs/`` (or root ``index.html`` fallback) with automatic trailing-slash redirects, ``.svg``/``.svgz`` MIME handling, ``Cache-Control: no-cache``, and path-traversal guards. Added ``launchers.py``, ``POST /api/site/launch``, ``has_site`` capability detection, ``publish.site`` & ``publish.serve`` actions, one-click Website launchers across the Repo Cockpit and ``docsrc/`` Explorer, and per-page **View Built Page** deep links.
+- **Managed Folio Review Viewer Sessions**: Added thread-safe Folio Review lifecycle tracking in ``launchers.py`` (``state_dir/folio_sessions.json`` + per-repo logs) and ``/api/folio/{sessions,launch,stop}`` endpoints with SSE ``folio_sessions_updated`` sync, reusing live servers instead of spawning duplicate processes and surfacing one-click **Folio Viewer** & **Stop** controls across Repo Cockpit, ``docsrc/`` Explorer, and the Workspace Fleet dashboard.
+- **In-Place Gallery Single-Image Stage**: Pressing ``Enter`` (or double-clicking any tile) in Gallery now toggles cleanly in-place between the Contact Sheet Grid and a full-bleed Single-Image Stage (Shadow-DOM SVGs with ``t`` theme cycling & ``o`` facsimile underlay, rasters, video/audio, PDFs, ``+``/``-``/``0`` zoom, ``Space`` marking, and ``h``/``l``/``j``/``k`` navigation). Pressing ``O`` or **Open in svxiv** hands off marked items or the entire filtered gallery rotated to the selected image.
+- **Ranger-Style ``r`` Open With Modal**: Added ``GET /api/open/options``, extended ``POST /api/open`` (``option_id`` + ``custom_cmd``), and wired a numbered ``Open With…`` modal (``0``–``9`` quick picks, ``j``/``k``/``Enter``, and ``/`` custom command) that serves HTML files inside built sites directly over ``clerkd`` HTTP or opens them in ``photon-app``, browser, or ``nvim``.
+
+**changed**
+
+- **Ranger-Aligned Keymap, ``w*`` Leader & Clamped Scrolling**: Replaced colliding single-letter view bindings with a ``w*`` leader chord (``wd``/``wf``/``wi``/``wg``/``wt``/``ww``/``wv``/``wn`` plus ``~`` Dashboard↔Files toggle and direct ``W`` Website / ``V`` Folio shortcuts), clamped all list navigation (no wrap-around at top/bottom), added ``gg``/``G``/``Home``/``End``/``J``/``K``/``Ctrl+D``/``Ctrl+U``/``PgDn``/``PgUp``, per-tab ``H``/``L`` history, ``uq`` closed-tab restore, ``Tab``/``Shift+Tab``/``Alt+←/→`` tab cycling, full 2-key Ranger file chords (``yy``/``yp``/``yd``/``yn``/``dd``/``dD``/``pp``/``ud``/``uy``/``uv``/``cw``/``mk``/``zh``/``z_``/``z0``/``zz``) with a live status-bar chord prompt, ``rc.conf``-aligned ``g*`` bookmarks, and ````` / ``'`` Quick-Jump modal.
+
+**fixed**
+
+- **Hidden ``publish.folio`` Action Capability**: Fixed ``publish.folio`` in ``actions/adapters.py`` to require ``folio_scans`` (instead of the unemitted ``folio_archive``), broadened ``folio_scans`` detection in ``context.py``, sanitized GLib/GTK ``application_id``s via ``make_gtk_app_id``, and connected WebKit2GTK's ``create`` signal in ``shell.py`` so ``target="_blank"`` links open cleanly inside ``photon-app``.
+
 0.3.7
 -----
 *2026-12-01*
