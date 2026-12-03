@@ -29,7 +29,7 @@
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
       "kicker": "photon-platform • clerk",
-      "description": "Native Printing & Navigation in photon-app: Connected WebKit2GTK’s print signal (print_op.run_dialog(win)) so window.print(), Ctrl+P (in standalone non-Clerk apps), Ctrl+Shift+P, and the photonApp JS bridge print action open the native…",
+      "description": "Built-In Static Website Serving (/site/<org>/<repo>/): Added zero-port static website routes in clerkd serving <repo>/docs/ (or root index.html fallback) with automatic trailing-slash redirects, .svg/.svgz MIME handling, Cache-Control…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -244,6 +244,22 @@
       "facets": {
         "author": "phi",
         "date": "26.335-082300"
+      }
+    },
+    "log/26.337-134000/index": {
+      "id": "log/26.337-134000/index",
+      "docname": "log/26.337-134000/index",
+      "type": "log",
+      "title": "Clerk v0.4.0 — Built-In Site Serving, Folio Manager, Ranger Keymap, Gallery Stage & Open With",
+      "url": "https://photon-platform.github.io/clerk/log/26.337-134000/",
+      "kicker": "photon-platform • clerk",
+      "description": "Major ergonomics and workflow release aligning Clerk’s desktop-web cockpit with Ranger muscle memory and zero-friction publishing previews:",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Clerk v0.4.0 — Built-In Site Serving, Folio Manager, Ranger Keymap, Gallery Stage & Open With",
+      "facets": {
+        "author": "phi",
+        "date": "26.337-134000"
       }
     },
     "log/index": {
@@ -804,6 +820,18 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "photon_platform.clerk.inspect_tree"
+    },
+    "modules/api/photon_platform/clerk/launchers/index": {
+      "id": "modules/api/photon_platform/clerk/launchers/index",
+      "docname": "modules/api/photon_platform/clerk/launchers/index",
+      "type": "article",
+      "title": "photon_platform.clerk.launchers",
+      "url": "https://photon-platform.github.io/clerk/modules/api/photon_platform/clerk/launchers/",
+      "kicker": "photon-platform • clerk",
+      "description": "Built-in static website serving helpers and managed Folio Review session lifecycle.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "photon_platform.clerk.launchers"
     },
     "modules/api/photon_platform/clerk/log/cli/index": {
       "id": "modules/api/photon_platform/clerk/log/cli/index",

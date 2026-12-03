@@ -11,11 +11,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <link rel="canonical" href="https://photon-platform.github.io/clerk/changelog.html" />
-  <meta name="description" content="Native Printing &amp; Navigation in photon-app: Connected WebKit2GTK’s print signal (print_op.run_dialog(win)) so window.print(), Ctrl+P (in standalone non-Clerk apps), Ctrl+Shift+P, and the…" />
+  <meta name="description" content="Built-In Static Website Serving (/site/&lt;org&gt;/&lt;repo&gt;/): Added zero-port static website routes in clerkd serving &lt;repo&gt;/docs/ (or root index.html fallback) with automatic trailing-slash…" />
   <meta property="og:site_name" content="PHOTON" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="changelog — platform • clerk • PHOTON" />
-  <meta property="og:description" content="Native Printing &amp; Navigation in photon-app: Connected WebKit2GTK’s print signal (print_op.run_dialog(win)) so window.print(), Ctrl+P (in standalone non-Clerk apps), Ctrl+Shift+P, and the…" />
+  <meta property="og:description" content="Built-In Static Website Serving (/site/&lt;org&gt;/&lt;repo&gt;/): Added zero-port static website routes in clerkd serving &lt;repo&gt;/docs/ (or root index.html fallback) with automatic trailing-slash…" />
   <meta property="og:url" content="https://photon-platform.github.io/clerk/changelog.html" />
   <meta property="og:image" content="https://photon-platform.github.io/clerk/_static/social/banner.png" />
   <meta property="og:image:type" content="image/png" />
@@ -24,7 +24,7 @@
   <meta property="og:image:alt" content="platform • clerk — PHOTON" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="changelog — platform • clerk • PHOTON" />
-  <meta name="twitter:description" content="Native Printing &amp; Navigation in photon-app: Connected WebKit2GTK’s print signal (print_op.run_dialog(win)) so window.print(), Ctrl+P (in standalone non-Clerk apps), Ctrl+Shift+P, and the…" />
+  <meta name="twitter:description" content="Built-In Static Website Serving (/site/&lt;org&gt;/&lt;repo&gt;/): Added zero-port static website routes in clerkd serving &lt;repo&gt;/docs/ (or root index.html fallback) with automatic trailing-slash…" />
   <meta name="twitter:image" content="https://photon-platform.github.io/clerk/_static/social/banner.png" />
   <meta name="twitter:image:alt" content="platform • clerk — PHOTON" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -93,15 +93,34 @@
         <section class="level-1" id="changelog">
         <h1>changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
         <section class="level-2" id="id1">
-        <h2>0.3.7<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+        <h2>0.4.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+        <p><em>2026-12-03</em></p>
+        <p><strong>added</strong></p>
+        <ul class="simple">
+        <li><p><strong>Built-In Static Website Serving (``/site/&lt;org&gt;/&lt;repo&gt;/``)</strong>: Added zero-port static website routes in <code class="docutils literal notranslate"><span class="pre">clerkd</span></code> serving <code class="docutils literal notranslate"><span class="pre">&lt;repo&gt;/docs/</span></code> (or root <code class="docutils literal notranslate"><span class="pre">index.html</span></code> fallback) with automatic trailing-slash redirects, <code class="docutils literal notranslate"><span class="pre">.svg</span></code>/<code class="docutils literal notranslate"><span class="pre">.svgz</span></code> MIME handling, <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-cache</span></code>, and path-traversal guards. Added <code class="docutils literal notranslate"><span class="pre">launchers.py</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/site/launch</span></code>, <code class="docutils literal notranslate"><span class="pre">has_site</span></code> capability detection, <code class="docutils literal notranslate"><span class="pre">publish.site</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">publish.serve</span></code> actions, one-click Website launchers across the Repo Cockpit and <code class="docutils literal notranslate"><span class="pre">docsrc/</span></code> Explorer, and per-page <strong>View Built Page</strong> deep links.</p></li>
+        <li><p><strong>Managed Folio Review Viewer Sessions</strong>: Added thread-safe Folio Review lifecycle tracking in <code class="docutils literal notranslate"><span class="pre">launchers.py</span></code> (<code class="docutils literal notranslate"><span class="pre">state_dir/folio_sessions.json</span></code> + per-repo logs) and <code class="docutils literal notranslate"><span class="pre">/api/folio/{sessions,launch,stop}</span></code> endpoints with SSE <code class="docutils literal notranslate"><span class="pre">folio_sessions_updated</span></code> sync, reusing live servers instead of spawning duplicate processes and surfacing one-click <strong>Folio Viewer</strong> &amp; <strong>Stop</strong> controls across Repo Cockpit, <code class="docutils literal notranslate"><span class="pre">docsrc/</span></code> Explorer, and the Workspace Fleet dashboard.</p></li>
+        <li><p><strong>In-Place Gallery Single-Image Stage</strong>: Pressing <code class="docutils literal notranslate"><span class="pre">Enter</span></code> (or double-clicking any tile) in Gallery now toggles cleanly in-place between the Contact Sheet Grid and a full-bleed Single-Image Stage (Shadow-DOM SVGs with <code class="docutils literal notranslate"><span class="pre">t</span></code> theme cycling &amp; <code class="docutils literal notranslate"><span class="pre">o</span></code> facsimile underlay, rasters, video/audio, PDFs, <code class="docutils literal notranslate"><span class="pre">+</span></code>/<code class="docutils literal notranslate"><span class="pre">-</span></code>/<code class="docutils literal notranslate"><span class="pre">0</span></code> zoom, <code class="docutils literal notranslate"><span class="pre">Space</span></code> marking, and <code class="docutils literal notranslate"><span class="pre">h</span></code>/<code class="docutils literal notranslate"><span class="pre">l</span></code>/<code class="docutils literal notranslate"><span class="pre">j</span></code>/<code class="docutils literal notranslate"><span class="pre">k</span></code> navigation). Pressing <code class="docutils literal notranslate"><span class="pre">O</span></code> or <strong>Open in svxiv</strong> hands off marked items or the entire filtered gallery rotated to the selected image.</p></li>
+        <li><p><strong>Ranger-Style ``r`` Open With Modal</strong>: Added <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/open/options</span></code>, extended <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/open</span></code> (<code class="docutils literal notranslate"><span class="pre">option_id</span></code> + <code class="docutils literal notranslate"><span class="pre">custom_cmd</span></code>), and wired a numbered <code class="docutils literal notranslate"><span class="pre">Open</span> <span class="pre">With…</span></code> modal (<code class="docutils literal notranslate"><span class="pre">0</span></code>–<code class="docutils literal notranslate"><span class="pre">9</span></code> quick picks, <code class="docutils literal notranslate"><span class="pre">j</span></code>/<code class="docutils literal notranslate"><span class="pre">k</span></code>/<code class="docutils literal notranslate"><span class="pre">Enter</span></code>, and <code class="docutils literal notranslate"><span class="pre">/</span></code> custom command) that serves HTML files inside built sites directly over <code class="docutils literal notranslate"><span class="pre">clerkd</span></code> HTTP or opens them in <code class="docutils literal notranslate"><span class="pre">photon-app</span></code>, browser, or <code class="docutils literal notranslate"><span class="pre">nvim</span></code>.</p></li>
+        </ul>
+        <p><strong>changed</strong></p>
+        <ul class="simple">
+        <li><p><strong>Ranger-Aligned Keymap, ``w*`` Leader &amp; Clamped Scrolling</strong>: Replaced colliding single-letter view bindings with a <code class="docutils literal notranslate"><span class="pre">w*</span></code> leader chord (<code class="docutils literal notranslate"><span class="pre">wd</span></code>/<code class="docutils literal notranslate"><span class="pre">wf</span></code>/<code class="docutils literal notranslate"><span class="pre">wi</span></code>/<code class="docutils literal notranslate"><span class="pre">wg</span></code>/<code class="docutils literal notranslate"><span class="pre">wt</span></code>/<code class="docutils literal notranslate"><span class="pre">ww</span></code>/<code class="docutils literal notranslate"><span class="pre">wv</span></code>/<code class="docutils literal notranslate"><span class="pre">wn</span></code> plus <code class="docutils literal notranslate"><span class="pre">~</span></code> Dashboard↔Files toggle and direct <code class="docutils literal notranslate"><span class="pre">W</span></code> Website / <code class="docutils literal notranslate"><span class="pre">V</span></code> Folio shortcuts), clamped all list navigation (no wrap-around at top/bottom), added <code class="docutils literal notranslate"><span class="pre">gg</span></code>/<code class="docutils literal notranslate"><span class="pre">G</span></code>/<code class="docutils literal notranslate"><span class="pre">Home</span></code>/<code class="docutils literal notranslate"><span class="pre">End</span></code>/<code class="docutils literal notranslate"><span class="pre">J</span></code>/<code class="docutils literal notranslate"><span class="pre">K</span></code>/<code class="docutils literal notranslate"><span class="pre">Ctrl+D</span></code>/<code class="docutils literal notranslate"><span class="pre">Ctrl+U</span></code>/<code class="docutils literal notranslate"><span class="pre">PgDn</span></code>/<code class="docutils literal notranslate"><span class="pre">PgUp</span></code>, per-tab <code class="docutils literal notranslate"><span class="pre">H</span></code>/<code class="docutils literal notranslate"><span class="pre">L</span></code> history, <code class="docutils literal notranslate"><span class="pre">uq</span></code> closed-tab restore, <code class="docutils literal notranslate"><span class="pre">Tab</span></code>/<code class="docutils literal notranslate"><span class="pre">Shift+Tab</span></code>/<code class="docutils literal notranslate"><span class="pre">Alt+←/→</span></code> tab cycling, full 2-key Ranger file chords (<code class="docutils literal notranslate"><span class="pre">yy</span></code>/<code class="docutils literal notranslate"><span class="pre">yp</span></code>/<code class="docutils literal notranslate"><span class="pre">yd</span></code>/<code class="docutils literal notranslate"><span class="pre">yn</span></code>/<code class="docutils literal notranslate"><span class="pre">dd</span></code>/<code class="docutils literal notranslate"><span class="pre">dD</span></code>/<code class="docutils literal notranslate"><span class="pre">pp</span></code>/<code class="docutils literal notranslate"><span class="pre">ud</span></code>/<code class="docutils literal notranslate"><span class="pre">uy</span></code>/<code class="docutils literal notranslate"><span class="pre">uv</span></code>/<code class="docutils literal notranslate"><span class="pre">cw</span></code>/<code class="docutils literal notranslate"><span class="pre">mk</span></code>/<code class="docutils literal notranslate"><span class="pre">zh</span></code>/<code class="docutils literal notranslate"><span class="pre">z_</span></code>/<code class="docutils literal notranslate"><span class="pre">z0</span></code>/<code class="docutils literal notranslate"><span class="pre">zz</span></code>) with a live status-bar chord prompt, <code class="docutils literal notranslate"><span class="pre">rc.conf</span></code>-aligned <code class="docutils literal notranslate"><span class="pre">g*</span></code> bookmarks, and <code class="docutils literal notranslate"><span class="pre">`</span></code> / <code class="docutils literal notranslate"><span class="pre">'</span></code> Quick-Jump modal.</p></li>
+        </ul>
+        <p><strong>fixed</strong></p>
+        <ul class="simple">
+        <li><p><strong>Hidden ``publish.folio`` Action Capability</strong>: Fixed <code class="docutils literal notranslate"><span class="pre">publish.folio</span></code> in <code class="docutils literal notranslate"><span class="pre">actions/adapters.py</span></code> to require <code class="docutils literal notranslate"><span class="pre">folio_scans</span></code> (instead of the unemitted <code class="docutils literal notranslate"><span class="pre">folio_archive</span></code>), broadened <code class="docutils literal notranslate"><span class="pre">folio_scans</span></code> detection in <code class="docutils literal notranslate"><span class="pre">context.py</span></code>, sanitized GLib/GTK <code class="docutils literal notranslate"><span class="pre">application_id``s</span> <span class="pre">via</span> <span class="pre">``make_gtk_app_id</span></code>, and connected WebKit2GTK’s <code class="docutils literal notranslate"><span class="pre">create</span></code> signal in <code class="docutils literal notranslate"><span class="pre">shell.py</span></code> so <code class="docutils literal notranslate"><span class="pre">target=&quot;_blank&quot;</span></code> links open cleanly inside <code class="docutils literal notranslate"><span class="pre">photon-app</span></code>.</p></li>
+        </ul>
+        </section>
+        <section class="level-2" id="id2">
+        <h2>0.3.7<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
         <p><em>2026-12-01</em></p>
         <p><strong>fixed</strong></p>
         <ul class="simple">
         <li><p><strong>Native Printing &amp; Navigation in ``photon-app``</strong>: Connected WebKit2GTK’s <code class="docutils literal notranslate"><span class="pre">print</span></code> signal (<code class="docutils literal notranslate"><span class="pre">print_op.run_dialog(win)</span></code>) so <code class="docutils literal notranslate"><span class="pre">window.print()</span></code>, <code class="docutils literal notranslate"><span class="pre">Ctrl+P</span></code> (in standalone non-Clerk apps), <code class="docutils literal notranslate"><span class="pre">Ctrl+Shift+P</span></code>, and the <code class="docutils literal notranslate"><span class="pre">photonApp</span></code> JS bridge <code class="docutils literal notranslate"><span class="pre">print</span></code> action open the native GTK Print Dialog, and added <code class="docutils literal notranslate"><span class="pre">Alt+Left</span></code>/<code class="docutils literal notranslate"><span class="pre">Alt+Right</span></code> history navigation, <code class="docutils literal notranslate"><span class="pre">F5</span></code> reload, and <code class="docutils literal notranslate"><span class="pre">Ctrl+=</span></code>/<code class="docutils literal notranslate"><span class="pre">-</span></code>/<code class="docutils literal notranslate"><span class="pre">0</span></code> zoom shortcuts.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id2">
-        <h2>0.3.6<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id3">
+        <h2>0.3.6<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-30</em></p>
         <p><strong>fixed</strong></p>
         <ul class="simple">
@@ -109,8 +128,8 @@
         <li><p><strong>Social Banner Cache Ignore Template</strong>: Added <code class="docutils literal notranslate"><span class="pre">docsrc/_static/social/*.png.sha</span></code> to <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> <code class="docutils literal notranslate"><span class="pre">.gitignore.j2</span></code> so local build sidecars are never tracked in newly scaffolded repositories.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id3">
-        <h2>0.3.5<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id4">
+        <h2>0.3.5<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-30</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
@@ -119,16 +138,16 @@
         <li><p><strong>Agent &amp; Skill Hygiene</strong>: Fixed legacy <code class="docutils literal notranslate"><span class="pre">Cwd</span></code> command references in <code class="docutils literal notranslate"><span class="pre">clerk.md</span></code>, <code class="docutils literal notranslate"><span class="pre">clerk-branch</span></code>, and <code class="docutils literal notranslate"><span class="pre">clerk-rollup</span></code> to explicit <code class="docutils literal notranslate"><span class="pre">--repo</span></code> / <code class="docutils literal notranslate"><span class="pre">--directory</span></code> / <code class="docutils literal notranslate"><span class="pre">--no-cache</span></code> invocations and added <code class="docutils literal notranslate"><span class="pre">phi-WORKS</span></code> to org listings.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id4">
-        <h2>0.3.4<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id5">
+        <h2>0.3.4<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-29</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
         <li><p><strong>Python / ``uv`` Virtual-Environment Diagnostics (`clerk doctor`)</strong>: Added <code class="docutils literal notranslate"><span class="pre">check_venv_health</span></code> in <code class="docutils literal notranslate"><span class="pre">doctor.py</span></code> to audit org and repo <code class="docutils literal notranslate"><span class="pre">.venv</span></code> environments across the workspace, flagging empty 0-package stub <code class="docutils literal notranslate"><span class="pre">.venv</span></code> directories, non-3.13 virtual environments (while respecting explicit <code class="docutils literal notranslate"><span class="pre">.python-version</span></code> pins), legacy <code class="docutils literal notranslate"><span class="pre">venv/</span></code> directories, and broken <code class="docutils literal notranslate"><span class="pre">.venv</span></code> symlinks. Added <code class="docutils literal notranslate"><span class="pre">studio</span></code> to expected global tools, updated <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> <code class="docutils literal notranslate"><span class="pre">.gitignore.j2</span></code> to ignore <code class="docutils literal notranslate"><span class="pre">.venv</span></code> symlinks as well as directories, and added <code class="docutils literal notranslate"><span class="pre">[dependency-groups]</span> <span class="pre">dev</span></code> to <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id5">
-        <h2>0.3.3<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id6">
+        <h2>0.3.3<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-29</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
@@ -136,16 +155,16 @@
         <li><p><strong>Documentation Cleanliness</strong>: Fixed <code class="docutils literal notranslate"><span class="pre">docsrc/</span></code> Sphinx errors and warnings (replaced missing <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">click::</span></code> directives in <code class="docutils literal notranslate"><span class="pre">usage/</span></code>, fixed broken <code class="docutils literal notranslate"><span class="pre">demos/demo.rst</span></code> include, escaped <code class="docutils literal notranslate"><span class="pre">track/core.py</span></code> glob docstring, wired root <code class="docutils literal notranslate"><span class="pre">:hidden:</span></code> toctree, and retired completed todos).</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id6">
-        <h2>0.3.2<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id7">
+        <h2>0.3.2<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-29</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
         <li><p><strong>Context-Health Diagnostics (`clerk doctor`)</strong>: Added <code class="docutils literal notranslate"><span class="pre">check_context_health</span></code> in <code class="docutils literal notranslate"><span class="pre">doctor.py</span></code> to audit root/org <code class="docutils literal notranslate"><span class="pre">GEMINI.md</span></code> presence (respecting <code class="docutils literal notranslate"><span class="pre">.geminiignore</span></code>), flag oversized <code class="docutils literal notranslate"><span class="pre">GEMINI.md</span></code> files approaching Antigravity’s 24 KB limit (<code class="docutils literal notranslate"><span class="pre">&gt;20,000</span></code> bytes), detect broken workspace/org symlinks, and catch stray root runtime artifacts (<code class="docutils literal notranslate"><span class="pre">explorer.log</span></code>, <code class="docutils literal notranslate"><span class="pre">.ruff_cache</span></code>, empty top-level directories).</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id7">
-        <h2>0.3.1<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id8">
+        <h2>0.3.1<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-29</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
@@ -153,8 +172,8 @@
         <li><p><strong>Process Routing Cleanup</strong>: Removed retired <code class="docutils literal notranslate"><span class="pre">seer</span></code> companion MCP server routing from <code class="docutils literal notranslate"><span class="pre">context.py</span></code>.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id8">
-        <h2>0.3.0<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id9">
+        <h2>0.3.0<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-28</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
@@ -167,24 +186,24 @@
         <li><p><strong>Dedicated ``src/`` &amp; ``docsrc/`` Explorers</strong>: Added <code class="docutils literal notranslate"><span class="pre">inspect_tree.py</span></code> and <code class="docutils literal notranslate"><span class="pre">/api/tree/{src,docsrc}</span></code> endpoints powering Repo Cockpit subtree quick-launch cards, a split-pane <code class="docutils literal notranslate"><span class="pre">src/</span></code> Source Explorer (namespace auto-unwrapping, package tree, global AST symbol index, CLI script links), and a split-pane <code class="docutils literal notranslate"><span class="pre">docsrc/</span></code> Codex &amp; Docs Navigator (human titles, <code class="docutils literal notranslate"><span class="pre">toctree</span></code> reading order, referenced SVG plate switcher, and one-click <code class="docutils literal notranslate"><span class="pre">publish.build</span></code>).</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id9">
-        <h2>0.2.2<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id10">
+        <h2>0.2.2<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-16</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
         <li><p>Upgrade <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> templates (<code class="docutils literal notranslate"><span class="pre">progenitor.py</span></code>, <code class="docutils literal notranslate"><span class="pre">README.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">docsrc/index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">docsrc/intro.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">action.yml.j2</span></code>) to the unified <strong>Semantic Digital Archive</strong> standard: <code class="docutils literal notranslate"><span class="pre">GEOMETOR</span> <span class="pre">•</span> <span class="pre">&lt;repo&gt;</span></code> storefront mastheads with top-of-page <strong>Visit the Online Archive</strong> CTA, <code class="docutils literal notranslate"><span class="pre">•</span></code>-delimited <code class="docutils literal notranslate"><span class="pre">semantic</span> <span class="pre">digital</span> <span class="pre">archive</span></code> descriptions and topic pill defaults (<code class="docutils literal notranslate"><span class="pre">books</span></code>, <code class="docutils literal notranslate"><span class="pre">catalogs</span></code>, <code class="docutils literal notranslate"><span class="pre">people</span></code>, <code class="docutils literal notranslate"><span class="pre">modules</span></code>), harmonized <code class="docutils literal notranslate"><span class="pre">semantic</span> <span class="pre">digital</span> <span class="pre">archive</span> <span class="pre">•</span> <span class="pre">...</span></code> Homepage overlines and opening narratives, and <code class="docutils literal notranslate"><span class="pre">geometor/model.git</span></code> CI wiring for catalog scaffolds.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id10">
-        <h2>0.2.1<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id11">
+        <h2>0.2.1<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-15</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
         <li><p>Align <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> templates (<code class="docutils literal notranslate"><span class="pre">progenitor.py</span></code>, <code class="docutils literal notranslate"><span class="pre">conf.py.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">intro.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">codex/index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">catalog/index.rst.j2</span></code>, <code class="docutils literal notranslate"><span class="pre">about/index.rst.j2</span></code>) with the Digital Scriptorium Book Codex contract: human-first <code class="docutils literal notranslate"><span class="pre">A–Z</span></code> <code class="docutils literal notranslate"><span class="pre">site_title</span></code> metadata, <em>“the works of / ``&lt;FULL NAME&gt;``”</em> Author Home Pages with <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">collection::</span></code>, clean Book Title Pages (moving <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> / provenance details to <code class="docutils literal notranslate"><span class="pre">About</span></code>), standardized 3-part GEOMETOR Mission in <code class="docutils literal notranslate"><span class="pre">About</span></code>, and automatic <code class="docutils literal notranslate"><span class="pre">1200x630</span></code> <code class="docutils literal notranslate"><span class="pre">_static/social/</span></code> banner generation.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id11">
-        <h2>0.2.0<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id12">
+        <h2>0.2.0<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-15</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
@@ -197,24 +216,24 @@
         <li><p>Fix <code class="docutils literal notranslate"><span class="pre">determine_context</span></code> org detection when invoked directly at <code class="docutils literal notranslate"><span class="pre">~/PROJECTS/&lt;org&gt;</span></code> containing an org-level <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> workspace manifest.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id12">
-        <h2>0.1.4<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id13">
+        <h2>0.1.4<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-15</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
         <li><p>Provision canonical <code class="docutils literal notranslate"><span class="pre">geometor</span></code> and <code class="docutils literal notranslate"><span class="pre">photon-platform</span></code> <code class="docutils literal notranslate"><span class="pre">logo.png</span></code> and <code class="docutils literal notranslate"><span class="pre">favicon.ico</span></code> brand assets in <code class="docutils literal notranslate"><span class="pre">docsrc/_static/</span></code> during <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">init</span></code> project scaffolding, and add <code class="docutils literal notranslate"><span class="pre">clerk</span></code>’s own <code class="docutils literal notranslate"><span class="pre">docsrc/_static/logo.png</span></code> and <code class="docutils literal notranslate"><span class="pre">favicon.ico</span></code>.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id13">
-        <h2>0.1.3<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id14">
+        <h2>0.1.3<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-13</em></p>
         <p><strong>changed</strong></p>
         <ul class="simple">
         <li><p>Update canonical <code class="docutils literal notranslate"><span class="pre">clerk</span></code> agent model to <code class="docutils literal notranslate"><span class="pre">flash</span></code>.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id14">
-        <h2>0.1.2<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id15">
+        <h2>0.1.2<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h2>
         <p><em>2026-11-12</em></p>
         <p><strong>added</strong></p>
         <ul class="simple">
@@ -222,64 +241,64 @@
         <li><p>Added <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">agents</span> <span class="pre">status</span></code> and <code class="docutils literal notranslate"><span class="pre">clerk</span> <span class="pre">agents</span> <span class="pre">sync</span></code> CLI commands and symlink registry for PHOTON and GEOMETOR workspaces.</p></li>
         </ul>
         </section>
-        <section class="level-2" id="id15">
-        <h2>0.1.1<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id16">
+        <h2>0.1.1<a class="headerlink" href="#id16" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-19</em></p>
         <p><strong>added</strong></p>
         </section>
-        <section class="level-2" id="id16">
-        <h2>0.1.0<a class="headerlink" href="#id16" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id17">
+        <h2>0.1.0<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-17</em></p>
         <p><strong>added</strong></p>
         <p><strong>refactored</strong></p>
         </section>
-        <section class="level-2" id="id17">
-        <h2>0.0.11<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h2>
-        <p><em>2025-12-12</em></p>
-        <p><strong>refactored</strong></p>
-        </section>
         <section class="level-2" id="id18">
-        <h2>0.0.10<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h2>
+        <h2>0.0.11<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-12</em></p>
         <p><strong>refactored</strong></p>
         </section>
         <section class="level-2" id="id19">
-        <h2>0.0.9<a class="headerlink" href="#id19" title="Link to this heading">¶</a></h2>
+        <h2>0.0.10<a class="headerlink" href="#id19" title="Link to this heading">¶</a></h2>
+        <p><em>2025-12-12</em></p>
+        <p><strong>refactored</strong></p>
+        </section>
+        <section class="level-2" id="id20">
+        <h2>0.0.9<a class="headerlink" href="#id20" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-12</em></p>
         <p><strong>changed</strong></p>
         </section>
-        <section class="level-2" id="id20">
-        <h2>0.0.8<a class="headerlink" href="#id20" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id21">
+        <h2>0.0.8<a class="headerlink" href="#id21" title="Link to this heading">¶</a></h2>
         <p><em>2025-12-11</em></p>
         <p><strong>added</strong></p>
         </section>
-        <section class="level-2" id="id21">
-        <h2>0.0.7<a class="headerlink" href="#id21" title="Link to this heading">¶</a></h2>
-        <p><em>2025-12-11</em></p>
-        <p><strong>refactored</strong></p>
-        </section>
         <section class="level-2" id="id22">
-        <h2>0.0.6<a class="headerlink" href="#id22" title="Link to this heading">¶</a></h2>
-        <p><em>2025-11-06</em></p>
+        <h2>0.0.7<a class="headerlink" href="#id22" title="Link to this heading">¶</a></h2>
+        <p><em>2025-12-11</em></p>
         <p><strong>refactored</strong></p>
         </section>
         <section class="level-2" id="id23">
-        <h2>0.0.5<a class="headerlink" href="#id23" title="Link to this heading">¶</a></h2>
-        <p><em>2025-11-05</em></p>
+        <h2>0.0.6<a class="headerlink" href="#id23" title="Link to this heading">¶</a></h2>
+        <p><em>2025-11-06</em></p>
         <p><strong>refactored</strong></p>
         </section>
         <section class="level-2" id="id24">
-        <h2>0.0.4<a class="headerlink" href="#id24" title="Link to this heading">¶</a></h2>
+        <h2>0.0.5<a class="headerlink" href="#id24" title="Link to this heading">¶</a></h2>
+        <p><em>2025-11-05</em></p>
+        <p><strong>refactored</strong></p>
+        </section>
+        <section class="level-2" id="id25">
+        <h2>0.0.4<a class="headerlink" href="#id25" title="Link to this heading">¶</a></h2>
         <p><em>2025-11-05</em></p>
         <p><strong>added</strong></p>
         </section>
-        <section class="level-2" id="id25">
-        <h2>0.0.3<a class="headerlink" href="#id25" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id26">
+        <h2>0.0.3<a class="headerlink" href="#id26" title="Link to this heading">¶</a></h2>
         <p><em>2025-11-04</em></p>
         <p><strong>changed</strong></p>
         </section>
-        <section class="level-2" id="id26">
-        <h2>0.0.2<a class="headerlink" href="#id26" title="Link to this heading">¶</a></h2>
+        <section class="level-2" id="id27">
+        <h2>0.0.2<a class="headerlink" href="#id27" title="Link to this heading">¶</a></h2>
         <p><em>2025-11-04</em></p>
         <p><strong>added</strong></p>
         </section>
@@ -324,11 +343,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="log/26.337-134000/index.html">Clerk v0.4.0 — Built-In Site Serving, Folio Manager, Ranger Keymap, Gallery Stage & Open With</a></li>
         <li><a href="log/26.335-082300/index.html">Clerk v0.3.7 — Native GTK Printing in photon-app</a></li>
         <li><a href="log/26.334-074600/index.html">Unified 4-Agent Registry & Hero Book Card Scaffolding (v0.3.5)</a></li>
         <li><a href="log/26.333-125800/index.html">Python & uv Virtual-Environment Hygiene Diagnostics (v0.3.4)</a></li>
         <li><a href="log/26.333-115500/index.html">Lint Cleanup, Sphinx Warning Fixes & Todo Triage (v0.3.3)</a></li>
-        <li><a href="log/26.333-094500/index.html">Context-Health Diagnostics in clerk doctor (v0.3.2)</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -375,7 +394,7 @@
 
   <script src="_static/jquery.js?v=5d32c60e"></script>
   <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="_static/documentation_options.js?v=29d04658"></script>
+  <script src="_static/documentation_options.js?v=6c02275b"></script>
   <script src="_static/doctools.js?v=fd6eb6e6"></script>
   <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="_static/js/collection_controls.js?v=aec22690"></script>

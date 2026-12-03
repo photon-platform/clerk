@@ -125,7 +125,16 @@
         <td><p>Send paths safely to desktop trash via <code class="docutils literal notranslate"><span class="pre">gio</span> <span class="pre">trash</span></code>.</p></td>
         </tr>
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.OpenExternalRequest" title="photon_platform.clerk.server.models.OpenExternalRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OpenExternalRequest</span></code></a></p></td>
-        <td><p>Launch an external desktop tool (opener, editor, svxiv, mpv, or terminal).</p></td>
+        <td><p>Launch an external desktop tool, numbered <code class="docutils literal notranslate"><span class="pre">Open</span> <span class="pre">With</span></code> option, or custom command.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.SiteLaunchRequest" title="photon_platform.clerk.server.models.SiteLaunchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SiteLaunchRequest</span></code></a></p></td>
+        <td><p>Open a repository's built website via <code class="docutils literal notranslate"><span class="pre">clerkd</span></code> <code class="docutils literal notranslate"><span class="pre">/site/&lt;org&gt;/&lt;repo&gt;/</span></code>.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.FolioLaunchRequest" title="photon_platform.clerk.server.models.FolioLaunchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FolioLaunchRequest</span></code></a></p></td>
+        <td><p>Start (or reuse) and open a Folio Review server for a codex repository.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.FolioStopRequest" title="photon_platform.clerk.server.models.FolioStopRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FolioStopRequest</span></code></a></p></td>
+        <td><p>Stop a running managed Folio Review server by repo path or TCP port.</p></td>
         </tr>
         </tbody>
         </table>
@@ -315,7 +324,7 @@
         <dt class="sig sig-object py" id="photon_platform.clerk.server.models.OpenExternalRequest">
         <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">OpenExternalRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.OpenExternalRequest" title="Link to this definition">¶</a></dt>
         <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
-        <p>Launch an external desktop tool (opener, editor, svxiv, mpv, or terminal).</p>
+        <p>Launch an external desktop tool, numbered <code class="docutils literal notranslate"><span class="pre">Open</span> <span class="pre">With</span></code> option, or custom command.</p>
         <dl class="py attribute">
         <dt class="sig sig-object py" id="photon_platform.clerk.server.models.OpenExternalRequest.path">
         <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.OpenExternalRequest.path" title="Link to this definition">¶</a></dt>
@@ -329,6 +338,92 @@
         <dl class="py attribute">
         <dt class="sig sig-object py" id="photon_platform.clerk.server.models.OpenExternalRequest.paths">
         <span class="sig-name descname"><span class="pre">paths</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.clerk.server.models.OpenExternalRequest.paths" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.OpenExternalRequest.option_id">
+        <span class="sig-name descname"><span class="pre">option_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.OpenExternalRequest.option_id" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.OpenExternalRequest.custom_cmd">
+        <span class="sig-name descname"><span class="pre">custom_cmd</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.OpenExternalRequest.custom_cmd" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.OpenExternalRequest.dry_run">
+        <span class="sig-name descname"><span class="pre">dry_run</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.OpenExternalRequest.dry_run" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.SiteLaunchRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">SiteLaunchRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.SiteLaunchRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Open a repository’s built website via <code class="docutils literal notranslate"><span class="pre">clerkd</span></code> <code class="docutils literal notranslate"><span class="pre">/site/&lt;org&gt;/&lt;repo&gt;/</span></code>.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.SiteLaunchRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.SiteLaunchRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.SiteLaunchRequest.target">
+        <span class="sig-name descname"><span class="pre">target</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'app'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'browser'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'url'</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.clerk.server.models.SiteLaunchRequest.target" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.SiteLaunchRequest.subpath">
+        <span class="sig-name descname"><span class="pre">subpath</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.SiteLaunchRequest.subpath" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.SiteLaunchRequest.new_window">
+        <span class="sig-name descname"><span class="pre">new_window</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.SiteLaunchRequest.new_window" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioLaunchRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">FolioLaunchRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioLaunchRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Start (or reuse) and open a Folio Review server for a codex repository.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioLaunchRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioLaunchRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioLaunchRequest.target">
+        <span class="sig-name descname"><span class="pre">target</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'app'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'browser'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'server'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'url'</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioLaunchRequest.target" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioLaunchRequest.port">
+        <span class="sig-name descname"><span class="pre">port</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#int" title="(in Python v3.13)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioLaunchRequest.port" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioLaunchRequest.new_window">
+        <span class="sig-name descname"><span class="pre">new_window</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioLaunchRequest.new_window" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioStopRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">FolioStopRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioStopRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Stop a running managed Folio Review server by repo path or TCP port.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioStopRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioStopRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.FolioStopRequest.port">
+        <span class="sig-name descname"><span class="pre">port</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#int" title="(in Python v3.13)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.clerk.server.models.FolioStopRequest.port" title="Link to this definition">¶</a></dt>
         <dd></dd></dl>
 
         </dd></dl>
@@ -375,11 +470,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../../log/26.337-134000/index.html">Clerk v0.4.0 — Built-In Site Serving, Folio Manager, Ranger Keymap, Gallery Stage & Open With</a></li>
         <li><a href="../../../../../../log/26.335-082300/index.html">Clerk v0.3.7 — Native GTK Printing in photon-app</a></li>
         <li><a href="../../../../../../log/26.334-074600/index.html">Unified 4-Agent Registry & Hero Book Card Scaffolding (v0.3.5)</a></li>
         <li><a href="../../../../../../log/26.333-125800/index.html">Python & uv Virtual-Environment Hygiene Diagnostics (v0.3.4)</a></li>
         <li><a href="../../../../../../log/26.333-115500/index.html">Lint Cleanup, Sphinx Warning Fixes & Todo Triage (v0.3.3)</a></li>
-        <li><a href="../../../../../../log/26.333-094500/index.html">Context-Health Diagnostics in clerk doctor (v0.3.2)</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -426,7 +521,7 @@
 
   <script src="../../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../../_static/documentation_options.js?v=29d04658"></script>
+  <script src="../../../../../../_static/documentation_options.js?v=6c02275b"></script>
   <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../../_static/js/collection_controls.js?v=aec22690"></script>
