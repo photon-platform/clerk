@@ -11,14 +11,14 @@
   <!-- Ranger-Style Tab Bar -->
   <header id="tab-bar">
     <div id="tabs-list" role="tablist" aria-label="Workspace Tabs"></div>
-    <button id="btn-new-tab" class="icon-btn" title="New Tab (gn / Ctrl+T)">+</button>
+    <button id="btn-new-tab" class="icon-btn" title="New Tab (gn / Ctrl+T / Ctrl+N)">+</button>
     <div class="tab-spacer"></div>
-    <button id="btn-focus-pill" class="pill-btn focus-pill" title="Shared Human-AI Focus Slots (g)">
+    <button id="btn-focus-pill" class="pill-btn focus-pill" title="Shared Human-AI Focus &amp; Bookmarks (` or ')">
       <span class="dot"></span>
       <span id="focus-pill-label">Focus: none</span>
     </button>
-    <button id="btn-new-window" class="pill-btn" title="New Independent Window (Ctrl+Shift+N)">New Window</button>
-    <button id="btn-fullscreen" class="icon-btn" title="Toggle Fullscreen (f / F11)">⛶</button>
+    <button id="btn-new-window" class="pill-btn" title="New Independent Window (wn / Ctrl+Shift+N)">New Window</button>
+    <button id="btn-fullscreen" class="icon-btn" title="Toggle Fullscreen (F11)">⛶</button>
     <a class="pill-btn" href="/docs" target="_blank" rel="noopener" title="Interactive OpenAPI / Swagger Docs">API /docs</a>
     <span id="sse-badge" class="sse-dot" title="SSE Live Sync"></span>
   </header>
@@ -32,16 +32,16 @@
     </div>
     <div class="top-right">
       <div id="mode-switcher" role="group" aria-label="View Modes">
-        <button class="mode-btn" data-mode="dashboard" title="Adaptive Dashboard (D)"><kbd>D</kbd> Dashboard</button>
-        <button class="mode-btn" data-mode="files" title="Ranger 3-Column Files (F)"><kbd>F</kbd> Files</button>
-        <button class="mode-btn" data-mode="gallery" title="Media Contact Sheet (I)"><kbd>I</kbd> Gallery</button>
-        <button class="mode-btn" data-mode="git" title="Git Status &amp; Diff (G)"><kbd>G</kbd> Git</button>
-        <button class="mode-btn" data-mode="todos" title="Ordered Todos (T)"><kbd>T</kbd> Todos</button>
+        <button class="mode-btn" data-mode="dashboard" title="Adaptive Dashboard (wd · ~ toggles Files)"><kbd>wd</kbd> Dashboard</button>
+        <button class="mode-btn" data-mode="files" title="Ranger 3-Column Files (wf · ~ toggles Dashboard)"><kbd>wf</kbd> Files</button>
+        <button class="mode-btn" data-mode="gallery" title="Media Contact Sheet (wi)"><kbd>wi</kbd> Gallery</button>
+        <button class="mode-btn" data-mode="git" title="Git Status &amp; Diff (wg)"><kbd>wg</kbd> Git</button>
+        <button class="mode-btn" data-mode="todos" title="Ordered Todos (wt)"><kbd>wt</kbd> Todos</button>
       </div>
       <button id="btn-pin-focus" class="pill-btn" title="Pin current node/selection to AI Focus (P)">Pin Focus</button>
       <button id="btn-palette" class="pill-btn accent" title="Command Palette (Ctrl+P or :)">Actions</button>
-      <button id="btn-refresh" class="icon-btn" title="Refresh (Ctrl+R)">↻</button>
-      <button id="btn-help" class="icon-btn" title="Keyboard Shortcuts (?)">?</button>
+      <button id="btn-refresh" class="icon-btn" title="Reload View (R / Ctrl+R)">↻</button>
+      <button id="btn-help" class="icon-btn" title="Keyboard Shortcuts (? / F1)">?</button>
     </div>
   </nav>
 
@@ -54,21 +54,21 @@
     <section id="miller-view" class="stage-view" hidden>
       <div id="miller-toolbar">
         <div class="toolbar-group">
-          <button id="btn-hidden" class="tool-btn" title="Toggle hidden dotfiles (.)">. Hidden</button>
-          <button id="btn-flatten" class="tool-btn" title="Toggle recursive flatten (z_ / z0)">Flatten</button>
+          <button id="btn-hidden" class="tool-btn" title="Toggle hidden dotfiles (zh / . / Ctrl+H)">. Hidden</button>
+          <button id="btn-flatten" class="tool-btn" title="Toggle recursive flatten (z_ / z0 / zz)">Flatten</button>
           <span class="sep"></span>
-          <button id="btn-mkdir" class="tool-btn" title="New Folder / File (N)">+ New</button>
-          <button id="btn-rename" class="tool-btn" title="Rename selected (R)">Rename</button>
-          <button id="btn-yank" class="tool-btn" title="Yank / Copy (y)">Yank</button>
-          <button id="btn-cut" class="tool-btn" title="Cut / Move (d)">Cut</button>
-          <button id="btn-paste" class="tool-btn" title="Paste into current dir (p)">Paste</button>
-          <button id="btn-trash" class="tool-btn danger" title="Move to desktop trash (x)">Trash</button>
+          <button id="btn-mkdir" class="tool-btn" title="New Folder / File (mk / F7)">+ New</button>
+          <button id="btn-rename" class="tool-btn" title="Rename selected (cw / a / F2)">Rename</button>
+          <button id="btn-yank" class="tool-btn" title="Yank / Copy (yy)">Yank</button>
+          <button id="btn-cut" class="tool-btn" title="Cut / Move (dd)">Cut</button>
+          <button id="btn-paste" class="tool-btn" title="Paste into current dir (pp)">Paste</button>
+          <button id="btn-trash" class="tool-btn danger" title="Move to desktop trash (dD / Del)">Trash</button>
         </div>
         <div class="toolbar-group">
           <span id="clipboard-indicator" class="pill" hidden></span>
-          <button id="btn-open-svxiv" class="tool-btn" title="Open in svxiv">svxiv</button>
-          <button id="btn-open-editor" class="tool-btn" title="Open in nvim (e)">nvim</button>
-          <button id="btn-open-term" class="tool-btn" title="Open Terminal here">Term</button>
+          <button id="btn-open-svxiv" class="tool-btn" title="Open in svxiv (O)">svxiv</button>
+          <button id="btn-open-editor" class="tool-btn" title="Open in nvim (e / E)">nvim</button>
+          <button id="btn-open-term" class="tool-btn" title="Open Terminal here (S)">Term</button>
         </div>
       </div>
       <div id="miller-columns">
@@ -142,13 +142,14 @@
   <!-- Status Bar -->
   <footer id="status-bar">
     <div class="bar-left">
+      <span id="status-chord" class="pill chord" hidden></span>
       <span id="status-path" class="bar-path"></span>
       <span id="status-mark" class="pill mark" hidden></span>
       <span id="status-filter" class="pill filter" hidden></span>
     </div>
     <div class="bar-right">
       <span id="status-info" class="pill">Ready</span>
-      <span id="status-hint" class="muted"><kbd>Ctrl+P</kbd> Actions · <kbd>g</kbd> Jump · <kbd>?</kbd> Help</span>
+      <span id="status-hint" class="muted"><kbd>w</kbd> Views/Apps · <kbd>g</kbd> Go · <kbd>`</kbd> Bookmarks · <kbd>Ctrl+P</kbd> Actions · <kbd>?</kbd> Help</span>
     </div>
   </footer>
 
@@ -203,28 +204,30 @@
   <div id="help-modal" class="modal-backdrop" hidden>
     <div class="modal-card help-card">
       <div class="modal-header">
-        <strong>PHOTON Clerk — Keyboard Reference</strong>
-        <span class="muted">Press <kbd>?</kbd> or <kbd>Esc</kbd> to close</span>
+        <strong>PHOTON Clerk — Ranger-Aligned Keyboard Reference</strong>
+        <span class="muted">Press <kbd>?</kbd>, <kbd>F1</kbd>, or <kbd>Esc</kbd> to close</span>
       </div>
       <div class="help-grid">
-        <div><kbd>D</kbd> / <kbd>F</kbd> / <kbd>I</kbd> / <kbd>G</kbd> / <kbd>T</kbd> Switch Dashboard, Files, Gallery, Git, Todos</div>
-        <div><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> / Arrows Ranger Miller navigation</div>
-        <div><kbd>[</kbd> / <kbd>]</kbd> Previous / next sibling directory</div>
-        <div><kbd>Enter</kbd> Open directory, repo, or file</div>
-        <div><kbd>/</kbd> Live incremental filter</div>
-        <div><kbd>.</kbd> Toggle dotfiles · <kbd>z</kbd> Toggle recursive flatten</div>
-        <div><kbd>Space</kbd> / <kbd>m</kbd> Mark/unmark item · <kbd>v</kbd> Clear marks</div>
-        <div><kbd>y</kbd> Yank (copy) · <kbd>d</kbd> Cut · <kbd>p</kbd> Paste</div>
-        <div><kbd>R</kbd> Rename · <kbd>N</kbd> New dir/file · <kbd>x</kbd> Safe trash</div>
-        <div><kbd>t</kbd> Cycle SVG theme · <kbd>o</kbd> Toggle facsimile underlay</div>
-        <div><kbd>e</kbd> Open in nvim · <kbd>O</kbd> Open in svxiv / opener</div>
-        <div><kbd>P</kbd> Pin selection to shared Human-AI Focus</div>
-        <div><kbd>Ctrl+P</kbd> / <kbd>:</kbd> Context Command Palette</div>
-        <div><kbd>g</kbd> Bookmarks &amp; AI Focus quick-jump</div>
-        <div><kbd>gn</kbd> / <kbd>Ctrl+T</kbd> New tab · <kbd>gt</kbd>/<kbd>gT</kbd> Cycle · <kbd>gc</kbd> Close</div>
-        <div><kbd>Alt+1..9</kbd> Switch tab directly</div>
-        <div><kbd>f</kbd> / <kbd>F11</kbd> Toggle fullscreen</div>
-        <div><kbd>Ctrl+Shift+N</kbd> Spawn new independent window</div>
+        <div><kbd>wd</kbd> <kbd>wf</kbd> <kbd>wi</kbd> <kbd>wg</kbd> <kbd>wt</kbd> Views: Dashboard, Files, Gallery, Git, Todos</div>
+        <div><kbd>~</kbd> Quick-toggle Dashboard ↔ Files</div>
+        <div><kbd>W</kbd> / <kbd>ww</kbd> Open Built Website · <kbd>V</kbd> / <kbd>wv</kbd> Open Folio Viewer (<kbd>wW</kbd>/<kbd>wV</kbd> alt target)</div>
+        <div><kbd>wn</kbd> / <kbd>Ctrl+Shift+N</kbd> Spawn new independent window · <kbd>F11</kbd> Fullscreen</div>
+        <div><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> / Arrows Ranger navigation (clamped, no wrap)</div>
+        <div><kbd>gg</kbd> / <kbd>Home</kbd> Top of list · <kbd>G</kbd> / <kbd>End</kbd> Bottom of list</div>
+        <div><kbd>J</kbd>/<kbd>K</kbd> or <kbd>Ctrl+D</kbd>/<kbd>Ctrl+U</kbd> Half-page · <kbd>PgDn</kbd>/<kbd>PgUp</kbd> Full page</div>
+        <div><kbd>H</kbd> / <kbd>L</kbd> Tab directory history back / forward · <kbd>[</kbd> / <kbd>]</kbd> Sibling dirs</div>
+        <div><kbd>Tab</kbd>/<kbd>Shift+Tab</kbd> · <kbd>gt</kbd>/<kbd>gT</kbd> · <kbd>Alt+←/→</kbd> Cycle tabs · <kbd>Alt+1..9</kbd> Direct tab</div>
+        <div><kbd>gn</kbd> / <kbd>Ctrl+T</kbd> / <kbd>Ctrl+N</kbd> New tab · <kbd>gc</kbd> / <kbd>Ctrl+W</kbd> Close · <kbd>uq</kbd> Restore closed</div>
+        <div><kbd>gh</kbd> ~ · <kbd>gp</kbd> PROJECTS · <kbd>g/</kbd>/<kbd>gr</kbd> / · <kbd>g.</kbd> .photon · <kbd>gG</kbd>/<kbd>gP</kbd>/<kbd>gH</kbd>/<kbd>gW</kbd>/<kbd>gA</kbd> Orgs</div>
+        <div><kbd>`</kbd> / <kbd>'</kbd> Bookmarks &amp; Human-AI Focus modal · <kbd>P</kbd> Pin AI Focus</div>
+        <div><kbd>Space</kbd> Mark &amp; advance · <kbd>v</kbd> Invert all marks · <kbd>uv</kbd> Clear marks</div>
+        <div><kbd>yy</kbd> Copy · <kbd>dd</kbd> Cut · <kbd>pp</kbd> Paste · <kbd>ud</kbd>/<kbd>uy</kbd> Clear clipboard</div>
+        <div><kbd>yp</kbd> / <kbd>yd</kbd> / <kbd>yn</kbd> Copy full path / dir / filename to clipboard</div>
+        <div><kbd>dD</kbd> / <kbd>Del</kbd> / <kbd>F8</kbd> Trash · <kbd>cw</kbd>/<kbd>a</kbd>/<kbd>F2</kbd> Rename · <kbd>mk</kbd>/<kbd>F7</kbd>/<kbd>Ins</kbd> New</div>
+        <div><kbd>zh</kbd> / <kbd>.</kbd> / <kbd>Ctrl+H</kbd> Hidden files · <kbd>z_</kbd>/<kbd>z0</kbd>/<kbd>zz</kbd> Flatten · <kbd>R</kbd>/<kbd>Ctrl+R</kbd> Reload</div>
+        <div><kbd>/</kbd> / <kbd>f</kbd> Live filter · <kbd>n</kbd>/<kbd>N</kbd> Next/prev · <kbd>Esc</kbd> Clear filter or chord</div>
+        <div><kbd>e</kbd>/<kbd>E</kbd> nvim · <kbd>S</kbd> Terminal · <kbd>O</kbd> svxiv · <kbd>r</kbd> Default opener</div>
+        <div><kbd>t</kbd> SVG theme · <kbd>o</kbd> Facsimile underlay · <kbd>:</kbd> / <kbd>Ctrl+P</kbd> Command Palette</div>
       </div>
     </div>
   </div>

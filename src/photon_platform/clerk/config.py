@@ -275,20 +275,22 @@ def _read_toml(path: Path) -> dict[str, Any]:
 
 
 def _default_bookmarks(projects_dir: Path) -> dict[str, Path]:
-    """Build standard PHOTON quick-jump bookmarks."""
+    """Build standard PHOTON quick-jump bookmarks aligned with Ranger ``rc.conf``."""
     home = Path.home()
     return {
-        "P": projects_dir,
-        "G": projects_dir / "geometor",
-        "PP": projects_dir / "photon-platform",
-        "H": projects_dir / "harmonic-resonance",
-        "p": projects_dir / "phiarchitect",
-        "W": projects_dir / "phi-WORKS",
+        "p": projects_dir,
+        "h": home,
+        "/": Path("/"),
+        "r": Path("/"),
+        ".": home / ".photon",
+        "D": home / "Downloads",
         "M": home / "Media",
         "m": Path("/mnt/md0"),
-        "D": home / "Downloads",
-        ".": home / ".photon",
-        "h": home,
+        "G": projects_dir / "geometor",
+        "P": projects_dir / "photon-platform",
+        "H": projects_dir / "harmonic-resonance",
+        "W": projects_dir / "phi-WORKS",
+        "A": projects_dir / "phiarchitect",
     }
 
 

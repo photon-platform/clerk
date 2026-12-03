@@ -370,6 +370,17 @@ kbd {
   border-color: rgba(96, 165, 250, 0.5);
 }
 
+.pill.chord {
+  background: var(--ui-accent-dim);
+  color: var(--ui-accent);
+  border-color: rgba(232, 184, 90, 0.72);
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 68vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Top Breadcrumb & Mode Bar */
 #top-bar {
   display: flex;

@@ -20,6 +20,7 @@ const state = {
   focusSlots: {},
   clipboard: { mode: "clear", paths: [] },
   tabs: [],
+  closedTabs: [],
   activeTabId: null,
   nextTabSeq: 1,
 
@@ -254,10 +255,13 @@ function showConsoleOutput(result) {
 // ---- Tab Management ----
 function createTab(path, mode = "dashboard") {
   const id = `tab-${state.nextTabSeq++}`;
+  const initPath = path || state.projectsDir;
   return {
     id,
-    path: path || state.projectsDir,
+    path: initPath,
     mode,
+    history: initPath ? [initPath] : [],
+    historyIndex: 0,
     selectedIndex: 0,
     selectedPath: null,
     marked: [],
@@ -377,6 +381,11 @@ function cycleTab(delta) {
 function closeTab(id) {
   if (state.tabs.length <= 1) return;
   const idx = state.tabs.findIndex((t) => t.id === id);
+  const closing = state.tabs[idx];
+  if (closing) {
+    state.closedTabs.push({ path: closing.path, mode: closing.mode });
+    if (state.closedTabs.length > 20) state.closedTabs.shift();
+  }
   state.tabs = state.tabs.filter((t) => t.id !== id);
   if (state.activeTabId === id) {
     state.activeTabId = state.tabs[Math.max(0, idx - 1)].id;
@@ -386,9 +395,33 @@ function closeTab(id) {
   loadCurrentView();
 }
 
+function restoreClosedTab() {
+  const prev = state.closedTabs.pop();
+  if (!prev) {
+    showToast("No closed tabs to restore", { ttl: 1800 });
+    return;
+  }
+  addNewTab(prev.path, prev.mode || "dashboard");
+  showToast(`Restored tab: ${basename(prev.path)}`, { variant: "ok", ttl: 1800 });
+}
+
 // ---- Navigation & Breadcrumbs ----
-function navigateTo(path, { mode = null, selectPath = null, refresh = false } = {}) {
+function navigateTo(
+  path,
+  { mode = null, selectPath = null, refresh = false, recordHistory = true } = {}
+) {
   const tab = activeTab();
+  const prevPath = tab.path;
+  if (!Array.isArray(tab.history) || tab.history.length === 0) {
+    tab.history = prevPath ? [prevPath] : [];
+    tab.historyIndex = Math.max(0, tab.history.length - 1);
+  }
+  if (recordHistory && path && path !== prevPath) {
+    tab.history = tab.history.slice(0, tab.historyIndex + 1);
+    tab.history.push(path);
+    if (tab.history.length > 40) tab.history.shift();
+    tab.historyIndex = tab.history.length - 1;
+  }
   tab.path = path;
   if (mode) tab.mode = mode;
   tab.selectedIndex = 0;
@@ -401,9 +434,27 @@ function navigateTo(path, { mode = null, selectPath = null, refresh = false } = 
   loadCurrentView({ refresh });
 }
 
+function navigateHistory(delta) {
+  const tab = activeTab();
+  if (!Array.isArray(tab.history) || tab.history.length < 2) {
+    showToast("No navigation history in this tab", { ttl: 1600 });
+    return;
+  }
+  const next = tab.historyIndex + delta;
+  if (next < 0 || next >= tab.history.length) {
+    showToast(delta < 0 ? "At beginning of history" : "At end of history", { ttl: 1500 });
+    return;
+  }
+  tab.historyIndex = next;
+  navigateTo(tab.history[next], { recordHistory: false });
+}
+
 function setMode(mode) {
   const tab = activeTab();
   tab.mode = mode;
+  document.querySelectorAll(".mode-btn").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.mode === mode);
+  });
   saveTabs();
   loadCurrentView();
 }
@@ -692,8 +743,8 @@ function renderSystemDashboard(container, sys, { refresh = false } = {}) {
     scope === "filesystem" && parentPath(sys.path) !== sys.path
       ? `<button class="pill-btn sys-nav" data-path="${esc(parentPath(sys.path))}">Parent</button>`
       : "",
-    `<button id="sys-open-files" class="pill-btn">Files (F)</button>`,
-    scope !== "root" ? `<button id="sys-open-gallery" class="pill-btn">Gallery (I)</button>` : "",
+    `<button id="sys-open-files" class="pill-btn">Files (wf)</button>`,
+    scope !== "root" ? `<button id="sys-open-gallery" class="pill-btn">Gallery (wi)</button>` : "",
     `<button id="sys-refresh-btn" class="pill-btn">Refresh</button>`,
   ]
     .filter(Boolean)
@@ -1226,7 +1277,7 @@ function renderWorkspaceDashboard(container, data) {
       </div>
       <div class="toolbar-group">
         <button id="ws-refresh-btn" class="pill-btn">Force Rescan</button>
-        <button id="ws-files-btn" class="pill-btn">Browse Files (F)</button>
+        <button id="ws-files-btn" class="pill-btn">Browse Files (wf)</button>
       </div>
     </div>
 
@@ -1453,7 +1504,7 @@ function renderOrgDashboard(container, data) {
       </div>
       <div class="toolbar-group">
         <button id="org-toggle-cards" class="pill-btn">${tab.orgCardView ? "Table View" : "Card View"}</button>
-        <button id="org-files-btn" class="pill-btn">Files (F)</button>
+        <button id="org-files-btn" class="pill-btn">Files (wf)</button>
       </div>
     </div>
 
@@ -1508,6 +1559,10 @@ function renderOrgDashboard(container, data) {
         addNewTab(el.dataset.path, "dashboard");
       }
     });
+  });
+
+  container.querySelector(".repo-row.is-selected, .repo-card.is-selected")?.scrollIntoView({
+    block: "nearest",
   });
 }
 
@@ -1584,9 +1639,9 @@ function renderRepoDashboard(container, data) {
       <div class="toolbar-group">
         ${hasSite ? `<button class="pill-btn ok" id="repo-site-btn" title="Open built website served by clerkd (Shift+Click for browser)">Website ↗</button>` : ""}
         ${hasFolio ? `<button class="pill-btn info" id="repo-folio-btn" title="Launch or focus Folio Review viewer (Shift+Click for browser)">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Viewer"}</button>` : ""}
-        <button class="pill-btn accent" id="repo-files-btn">Files (F)</button>
-        <button class="pill-btn" id="repo-gallery-btn">Gallery (I)</button>
-        <button class="pill-btn" id="repo-git-btn">Git (G)</button>
+        <button class="pill-btn accent" id="repo-files-btn">Files (wf)</button>
+        <button class="pill-btn" id="repo-gallery-btn">Gallery (wi)</button>
+        <button class="pill-btn" id="repo-git-btn">Git (wg)</button>
         <button class="pill-btn" id="repo-svxiv-btn">svxiv</button>
         <button class="pill-btn" id="repo-term-btn">Terminal</button>
       </div>
@@ -1828,7 +1883,7 @@ function renderSrcDashboard(container, data, tree) {
             <button id="src-back-repo" class="pill-btn">Repo Cockpit</button>
             ${docsrcEntry ? `<button id="src-jump-docsrc" class="pill-btn accent">docsrc/</button>` : ""}
             ${tree.tests_dir ? `<button id="src-jump-tests" class="pill-btn">tests/</button>` : ""}
-            <button id="src-open-files" class="pill-btn">Files (F)</button>
+            <button id="src-open-files" class="pill-btn">Files (wf)</button>
           </div>
         </div>
       </div>
@@ -2100,8 +2155,8 @@ function renderDocsrcDashboard(container, data, tree) {
             <button id="doc-build-btn" class="pill-btn accent" title="Run publish.build in this repo">Build Docs</button>
             ${siteUrl ? `<button id="doc-open-site" class="pill-btn ok" title="Open built website served by clerkd (Shift+Click for browser)">Website ↗</button>` : ""}
             ${hasFolio ? `<button id="doc-open-folio" class="pill-btn info" title="Launch or focus Folio Review viewer (Shift+Click for browser)">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Viewer"}</button>` : ""}
-            <button id="doc-open-gallery" class="pill-btn">Gallery (I)</button>
-            <button id="doc-open-files" class="pill-btn">Files (F)</button>
+            <button id="doc-open-gallery" class="pill-btn">Gallery (wi)</button>
+            <button id="doc-open-files" class="pill-btn">Files (wf)</button>
           </div>
         </div>
       </div>
@@ -2527,6 +2582,7 @@ function renderMillerColumns() {
     });
     colParent.appendChild(row);
   });
+  colParent.querySelector(".miller-row.is-selected")?.scrollIntoView({ block: "nearest" });
 
   // Column 2: Current
   const items = getFilteredMillerItems();
@@ -2790,7 +2846,7 @@ async function renderMillerPreview(pane, data) {
     pane.innerHTML = `
       <div class="preview-header">
         <div class="preview-title-group">${fileIcon({ is_dir: true, has_git: Boolean(repo), name: data.name })}<strong>${esc(data.name)}/</strong> <span class="muted">${(data.entries || []).length} entries</span></div>
-        <button id="prev-dash-btn" class="tool-btn accent">Dashboard (D)</button>
+        <button id="prev-dash-btn" class="tool-btn accent">Dashboard (wd)</button>
       </div>
       <div class="preview-body">
         ${repoBanner}
@@ -2840,17 +2896,34 @@ async function loadGalleryView() {
   renderGalleryGrid();
 }
 
+function getFilteredGalleryItems() {
+  const tab = activeTab();
+  let items = state.mediaData?.items || [];
+  if (tab.filter) {
+    const q = tab.filter.toLowerCase();
+    items = items.filter((i) => i.rel_path.toLowerCase().includes(q));
+  }
+  return items;
+}
+
+function updateGallerySelection() {
+  const tab = activeTab();
+  const grid = document.getElementById("gallery-grid");
+  if (!grid) return;
+  const tiles = grid.querySelectorAll(".gallery-tile");
+  if (!tiles.length) return;
+  tab.galleryIndex = Math.max(0, Math.min(tab.galleryIndex, tiles.length - 1));
+  tiles.forEach((t, idx) => t.classList.toggle("is-selected", idx === tab.galleryIndex));
+  tiles[tab.galleryIndex]?.scrollIntoView({ block: "nearest" });
+}
+
 function renderGalleryGrid() {
   const tab = activeTab();
   const grid = document.getElementById("gallery-grid");
   grid.innerHTML = "";
   resetTileQueue();
 
-  let items = state.mediaData?.items || [];
-  if (tab.filter) {
-    const q = tab.filter.toLowerCase();
-    items = items.filter((i) => i.rel_path.toLowerCase().includes(q));
-  }
+  const items = getFilteredGalleryItems();
   document.getElementById("gallery-stats").textContent = `${items.length} / ${state.mediaData?.total_matched ?? items.length} items`;
 
   if (items.length === 0) {
@@ -2859,7 +2932,7 @@ function renderGalleryGrid() {
   }
 
   const markedSet = new Set(tab.marked);
-  tab.galleryIndex = Math.min(tab.galleryIndex, items.length - 1);
+  tab.galleryIndex = Math.max(0, Math.min(tab.galleryIndex, items.length - 1));
 
   items.forEach((item, idx) => {
     const tile = document.createElement("div");
@@ -3516,10 +3589,249 @@ function connectSSE() {
   };
 }
 
-// ---- Keyboard Dispatcher (Ranger + Vim + Clerk) ----
+// ---- Keyboard Dispatcher (Ranger-Aligned + Clerk Leader Chords) ----
+const CHORD_HINTS = {
+  w: "w → d:Dashboard · f:Files · i:Gallery · g:Git · t:Todos · w:Website · v:Folio · n:New Window",
+  g: "g → g:Top · n:New Tab · t/T:Tab · c:Close · h:~ · p:PROJECTS · /:Root · .:.photon · G/P/H/W/A:Orgs",
+  y: "y → y:Copy · p:Copy Path · d:Copy Dir · n:Copy Name",
+  d: "d → d:Cut · D:Trash",
+  p: "p → p:Paste",
+  u: "u → v:Unmark All · d/y:Clear Clipboard · q:Restore Tab",
+  c: "c → w:Rename",
+  m: "m → k:New Folder/File",
+  z: "z → h:Hidden · _:Flatten · 0:Unflatten · z:Toggle Flatten",
+};
+
+function clearChord() {
+  if (state.chordTimer) {
+    clearTimeout(state.chordTimer);
+    state.chordTimer = null;
+  }
+  state.pendingChord = "";
+  const el = document.getElementById("status-chord");
+  if (el) {
+    el.hidden = true;
+    el.textContent = "";
+  }
+}
+
+function startChord(prefix) {
+  clearChord();
+  state.pendingChord = prefix;
+  const el = document.getElementById("status-chord");
+  if (el) {
+    el.textContent = CHORD_HINTS[prefix] || `${prefix}…`;
+    el.hidden = false;
+  }
+  state.chordTimer = setTimeout(() => {
+    clearChord();
+  }, 3200);
+}
+
+async function copyTextToClipboard(text, label) {
+  if (!text) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast(`Copied ${label}: ${text}`, { variant: "ok", ttl: 2200 });
+  } catch {
+    showToast(`Copy failed (${text})`, { variant: "err" });
+  }
+}
+
+function spawnNewClerkWindow() {
+  const curUrl = `${window.location.origin}/#path=${encodeURIComponent(activeTab().path)}`;
+  if (!postNativeBridge({ action: "new_window", url: curUrl })) {
+    window.open(curUrl, "_blank");
+  }
+}
+
+function activeRepoPathForLaunch() {
+  return (
+    state.inspectData?.repo?.path ||
+    state.listData?.context?.project_root ||
+    activeTab().path
+  );
+}
+
+function launchActiveRepoSite({ alternate = false } = {}) {
+  const repoPath = activeRepoPathForLaunch();
+  const relUrl = state.inspectData?.site?.url || null;
+  const target = alternate ? (isPhotonApp() ? "browser" : "app") : null;
+  launchRepoSite(repoPath, { target, relUrl });
+}
+
+function launchActiveRepoFolio({ alternate = false } = {}) {
+  const repoPath = activeRepoPathForLaunch();
+  const target = alternate ? (isPhotonApp() ? "browser" : "app") : null;
+  launchRepoFolio(repoPath, { target });
+}
+
+function toggleHiddenFiles() {
+  const tab = activeTab();
+  if (tab.mode !== "files") return;
+  tab.showHidden = !tab.showHidden;
+  saveTabs();
+  loadMillerView();
+  showToast(tab.showHidden ? "Hidden files: shown" : "Hidden files: hidden", { ttl: 1500 });
+}
+
+function setFlattenMode(val) {
+  const tab = activeTab();
+  if (tab.mode !== "files") return;
+  tab.flatten = Boolean(val);
+  loadMillerView();
+  showToast(tab.flatten ? "Flatten: ON" : "Flatten: OFF", { ttl: 1500 });
+}
+
+async function clearFileClipboard() {
+  state.clipboard = await apiPost("/api/clipboard", { mode: "clear", paths: [] });
+  updateClipboardIndicator();
+  if (activeTab().mode === "files") renderMillerColumns();
+  showToast("Cleared file clipboard", { ttl: 1600 });
+}
+
+function invertAllMarks() {
+  const tab = activeTab();
+  let paths = [];
+  if (tab.mode === "files") {
+    paths = getFilteredMillerItems().map((i) => i.path);
+  } else if (tab.mode === "gallery") {
+    paths = getFilteredGalleryItems().map((i) => i.path);
+  } else {
+    return;
+  }
+  const cur = new Set(tab.marked);
+  tab.marked = paths.filter((p) => !cur.has(p));
+  if (tab.mode === "files") renderMillerColumns();
+  else if (tab.mode === "gallery") renderGalleryGrid();
+  renderChrome(state.inspectData?.context || state.listData?.context);
+}
+
+function clearAllMarks() {
+  const tab = activeTab();
+  tab.marked = [];
+  if (tab.mode === "files") renderMillerColumns();
+  else if (tab.mode === "gallery") renderGalleryGrid();
+  renderChrome(state.inspectData?.context || state.listData?.context);
+  showToast("Cleared marks", { ttl: 1400 });
+}
+
+function openFilterBar() {
+  const tab = activeTab();
+  const fbar = document.getElementById("filter-bar");
+  fbar.hidden = false;
+  const fin = document.getElementById("filter-input");
+  fin.value = tab.filter;
+  fin.focus();
+  fin.select();
+}
+
+function handleChordSecondKey(prefix, e) {
+  const tab = activeTab();
+  clearChord();
+  e.preventDefault();
+
+  if (prefix === "w") {
+    if (e.key === "d") setMode("dashboard");
+    else if (e.key === "f") setMode("files");
+    else if (e.key === "i") setMode("gallery");
+    else if (e.key === "g") setMode("git");
+    else if (e.key === "t") setMode("todos");
+    else if (e.key === "w") launchActiveRepoSite({ alternate: false });
+    else if (e.key === "W") launchActiveRepoSite({ alternate: true });
+    else if (e.key === "v") launchActiveRepoFolio({ alternate: false });
+    else if (e.key === "V") launchActiveRepoFolio({ alternate: true });
+    else if (e.key === "n") spawnNewClerkWindow();
+    else showToast(`Unknown window chord: w${e.key}`, { ttl: 1500 });
+    return;
+  }
+
+  if (prefix === "g") {
+    if (e.key === "g") jumpSelection("top");
+    else if (e.key === "n") addNewTab();
+    else if (e.key === "t") cycleTab(1);
+    else if (e.key === "T") cycleTab(-1);
+    else if (e.key === "c") closeTab(tab.id);
+    else if (state.bookmarks[e.key]) {
+      const targetMode = tab.mode === "files" ? "files" : "dashboard";
+      navigateTo(state.bookmarks[e.key], { mode: targetMode });
+    } else {
+      showToast(`No bookmark g${e.key} (press \` for all bookmarks)`, { ttl: 1800 });
+    }
+    return;
+  }
+
+  if (prefix === "y") {
+    if (e.key === "y") {
+      if (tab.mode === "files") setClipboard("copy");
+    } else if (e.key === "p") {
+      const target = getSelectedPathsForOp()[0] || tab.path;
+      copyTextToClipboard(target, "path");
+    } else if (e.key === "d") {
+      copyTextToClipboard(tab.path, "dir");
+    } else if (e.key === "n") {
+      const target = getSelectedPathsForOp()[0] || tab.path;
+      copyTextToClipboard(basename(target), "name");
+    }
+    return;
+  }
+
+  if (prefix === "d") {
+    if (e.key === "d" && tab.mode === "files") setClipboard("cut");
+    else if (e.key === "D" && tab.mode === "files") promptTrash();
+    return;
+  }
+
+  if (prefix === "p") {
+    if (e.key === "p" && tab.mode === "files") pasteClipboard();
+    return;
+  }
+
+  if (prefix === "u") {
+    if (e.key === "v") clearAllMarks();
+    else if (e.key === "d" || e.key === "y") clearFileClipboard();
+    else if (e.key === "q") restoreClosedTab();
+    return;
+  }
+
+  if (prefix === "c") {
+    if (e.key === "w" && tab.mode === "files") promptRename();
+    return;
+  }
+
+  if (prefix === "m") {
+    if (e.key === "k" && tab.mode === "files") promptCreate();
+    return;
+  }
+
+  if (prefix === "z") {
+    if (e.key === "h") toggleHiddenFiles();
+    else if (e.key === "_") setFlattenMode(true);
+    else if (e.key === "0") setFlattenMode(false);
+    else if (e.key === "z") setFlattenMode(!tab.flatten);
+    return;
+  }
+}
+
 function handleKeydown(e) {
   const tag = document.activeElement?.tagName;
   const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+  // Ignore bare modifier presses so Shift (for G, D, T, W, V, etc.) doesn't cancel an active chord
+  if (e.key === "Shift" || e.key === "Control" || e.key === "Alt" || e.key === "Meta") {
+    return;
+  }
 
   // Global shortcuts even inside inputs
   if (e.key === "F11" && window.webkit?.messageHandlers?.photonApp) {
@@ -3530,20 +3842,24 @@ function handleKeydown(e) {
 
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n") {
     e.preventDefault();
-    const curUrl = `${window.location.origin}/#path=${encodeURIComponent(activeTab().path)}`;
-    if (!postNativeBridge({ action: "new_window", url: curUrl })) {
-      window.open(curUrl, "_blank");
-    }
+    clearChord();
+    spawnNewClerkWindow();
     return;
   }
 
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "p") {
     e.preventDefault();
+    clearChord();
     openPalette();
     return;
   }
 
   if (e.key === "Escape") {
+    if (state.pendingChord) {
+      e.preventDefault();
+      clearChord();
+      return;
+    }
     if (state.modalOpen) {
       closeAllModals();
       return;
@@ -3589,7 +3905,13 @@ function handleKeydown(e) {
     return;
   }
 
-  if (state.modalOpen === "help" && e.key === "?") {
+  if (state.modalOpen === "help" && (e.key === "?" || e.key === "F1")) {
+    e.preventDefault();
+    closeAllModals();
+    return;
+  }
+
+  if (state.modalOpen === "jump" && (e.key === "`" || e.key === "'")) {
     e.preventDefault();
     closeAllModals();
     return;
@@ -3603,63 +3925,88 @@ function handleKeydown(e) {
     return;
   }
 
-  // Alt+1..9 tab switching
-  if (e.altKey && e.key >= "1" && e.key <= "9") {
-    const idx = Number(e.key) - 1;
-    if (state.tabs[idx]) {
-      e.preventDefault();
-      switchTab(state.tabs[idx].id);
-    }
-    return;
-  }
-
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
-    e.preventDefault();
-    addNewTab();
-    return;
-  }
-
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "w") {
-    e.preventDefault();
-    closeTab(activeTab().id);
-    return;
-  }
-
-  // Handle 'g' chord prefix (gn, gt, gT, gc, or bookmark jump)
-  if (state.pendingChord === "g") {
-    clearTimeout(state.chordTimer);
-    state.pendingChord = "";
-    e.preventDefault();
-    if (e.key === "n") addNewTab();
-    else if (e.key === "t") cycleTab(1);
-    else if (e.key === "T") cycleTab(-1);
-    else if (e.key === "c") closeTab(activeTab().id);
-    else if (e.key === "g") {
-      activeTab().selectedIndex = 0;
-      if (activeTab().mode === "files") renderMillerColumns();
-    } else if (state.bookmarks[e.key]) {
-      navigateTo(state.bookmarks[e.key], { mode: "dashboard" });
-    } else {
-      openJumpModal();
-    }
-    return;
-  }
-
-  if (e.key === "g") {
-    e.preventDefault();
-    state.pendingChord = "g";
-    state.chordTimer = setTimeout(() => {
-      if (state.pendingChord === "g") {
-        state.pendingChord = "";
-        openJumpModal();
+  // Alt shortcuts (tabs matching Ranger rc.conf)
+  if (e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (e.key >= "1" && e.key <= "9") {
+      const idx = Number(e.key) - 1;
+      if (state.tabs[idx]) {
+        e.preventDefault();
+        clearChord();
+        switchTab(state.tabs[idx].id);
       }
-    }, 380);
+      return;
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      clearChord();
+      cycleTab(1);
+      return;
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      clearChord();
+      cycleTab(-1);
+      return;
+    }
+    return;
+  }
+
+  // Ctrl/Meta shortcuts (never fall through to single-letter handlers!)
+  if (e.ctrlKey || e.metaKey) {
+    const k = e.key.toLowerCase();
+    if (k === "t" || k === "n") {
+      e.preventDefault();
+      clearChord();
+      addNewTab();
+    } else if (k === "w") {
+      e.preventDefault();
+      clearChord();
+      closeTab(activeTab().id);
+    } else if (k === "r") {
+      e.preventDefault();
+      clearChord();
+      loadCurrentView({ refresh: true });
+    } else if (k === "d") {
+      e.preventDefault();
+      clearChord();
+      moveSelection(halfPageStep());
+    } else if (k === "u") {
+      e.preventDefault();
+      clearChord();
+      moveSelection(-halfPageStep());
+    } else if (k === "f") {
+      e.preventDefault();
+      clearChord();
+      moveSelection(fullPageStep());
+    } else if (k === "b") {
+      e.preventDefault();
+      clearChord();
+      moveSelection(-fullPageStep());
+    } else if (k === "h") {
+      e.preventDefault();
+      clearChord();
+      toggleHiddenFiles();
+    }
+    return;
+  }
+
+  // Active 2-key chord completion
+  if (state.pendingChord) {
+    handleChordSecondKey(state.pendingChord, e);
+    return;
+  }
+
+  // Prefix chords (Ranger + Clerk 'w' leader)
+  if (Object.prototype.hasOwnProperty.call(CHORD_HINTS, e.key)) {
+    e.preventDefault();
+    startChord(e.key);
     return;
   }
 
   const tab = activeTab();
   switch (e.key) {
     case "?":
+    case "F1":
       e.preventDefault();
       state.modalOpen = "help";
       document.getElementById("help-modal").hidden = false;
@@ -3668,33 +4015,35 @@ function handleKeydown(e) {
       e.preventDefault();
       openPalette();
       break;
-    case "/": {
+    case "`":
+    case "'":
       e.preventDefault();
-      const fbar = document.getElementById("filter-bar");
-      fbar.hidden = false;
-      const fin = document.getElementById("filter-input");
-      fin.value = tab.filter;
-      fin.focus();
+      openJumpModal();
       break;
-    }
-    case "D":
-      setMode("dashboard");
-      break;
-    case "F":
-      setMode("files");
-      break;
+    case "/":
     case "f":
       e.preventDefault();
-      toggleFullscreen();
+      openFilterBar();
       break;
-    case "I":
-      setMode("gallery");
+    case "~":
+      e.preventDefault();
+      setMode(tab.mode === "files" ? "dashboard" : "files");
       break;
-    case "G":
-      setMode("git");
+    case "W":
+      e.preventDefault();
+      launchActiveRepoSite({ alternate: false });
       break;
-    case "T":
-      setMode("todos");
+    case "V":
+      e.preventDefault();
+      launchActiveRepoFolio({ alternate: false });
+      break;
+    case "Tab":
+      e.preventDefault();
+      cycleTab(e.shiftKey ? -1 : 1);
+      break;
+    case "R":
+      e.preventDefault();
+      loadCurrentView({ refresh: true });
       break;
     case "P":
       e.preventDefault();
@@ -3710,32 +4059,61 @@ function handleKeydown(e) {
       }
       break;
     case ".":
+    case "Backspace":
       if (tab.mode === "files") {
-        tab.showHidden = !tab.showHidden;
-        saveTabs();
-        loadMillerView();
-      }
-      break;
-    case "z":
-      if (tab.mode === "files") {
-        tab.flatten = !tab.flatten;
-        loadMillerView();
+        e.preventDefault();
+        toggleHiddenFiles();
       }
       break;
     case "j":
     case "ArrowDown":
-      moveSelection(1);
+    case "n":
       e.preventDefault();
+      moveSelection(1);
       break;
     case "k":
     case "ArrowUp":
-      moveSelection(-1);
+    case "N":
       e.preventDefault();
+      moveSelection(-1);
+      break;
+    case "G":
+    case "End":
+      e.preventDefault();
+      jumpSelection("bottom");
+      break;
+    case "Home":
+      e.preventDefault();
+      jumpSelection("top");
+      break;
+    case "J":
+      e.preventDefault();
+      moveSelection(halfPageStep());
+      break;
+    case "K":
+      e.preventDefault();
+      moveSelection(-halfPageStep());
+      break;
+    case "PageDown":
+      e.preventDefault();
+      moveSelection(fullPageStep());
+      break;
+    case "PageUp":
+      e.preventDefault();
+      moveSelection(-fullPageStep());
       break;
     case "h":
     case "ArrowLeft":
       e.preventDefault();
       navigateTo(parentPath(tab.path), { selectPath: tab.path });
+      break;
+    case "H":
+      e.preventDefault();
+      navigateHistory(-1);
+      break;
+    case "L":
+      e.preventDefault();
+      navigateHistory(1);
       break;
     case "[":
       e.preventDefault();
@@ -3752,38 +4130,49 @@ function handleKeydown(e) {
       activateSelection();
       break;
     case " ":
-    case "m":
       e.preventDefault();
       markSelection();
       break;
     case "v":
-      tab.marked = [];
-      if (tab.mode === "files") renderMillerColumns();
-      else if (tab.mode === "gallery") renderGalleryGrid();
-      renderChrome(state.inspectData?.context || state.listData?.context);
+      e.preventDefault();
+      invertAllMarks();
       break;
-    case "y":
-      if (tab.mode === "files") setClipboard("copy");
+    case "a":
+    case "F2":
+      if (tab.mode === "files") {
+        e.preventDefault();
+        promptRename();
+      }
       break;
-    case "d":
-      if (tab.mode === "files") setClipboard("cut");
+    case "F7":
+    case "Insert":
+      if (tab.mode === "files") {
+        e.preventDefault();
+        promptCreate();
+      }
       break;
-    case "p":
-      if (tab.mode === "files") pasteClipboard();
-      break;
-    case "R":
-      if (tab.mode === "files") promptRename();
-      break;
-    case "N":
-      if (tab.mode === "files") promptCreate();
-      break;
-    case "x":
-      if (tab.mode === "files") promptTrash();
+    case "Delete":
+    case "F8":
+      if (tab.mode === "files") {
+        e.preventDefault();
+        promptTrash();
+      }
       break;
     case "e":
+    case "E":
+      e.preventDefault();
       openExternal(getSelectedPathsForOp()[0] || tab.path, "editor");
       break;
+    case "S":
+      e.preventDefault();
+      openExternal(tab.path, "terminal");
+      break;
+    case "r":
+      e.preventDefault();
+      openExternal(getSelectedPathsForOp()[0] || tab.path, "default");
+      break;
     case "O":
+      e.preventDefault();
       openExternal(getSelectedPathsForOp()[0] || tab.path, "svxiv", getSelectedPathsForOp());
       break;
     case "1":
@@ -3837,23 +4226,127 @@ async function navigateSibling(delta) {
   }
 }
 
+function activeExplorerNavList() {
+  const tab = activeTab();
+  if (tab.mode !== "dashboard") return null;
+  return document.getElementById("src-nav-list") || document.getElementById("doc-nav-list");
+}
+
+function fullPageStep() {
+  const tab = activeTab();
+  if (tab.mode === "files") {
+    const col = document.getElementById("col-current");
+    const row = col?.querySelector(".miller-row");
+    const rh = row?.offsetHeight || 28;
+    return Math.max(8, Math.floor((col?.clientHeight || 420) / rh) - 1);
+  }
+  const nav = activeExplorerNavList();
+  if (nav) {
+    const row = nav.querySelector(".nav-item");
+    const rh = row?.offsetHeight || 44;
+    return Math.max(5, Math.floor((nav.clientHeight || 420) / rh) - 1);
+  }
+  return 12;
+}
+
+function halfPageStep() {
+  return Math.max(4, Math.floor(fullPageStep() / 2));
+}
+
+function clampIndex(idx, len) {
+  if (len <= 0) return 0;
+  return Math.max(0, Math.min(idx, len - 1));
+}
+
+function selectExplorerNavIndex(nav, nextIdx) {
+  const items = Array.from(nav.querySelectorAll(".nav-item"));
+  if (!items.length) return;
+  const clamped = clampIndex(nextIdx, items.length);
+  const target = items[clamped];
+  if (!target) return;
+  if (target.classList.contains("doc-section-item")) {
+    // Highlight section without immediately drilling in; Enter/l opens it
+    items.forEach((el) => el.classList.toggle("is-selected", el === target));
+    target.scrollIntoView({ block: "nearest" });
+  } else {
+    target.click();
+    target.scrollIntoView({ block: "nearest" });
+  }
+}
+
+function jumpSelection(where) {
+  const tab = activeTab();
+  if (tab.mode === "files") {
+    const items = getFilteredMillerItems();
+    if (!items.length) return;
+    tab.selectedIndex = where === "top" ? 0 : items.length - 1;
+    renderMillerColumns();
+    return;
+  }
+  if (tab.mode === "dashboard" && state.inspectData?.context?.level === "org") {
+    const items = filterOrgRepos(state.inspectData.repos || [], tab);
+    if (!items.length) return;
+    tab.selectedIndex = where === "top" ? 0 : items.length - 1;
+    renderOrgDashboard(document.getElementById("dashboard-view"), state.inspectData);
+    return;
+  }
+  const nav = activeExplorerNavList();
+  if (nav) {
+    const items = nav.querySelectorAll(".nav-item");
+    if (!items.length) return;
+    selectExplorerNavIndex(nav, where === "top" ? 0 : items.length - 1);
+    return;
+  }
+  if (tab.mode === "gallery") {
+    const items = getFilteredGalleryItems();
+    if (!items.length) return;
+    tab.galleryIndex = where === "top" ? 0 : items.length - 1;
+    updateGallerySelection();
+    return;
+  }
+  // Fallback for scrollable dashboards (Workspace, Repo, Home/Root, Git, Todos)
+  const stage = document.querySelector(".stage-view:not([hidden])");
+  if (stage) {
+    stage.scrollTop = where === "top" ? 0 : stage.scrollHeight;
+  }
+}
+
 function moveSelection(delta) {
   const tab = activeTab();
   if (tab.mode === "files") {
     const items = getFilteredMillerItems();
     if (!items.length) return;
-    tab.selectedIndex = (tab.selectedIndex + delta + items.length) % items.length;
+    const next = clampIndex(tab.selectedIndex + delta, items.length);
+    if (next === tab.selectedIndex) return;
+    tab.selectedIndex = next;
     renderMillerColumns();
   } else if (tab.mode === "dashboard" && state.inspectData?.context?.level === "org") {
     const items = filterOrgRepos(state.inspectData.repos || [], tab);
     if (!items.length) return;
-    tab.selectedIndex = (tab.selectedIndex + delta + items.length) % items.length;
+    const next = clampIndex(tab.selectedIndex + delta, items.length);
+    if (next === tab.selectedIndex) return;
+    tab.selectedIndex = next;
     renderOrgDashboard(document.getElementById("dashboard-view"), state.inspectData);
-  } else if (tab.mode === "gallery") {
-    const items = state.mediaData?.items || [];
+  } else if (activeExplorerNavList()) {
+    const nav = activeExplorerNavList();
+    const items = Array.from(nav.querySelectorAll(".nav-item"));
     if (!items.length) return;
-    tab.galleryIndex = (tab.galleryIndex + delta + items.length) % items.length;
-    renderGalleryGrid();
+    const cur = items.findIndex((el) => el.classList.contains("is-selected"));
+    const base = cur >= 0 ? cur : 0;
+    const next = clampIndex(base + delta, items.length);
+    if (next === cur) return;
+    selectExplorerNavIndex(nav, next);
+  } else if (tab.mode === "gallery") {
+    const items = getFilteredGalleryItems();
+    if (!items.length) return;
+    const next = clampIndex(tab.galleryIndex + delta, items.length);
+    if (next === tab.galleryIndex) return;
+    tab.galleryIndex = next;
+    updateGallerySelection();
+  } else {
+    // Scroll active dashboard smoothly with j/k/J/K
+    const stage = document.querySelector(".stage-view:not([hidden])");
+    if (stage) stage.scrollTop += delta * 48;
   }
 }
 
@@ -3865,8 +4358,18 @@ function activateSelection() {
   } else if (tab.mode === "dashboard" && state.inspectData?.context?.level === "org") {
     const repo = filterOrgRepos(state.inspectData.repos || [], tab)[tab.selectedIndex];
     if (repo) navigateTo(repo.path, { mode: "dashboard" });
+  } else if (activeExplorerNavList()) {
+    const nav = activeExplorerNavList();
+    const sel = nav.querySelector(".nav-item.is-selected");
+    if (sel) {
+      if (sel.classList.contains("doc-section-item") && sel.dataset.path) {
+        navigateTo(sel.dataset.path, { mode: "dashboard" });
+      } else {
+        sel.click();
+      }
+    }
   } else if (tab.mode === "gallery") {
-    const item = (state.mediaData?.items || [])[tab.galleryIndex];
+    const item = getFilteredGalleryItems()[tab.galleryIndex];
     if (item) openExternal(item.path, "svxiv");
   }
 }
@@ -3878,13 +4381,14 @@ function markSelection() {
     const item = items[tab.selectedIndex];
     if (!item) return;
     toggleMark(item.path);
-    tab.selectedIndex = Math.min(tab.selectedIndex + 1, items.length - 1);
+    tab.selectedIndex = clampIndex(tab.selectedIndex + 1, items.length);
     renderMillerColumns();
   } else if (tab.mode === "gallery") {
-    const items = state.mediaData?.items || [];
+    const items = getFilteredGalleryItems();
     const item = items[tab.galleryIndex];
     if (!item) return;
     toggleMark(item.path);
+    tab.galleryIndex = clampIndex(tab.galleryIndex + 1, items.length);
     renderGalleryGrid();
   }
 }

@@ -355,10 +355,22 @@ def launch_app_shell(
             ):
                 _trigger_print()
                 return True
-            if alt and not ctrl and key == Gdk.KEY_Left and webview.can_go_back():
+            if (
+                alt
+                and not ctrl
+                and app_id != "org.photon.Clerk"
+                and key == Gdk.KEY_Left
+                and webview.can_go_back()
+            ):
                 webview.go_back()
                 return True
-            if alt and not ctrl and key == Gdk.KEY_Right and webview.can_go_forward():
+            if (
+                alt
+                and not ctrl
+                and app_id != "org.photon.Clerk"
+                and key == Gdk.KEY_Right
+                and webview.can_go_forward()
+            ):
                 webview.go_forward()
                 return True
             if not ctrl and not alt and key == Gdk.KEY_F5:

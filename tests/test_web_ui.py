@@ -12,7 +12,6 @@ from urllib.parse import urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
-
 from photon_platform.clerk.config import ClerkConfig
 from photon_platform.clerk.server.app import create_app
 
@@ -158,10 +157,60 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
                 """(() => {
                     const codeLines = document.querySelectorAll('#col-preview .code-line').length;
                     const hlTokens = document.querySelectorAll('#col-preview [class^="hl-"]').length;
+                    const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                    const selIdx = () => Number(document.querySelector('#col-current .miller-row.is-selected')?.dataset.idx ?? -1);
+                    const total = document.querySelectorAll('#col-current .miller-row').length;
+
+                    // Test Ranger G (bottom) + clamped j (no wrap)
+                    press('G');
+                    const afterG = selIdx();
+                    press('j');
+                    const afterJClamp = selIdx();
+
+                    // Test Ranger gg (top) + clamped k (no wrap)
+                    press('g');
+                    const gChordVisible = !document.getElementById('status-chord').hidden;
+                    press('g');
+                    const afterGG = selIdx();
+                    press('k');
+                    const afterKClamp = selIdx();
+
+                    // Test w-leader chord prompt (wd -> dashboard, wf -> files)
+                    press('w');
+                    const wChordVisible = !document.getElementById('status-chord').hidden;
+                    press('d');
+                    const isDashAfterWD = document.querySelector('.mode-btn.is-active')?.dataset.mode === 'dashboard';
+                    press('w');
+                    press('f');
+
+                    return {
+                        codeLines,
+                        hlTokens,
+                        total,
+                        afterG,
+                        afterJClamp,
+                        gChordVisible,
+                        afterGG,
+                        afterKClamp,
+                        wChordVisible,
+                        isDashAfterWD,
+                    };
+                })()""",
+                _after_step2b_keys,
+            )
+            return False
+
+        def _after_step2b_keys(res: Any) -> None:
+            results["ranger_keys"] = res
+            GLib.timeout_add(400, _step2c_click_svg)
+
+        def _step2c_click_svg() -> bool:
+            _eval(
+                """(() => {
                     const rows = Array.from(document.querySelectorAll('#col-current .miller-row'));
                     const svgRow = rows.find(r => r.textContent.includes('0001.g1.svg'));
                     if (svgRow) svgRow.click();
-                    return { codeLines, hlTokens, foundSvg: Boolean(svgRow) };
+                    return { foundSvg: Boolean(svgRow) };
                 })()""",
                 _after_step2_click,
             )
@@ -276,8 +325,15 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
     assert results["dashboard"]["kpiCount"] >= 4
     assert results["miller_icons"]["svgIcons"] == results["miller_icons"]["rowCount"]
     assert results["miller_icons"]["rstHasCls"] is True
-    assert results["miller_click"]["codeLines"] >= 4
-    assert results["miller_click"]["hlTokens"] >= 1
+    assert results["ranger_keys"]["codeLines"] >= 4
+    assert results["ranger_keys"]["hlTokens"] >= 1
+    assert results["ranger_keys"]["afterG"] == results["ranger_keys"]["total"] - 1
+    assert results["ranger_keys"]["afterJClamp"] == results["ranger_keys"]["total"] - 1
+    assert results["ranger_keys"]["gChordVisible"] is True
+    assert results["ranger_keys"]["afterGG"] == 0
+    assert results["ranger_keys"]["afterKClamp"] == 0
+    assert results["ranger_keys"]["wChordVisible"] is True
+    assert results["ranger_keys"]["isDashAfterWD"] is True
     assert results["miller_click"]["foundSvg"] is True
     assert results["svg_shadow"]["hasShadow"] is True
     assert results["svg_shadow"]["hasSvg"] is True

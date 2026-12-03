@@ -291,3 +291,32 @@ def test_folio_session_tracking_reuse_and_stop(tmp_path: Path) -> None:
             proc.terminate()
             proc.wait(timeout=3)
             stop_folio_session(port, config=cfg)
+
+
+def test_ranger_aligned_bookmarks_and_keymap_ui(tmp_path: Path) -> None:
+    from photon_platform.clerk.config import _default_bookmarks
+
+    ws = tmp_path / "PROJECTS"
+    bm = _default_bookmarks(ws)
+    assert bm["p"] == ws
+    assert bm["/"] == Path("/")
+    assert bm["r"] == Path("/")
+    assert bm["G"] == ws / "geometor"
+    assert bm["P"] == ws / "photon-platform"
+    assert bm["A"] == ws / "phiarchitect"
+    assert bm["W"] == ws / "phi-WORKS"
+    assert bm["H"] == ws / "harmonic-resonance"
+    # No collision with built-in g-chords (gg, gn, gt, gT, gc)
+    assert not ({"g", "n", "t", "T", "c"} & set(bm.keys()))
+
+    cfg, _codex, _static = _make_workspace_with_site(tmp_path)
+    app = create_app(cfg)
+    with TestClient(app) as client:
+        html = client.get("/").text
+        assert 'id="status-chord"' in html
+        assert "<kbd>wd</kbd>" in html
+        assert "<kbd>wf</kbd>" in html
+        js = client.get("/static/clerk.js").text
+        assert "clampIndex(" in js
+        assert 'jumpSelection("bottom")' in js
+        assert 'jumpSelection("top")' in js
