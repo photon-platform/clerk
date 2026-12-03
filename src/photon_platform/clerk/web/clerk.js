@@ -369,8 +369,22 @@ function addNewTab(path, mode = "dashboard") {
   loadCurrentView();
 }
 
+function stopEmbeddedMedia(root = document) {
+  if (!root) return;
+  root.querySelectorAll("audio, video").forEach((el) => {
+    try {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    } catch {
+      // Ignore media teardown errors
+    }
+  });
+}
+
 function switchTab(id) {
   if (!state.tabs.some((t) => t.id === id)) return;
+  stopEmbeddedMedia();
   state.activeTabId = id;
   saveTabs();
   renderTabs();
@@ -386,6 +400,7 @@ function cycleTab(delta) {
 
 function closeTab(id) {
   if (state.tabs.length <= 1) return;
+  stopEmbeddedMedia();
   const idx = state.tabs.findIndex((t) => t.id === id);
   const closing = state.tabs[idx];
   if (closing) {
@@ -416,6 +431,7 @@ function navigateTo(
   path,
   { mode = null, selectPath = null, refresh = false, recordHistory = true } = {}
 ) {
+  stopEmbeddedMedia();
   const tab = activeTab();
   const prevPath = tab.path;
   if (!Array.isArray(tab.history) || tab.history.length === 0) {
@@ -459,6 +475,7 @@ function navigateHistory(delta) {
 }
 
 function setMode(mode) {
+  stopEmbeddedMedia();
   const tab = activeTab();
   tab.mode = mode;
   document.querySelectorAll(".mode-btn").forEach((btn) => {
@@ -2658,6 +2675,7 @@ let previewSeq = 0;
 async function loadMillerPreview(path) {
   const seq = ++previewSeq;
   const pane = document.getElementById("col-preview");
+  stopEmbeddedMedia(pane);
   pane.innerHTML = '<div class="empty-box">Loading preview...</div>';
   try {
     const data = await apiGet(`/api/preview?path=${encodeURIComponent(path)}`);
@@ -2984,6 +3002,8 @@ function setGalleryView(viewMode) {
     tab.galleryZoom = 1;
     renderGalleryStage();
   } else {
+    stopEmbeddedMedia(stage);
+    if (stage) stage.innerHTML = "";
     updateGallerySelection();
   }
 }
@@ -3028,6 +3048,7 @@ async function renderGalleryStage() {
   const tab = activeTab();
   const stage = document.getElementById("gallery-stage");
   if (!stage) return;
+  stopEmbeddedMedia(stage);
 
   const items = getFilteredGalleryItems();
   if (!items.length) {
@@ -3162,7 +3183,7 @@ async function renderGalleryStage() {
   if (item.media_type === "video" || item.media_type === "audio") {
     const tag = item.media_type === "video" ? "video" : "audio";
     const rawUrl = `/api/raw?path=${encodeURIComponent(item.path)}`;
-    wrap.innerHTML = `<${tag} class="gallery-stage-media" controls autoplay src="${esc(rawUrl)}"></${tag}>`;
+    wrap.innerHTML = `<${tag} class="gallery-stage-media" controls src="${esc(rawUrl)}"></${tag}>`;
     return;
   }
 

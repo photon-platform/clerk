@@ -117,7 +117,7 @@ DEFAULT_OPENERS: tuple[OpenerRule, ...] = (
     OpenerRule(
         name="mpv",
         extensions=(".mp4", ".mkv", ".mov", ".webm", ".avi", ".wav", ".flac", ".ogg", ".mp3", ".m4a", ".opus"),
-        command=("mpv", "--keep-open=yes", "--"),
+        command=("mpv", "--force-window=yes", "--player-operation-mode=pseudo-gui", "--"),
         terminal=False,
         detach=True,
     ),

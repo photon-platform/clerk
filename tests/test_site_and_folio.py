@@ -370,3 +370,25 @@ def test_open_with_options_and_execution(tmp_path: Path) -> None:
         ).json()
         assert res_custom["ok"] is True
         assert res_custom["command"] == ["firefox", "--new-window", str(standalone_html.resolve())]
+
+        # 6. Audio files always open mpv with a visible GUI window (never headless)
+        wav = tmp_path / "mix.wav"
+        wav.write_bytes(b"RIFF")
+        res_audio = client.post(
+            "/api/open",
+            json={"path": str(wav), "option_id": "mpv", "dry_run": True},
+        ).json()
+        assert res_audio["ok"] is True
+        assert "--force-window=yes" in res_audio["command"]
+        assert "--player-operation-mode=pseudo-gui" in res_audio["command"]
+
+        res_audio_def = client.post(
+            "/api/open",
+            json={"path": str(wav), "mode": "default", "dry_run": True},
+        ).json()
+        assert res_audio_def["ok"] is True
+        assert "--force-window=yes" in res_audio_def["command"]
+
+        js = client.get("/static/clerk.js").text
+        assert "stopEmbeddedMedia(" in js
+        assert "controls autoplay" not in js

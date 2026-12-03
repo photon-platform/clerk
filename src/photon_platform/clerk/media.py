@@ -400,7 +400,7 @@ def open_in_mpv(
     if not paths:
         return 0
     mpv_bin = shutil.which("mpv") or "mpv"
-    cmd = [mpv_bin, "--keep-open=yes", *extra_args, "--playlist=-"]
+    cmd = [mpv_bin, "--force-window=yes", "--player-operation-mode=pseudo-gui", *extra_args, "--playlist=-"]
     stdin_text = "\n".join(str(Path(p).expanduser().resolve()) for p in paths) + "\n"
     proc = subprocess.run(cmd, input=stdin_text, text=True, check=False)
     return proc.returncode

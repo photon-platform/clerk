@@ -879,7 +879,7 @@ def list_open_options(
             _add("tool:gimp", "Open in GIMP", category="media", detail="gimp")
         _add("browser_file", "Open in Browser", category="web", detail=target.name)
     elif ext in _VIDEO_EXTS or ext in _AUDIO_EXTS:
-        _add("mpv", "Play in mpv", category="media", detail="mpv --keep-open=yes")
+        _add("mpv", "Play in mpv", category="media", detail="mpv --force-window=yes")
         if ext in _AUDIO_EXTS and shutil.which("audacity"):
             _add("tool:audacity", "Open in Audacity", category="media", detail="audacity")
     elif ext in _DOC_VIEW_EXTS:
@@ -1035,7 +1035,7 @@ def execute_open_option(
     if opt == "mpv":
         mpv = shutil.which("mpv") or "mpv"
         targets = [str(Path(p).expanduser().resolve()) for p in (paths or [str(target)])]
-        cmd = [mpv, "--keep-open=yes", *targets]
+        cmd = [mpv, "--force-window=yes", "--player-operation-mode=pseudo-gui", "--", *targets]
         return _spawn(cmd, "mpv")
 
     if opt == "xdg_open":
