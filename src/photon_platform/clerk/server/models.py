@@ -83,11 +83,14 @@ class FsTrashRequest(BaseModel):
 
 
 class OpenExternalRequest(BaseModel):
-    """Launch an external desktop tool (opener, editor, svxiv, mpv, or terminal)."""
+    """Launch an external desktop tool, numbered ``Open With`` option, or custom command."""
 
     path: str
     mode: Literal["default", "editor", "terminal", "svxiv", "mpv"] = "default"
     paths: list[str] = Field(default_factory=list)
+    option_id: str | None = Field(default=None, description="Specific Open With option id.")
+    custom_cmd: str | None = Field(default=None, description="Custom shell command prefix.")
+    dry_run: bool = Field(default=False, description="Return planned command without spawning.")
 
 
 class SiteLaunchRequest(BaseModel):

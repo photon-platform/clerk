@@ -320,3 +320,53 @@ def test_ranger_aligned_bookmarks_and_keymap_ui(tmp_path: Path) -> None:
         assert "clampIndex(" in js
         assert 'jumpSelection("bottom")' in js
         assert 'jumpSelection("top")' in js
+
+
+def test_open_with_options_and_execution(tmp_path: Path) -> None:
+    cfg, codex, _static = _make_workspace_with_site(tmp_path)
+    standalone_html = tmp_path / "scratch.html"
+    standalone_html.write_text("<html><body>Scratch</body></html>", encoding="utf-8")
+
+    app = create_app(cfg)
+    with TestClient(app) as client:
+        # 1. HTML file inside built docs/ -> offers clerkd HTTP browser & app window + editor
+        built_page = codex / "docs" / "book1" / "index.html"
+        r_html = client.get("/api/open/options", params={"path": str(built_page)}).json()
+        html_ids = [o["id"] for o in r_html["options"]]
+        assert html_ids[:3] == ["site_browser", "site_app", "editor"]
+        assert r_html["options"][0]["rel_url"] == "/site/geometor/euclid-demo/book1/index.html"
+
+        # 2. Standalone HTML outside docs/ -> offers browser_file, app_file, editor
+        r_free = client.get("/api/open/options", params={"path": str(standalone_html)}).json()
+        free_ids = [o["id"] for o in r_free["options"]]
+        assert free_ids[:3] == ["browser_file", "app_file", "editor"]
+
+        # 3. RST file with compiled built HTML counterpart -> offers editor + built site views
+        rst_page = codex / "docsrc" / "book1" / "index.rst"
+        r_rst = client.get("/api/open/options", params={"path": str(rst_page)}).json()
+        rst_ids = [o["id"] for o in r_rst["options"]]
+        assert "editor" in rst_ids
+        assert "site_app" in rst_ids
+        assert "site_browser" in rst_ids
+
+        # 4. Codex repo directory -> offers built site, folio viewer, terminal, editor, svxiv
+        r_dir = client.get("/api/open/options", params={"path": str(codex)}).json()
+        dir_ids = [o["id"] for o in r_dir["options"]]
+        assert {"site_app", "site_browser", "folio_app", "terminal", "editor", "svxiv"}.issubset(
+            dir_ids
+        )
+
+        # 5. Dry-run execution via option_id and custom_cmd
+        res_site = client.post(
+            "/api/open",
+            json={"path": str(built_page), "option_id": "site_app", "dry_run": True},
+        ).json()
+        assert res_site["ok"] is True
+        assert res_site["rel_url"] == "/site/geometor/euclid-demo/book1/index.html"
+
+        res_custom = client.post(
+            "/api/open",
+            json={"path": str(standalone_html), "custom_cmd": "firefox --new-window", "dry_run": True},
+        ).json()
+        assert res_custom["ok"] is True
+        assert res_custom["command"] == ["firefox", "--new-window", str(standalone_html.resolve())]

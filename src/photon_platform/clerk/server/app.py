@@ -8,8 +8,6 @@ import contextlib
 import mimetypes
 import os
 import re
-import shutil
-import subprocess
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -28,7 +26,7 @@ from fastapi.responses import (
 from .. import __version__
 from ..actions.registry import get_default_registry
 from ..census import inspect_node, sweep_workspace
-from ..config import ClerkConfig, load_config, load_openers, load_services, resolve_opener
+from ..config import ClerkConfig, load_config, load_openers, load_services
 from ..context import classify_file_kind, determine_context
 from ..doctor import run_doctor
 from ..focus import DEFAULT_SLOT, clear_focus, get_focus, list_focus_slots, set_focus
@@ -44,10 +42,12 @@ from ..fs import (
 from ..inspect_tree import inspect_docsrc_tree, inspect_src_tree
 from ..launchers import (
     build_site_url,
+    execute_open_option,
     get_folio_session,
     launch_folio_viewer,
     launch_site_viewer,
     list_folio_sessions,
+    list_open_options,
     resolve_site_root,
     stop_folio_session,
 )
@@ -805,56 +805,42 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         bus.publish("focus_updated", {"slot": slot, "cleared": removed})
         return {"cleared": removed, "slot": slot}
 
-    # ---- External Desktop Launchers ----
+    # ---- External Desktop Launchers & Ranger-Style Open With (r) ----
+    @app.get("/api/open/options", tags=["system"])
+    def api_open_options(path: str = Query(...)) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        options = list_open_options(target, config=cfg)
+        return {
+            "path": str(target),
+            "name": target.name,
+            "is_dir": target.is_dir(),
+            "count": len(options),
+            "options": options,
+        }
+
     @app.post("/api/open", tags=["system"])
     def api_open_external(req: OpenExternalRequest) -> dict[str, Any]:
         target = Path(req.path).expanduser().resolve()
         if not target.exists():
             raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
-        work_dir = target if target.is_dir() else target.parent
-
-        if req.mode == "terminal":
-            term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal") or shutil.which("xterm")
-            if not term:
-                return {"ok": False, "error": "No terminal emulator found on PATH"}
-            cmd = [term, "--working-directory", str(work_dir)] if "gnome-terminal" in term else [term]
-            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
-            return {"ok": True, "mode": "terminal", "command": cmd}
-
-        if req.mode == "editor":
-            term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal") or shutil.which("xterm")
-            if not term:
-                return {"ok": False, "error": "No terminal emulator found for editor launch"}
-            cmd = [term, "--working-directory", str(work_dir), "--", cfg.editor, str(target)]
-            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
-            return {"ok": True, "mode": "editor", "command": cmd}
-
-        if req.mode == "svxiv":
-            svxiv = shutil.which("svxiv") or str(Path.home() / ".local" / "bin" / "svxiv")
-            targets = [str(Path(p).expanduser().resolve()) for p in (req.paths or [str(target)])]
-            cmd = [svxiv, "-t", *targets] if target.is_dir() else [svxiv, *targets]
-            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
-            return {"ok": True, "mode": "svxiv", "command": cmd}
-
-        if req.mode == "mpv":
-            mpv = shutil.which("mpv") or "mpv"
-            targets = [str(Path(p).expanduser().resolve()) for p in (req.paths or [str(target)])]
-            cmd = [mpv, "--keep-open=yes", *targets]
-            subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
-            return {"ok": True, "mode": "mpv", "command": cmd}
-
-        rule = resolve_opener(target, cfg)
-        if rule.terminal:
-            term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal")
-            cmd = (
-                [term, "--working-directory", str(work_dir), "--", *rule.command, str(target)]
-                if term
-                else [*rule.command, str(target)]
+        if req.custom_cmd or req.option_id:
+            return execute_open_option(
+                target,
+                option_id=req.option_id,
+                custom_cmd=req.custom_cmd,
+                paths=req.paths or None,
+                config=cfg,
+                dry_run=req.dry_run,
             )
-        else:
-            cmd = [*rule.command, str(target)]
-        subprocess.Popen(cmd, cwd=work_dir, start_new_session=True)
-        return {"ok": True, "mode": rule.name, "command": cmd}
+        return execute_open_option(
+            target,
+            option_id=req.mode,
+            paths=req.paths or None,
+            config=cfg,
+            dry_run=req.dry_run,
+        )
 
     @app.get("/api/tree/src", tags=["awareness"])
     def api_tree_src(path: str = Query(...)) -> dict[str, Any]:

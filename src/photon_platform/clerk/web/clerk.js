@@ -34,6 +34,10 @@ const state = {
   gitData: null,
   paletteActions: [],
   paletteIndex: 0,
+  openWithTarget: "",
+  openWithOptions: [],
+  openWithIndex: 0,
+  openWithPaths: [],
 
   // Global UI preferences
   svgTheme: "dark",
@@ -2777,6 +2781,7 @@ async function renderMillerPreview(pane, data) {
         <div class="toolbar-group">
           <button id="prev-wrap-toggle" class="tool-btn ${wrapped ? "is-on" : ""}" title="Toggle line wrap">Wrap</button>
           <button id="prev-copy-btn" class="tool-btn" title="Copy file contents">Copy</button>
+          <button id="prev-open-with" class="tool-btn ok" title="Open With… menu (r)">Open With (r)</button>
           <button id="prev-edit-pop" class="tool-btn accent">Edit in nvim (e)</button>
         </div>
       </div>
@@ -2785,6 +2790,7 @@ async function renderMillerPreview(pane, data) {
         ${codeHtml}
       </div>
     `;
+    document.getElementById("prev-open-with")?.addEventListener("click", () => openWithModal(data.path));
     document.getElementById("prev-edit-pop")?.addEventListener("click", () => openExternal(data.path, "editor"));
     document.getElementById("prev-wrap-toggle")?.addEventListener("click", () => {
       state.codeWrap = !wrapped;
@@ -3542,8 +3548,9 @@ function openInputModal({ title, desc = "", value = "", placeholder = "", extraH
 function closeAllModals() {
   state.modalOpen = null;
   state.inputConfirmFn = null;
-  ["palette-modal", "jump-modal", "input-modal", "help-modal"].forEach((id) => {
-    document.getElementById(id).hidden = true;
+  ["palette-modal", "jump-modal", "open-with-modal", "input-modal", "help-modal"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
   });
 }
 
@@ -3756,6 +3763,113 @@ async function openJumpModal() {
   }
 
   document.getElementById("jump-modal").hidden = false;
+}
+
+// ---- Ranger-Style Open With Modal (r) ----
+async function openWithModal(targetPath, paths = []) {
+  const target = targetPath || activeTab().path;
+  if (!target) return;
+  try {
+    const resp = await apiGet(`/api/open/options?path=${encodeURIComponent(target)}`);
+    state.modalOpen = "open_with";
+    state.openWithTarget = resp.path || target;
+    state.openWithOptions = resp.options || [];
+    state.openWithIndex = 0;
+    state.openWithPaths = paths.length ? paths : [state.openWithTarget];
+
+    document.getElementById("open-with-target").textContent = `${resp.name || basename(target)} — ${state.openWithTarget}`;
+    const customIn = document.getElementById("open-with-custom");
+    if (customIn) customIn.value = "";
+    renderOpenWithList();
+    document.getElementById("open-with-modal").hidden = false;
+    // Blur any active element so immediate 0-9 / j / k / Enter picks work like Ranger
+    if (document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
+  } catch (err) {
+    showToast(`Open With failed: ${err.message}`, { variant: "err" });
+  }
+}
+
+function renderOpenWithList() {
+  const list = document.getElementById("open-with-list");
+  if (!list) return;
+  const opts = state.openWithOptions || [];
+  if (!opts.length) {
+    list.innerHTML = '<div class="empty-box">No openers available — enter a custom command below.</div>';
+    return;
+  }
+  state.openWithIndex = clampIndex(state.openWithIndex, opts.length);
+  list.innerHTML = opts
+    .map(
+      (opt, idx) => `
+      <div class="open-with-row ${idx === state.openWithIndex ? "is-selected" : ""}" data-idx="${idx}">
+        <div class="open-with-row-left">
+          <kbd class="ow-num">${idx < 10 ? idx : "·"}</kbd>
+          <span class="ow-label">${esc(opt.label)}</span>
+          <span class="pill ${opt.category === "web" ? "ok" : opt.category === "edit" ? "accent" : "info"}">${esc(opt.category || "open")}</span>
+        </div>
+        <span class="ow-detail muted" title="${esc(opt.detail || "")}">${esc(opt.detail || "")}</span>
+      </div>`
+    )
+    .join("");
+
+  list.querySelectorAll(".open-with-row").forEach((row) => {
+    row.addEventListener("mouseenter", () => {
+      state.openWithIndex = Number(row.dataset.idx);
+      list.querySelectorAll(".open-with-row").forEach((r, i) =>
+        r.classList.toggle("is-selected", i === state.openWithIndex)
+      );
+    });
+    row.addEventListener("click", () => {
+      const idx = Number(row.dataset.idx);
+      executeOpenWithOption(opts[idx]);
+    });
+  });
+  list.querySelector(".open-with-row.is-selected")?.scrollIntoView({ block: "nearest" });
+}
+
+async function executeOpenWithOption(opt) {
+  if (!opt) return;
+  const target = state.openWithTarget;
+  const paths = state.openWithPaths;
+  closeAllModals();
+
+  // If browsing Clerk in a regular web browser and user picks site_browser, open direct tab
+  if (opt.id === "site_browser" && opt.rel_url && !isPhotonApp()) {
+    window.open(opt.rel_url, "_blank", "noopener");
+    showToast(`Opened ${opt.rel_url} in new tab`, { variant: "ok", ttl: 2000 });
+    return;
+  }
+
+  try {
+    const res = await apiPost("/api/open", {
+      path: target,
+      option_id: opt.id,
+      paths: opt.id === "svxiv" || opt.id === "mpv" ? paths : [],
+    });
+    if (!res.ok) showToast(res.error || "Launch failed", { variant: "err" });
+    else showToast(`Opened with ${opt.label}`, { variant: "ok", ttl: 2200 });
+  } catch (err) {
+    showToast(`Open failed: ${err.message}`, { variant: "err" });
+  }
+}
+
+async function executeOpenWithCustom(cmdStr) {
+  const trimmed = (cmdStr || "").trim();
+  if (!trimmed) return;
+  const target = state.openWithTarget;
+  closeAllModals();
+  try {
+    const res = await apiPost("/api/open", {
+      path: target,
+      custom_cmd: trimmed,
+    });
+    if (!res.ok) showToast(res.error || "Command failed", { variant: "err" });
+    else showToast(`Launched: ${trimmed}`, { variant: "ok", ttl: 2200 });
+  } catch (err) {
+    showToast(`Open failed: ${err.message}`, { variant: "err" });
+  }
 }
 
 // ---- Theme Cycling ----
@@ -4170,6 +4284,57 @@ function handleKeydown(e) {
     return;
   }
 
+  if (state.modalOpen === "open_with") {
+    const customIn = document.getElementById("open-with-custom");
+    const opts = state.openWithOptions || [];
+    if (document.activeElement === customIn) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        executeOpenWithCustom(customIn.value);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        customIn.blur();
+        state.openWithIndex = clampIndex(
+          state.openWithIndex + (e.key === "ArrowDown" ? 1 : -1),
+          opts.length
+        );
+        renderOpenWithList();
+      }
+      return;
+    }
+    if (e.key === "r") {
+      e.preventDefault();
+      closeAllModals();
+      return;
+    }
+    if (e.key === "/" || e.key === ":") {
+      e.preventDefault();
+      customIn?.focus();
+      return;
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key >= "0" && e.key <= "9") {
+      const pick = opts[Number(e.key)];
+      if (pick) {
+        e.preventDefault();
+        executeOpenWithOption(pick);
+      }
+      return;
+    }
+    if (e.key === "j" || e.key === "ArrowDown") {
+      e.preventDefault();
+      state.openWithIndex = clampIndex(state.openWithIndex + 1, opts.length);
+      renderOpenWithList();
+    } else if (e.key === "k" || e.key === "ArrowUp") {
+      e.preventDefault();
+      state.openWithIndex = clampIndex(state.openWithIndex - 1, opts.length);
+      renderOpenWithList();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      executeOpenWithOption(opts[state.openWithIndex]);
+    }
+    return;
+  }
+
   if (inInput) {
     if (document.activeElement?.id === "filter-input" && e.key === "Enter") {
       e.preventDefault();
@@ -4461,7 +4626,7 @@ function handleKeydown(e) {
       break;
     case "r":
       e.preventDefault();
-      openExternal(getSelectedPathsForOp()[0] || tab.path, "default");
+      openWithModal(getSelectedPathsForOp()[0] || tab.path, getSelectedPathsForOp());
       break;
     case "O":
       e.preventDefault();
@@ -4747,6 +4912,10 @@ function bindListeners() {
   document.getElementById("btn-cut").addEventListener("click", () => setClipboard("cut"));
   document.getElementById("btn-paste").addEventListener("click", pasteClipboard);
   document.getElementById("btn-trash").addEventListener("click", promptTrash);
+  document.getElementById("btn-open-with").addEventListener("click", () => {
+    const paths = getSelectedPathsForOp();
+    openWithModal(paths[0] || activeTab().path, paths);
+  });
   document.getElementById("btn-open-svxiv").addEventListener("click", () => {
     const paths = getSelectedPathsForOp();
     openExternal(paths[0] || activeTab().path, "svxiv", paths);

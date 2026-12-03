@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import socket
@@ -16,16 +17,19 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from .config import ClerkConfig, load_config
+from .config import ClerkConfig, load_config, load_openers, resolve_opener
+from .context import determine_context
 
 __all__ = [
     "build_site_url",
     "ensure_folio_server",
+    "execute_open_option",
     "find_repo_icon",
     "get_folio_session",
     "launch_folio_viewer",
     "launch_site_viewer",
     "list_folio_sessions",
+    "list_open_options",
     "make_gtk_app_id",
     "open_url_in_browser",
     "resolve_site_root",
@@ -702,3 +706,375 @@ def stop_folio_session(
             "stopped": stopped,
             "session": matched,
         }
+
+
+_HTML_EXTS = frozenset({".html", ".htm"})
+_SVG_EXTS = frozenset({".svg", ".svgz"})
+_RASTER_EXTS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif", ".tif", ".tiff"})
+_VIDEO_EXTS = frozenset({".mp4", ".mkv", ".mov", ".webm", ".avi"})
+_AUDIO_EXTS = frozenset({".wav", ".flac", ".ogg", ".mp3", ".m4a", ".opus", ".aup4", ".aup3"})
+_DOC_VIEW_EXTS = frozenset({".pdf", ".djvu", ".epub"})
+_CAD_EXTS = frozenset({".fcstd", ".step", ".stp", ".stl", ".obj"})
+
+_OPTIONAL_GUI_TOOLS: dict[str, tuple[str, str]] = {
+    "inkscape": ("Open in Inkscape", "Vector graphics editor"),
+    "gimp": ("Open in GIMP", "Raster image editor"),
+    "evince": ("Open in Evince", "Document viewer"),
+    "freecad": ("Open in FreeCAD", "3D CAD modeler"),
+    "audacity": ("Open in Audacity", "Audio editor"),
+    "code": ("Open in VS Code", "Code editor"),
+}
+
+
+def _resolve_site_page_for_target(
+    target: Path,
+    repo_root: Path | None,
+    cfg: ClerkConfig,
+) -> tuple[Path, str, str] | None:
+    """Resolve ``(repo_root, subpath, rel_url)`` if ``target`` maps to a served ``/site/`` page."""
+    if repo_root is None:
+        return None
+    site_root = resolve_site_root(repo_root)
+    if site_root is None:
+        return None
+
+    subpath = ""
+    if target.is_file():
+        ext = target.suffix.lower()
+        if ext in _HTML_EXTS and target.is_relative_to(site_root):
+            subpath = target.relative_to(site_root).as_posix()
+        elif ext in {".rst", ".md"}:
+            docsrc_dir = (repo_root / "docsrc").resolve()
+            if docsrc_dir.is_dir() and target.is_relative_to(docsrc_dir):
+                rel_html = target.relative_to(docsrc_dir).with_suffix(".html")
+                if (site_root / rel_html).is_file():
+                    subpath = rel_html.as_posix()
+                else:
+                    return None
+            else:
+                return None
+        else:
+            return None
+    elif target.is_dir() and target.is_relative_to(site_root) and target != site_root:
+        if (target / "index.html").is_file():
+            subpath = target.relative_to(site_root).as_posix() + "/"
+
+    rel_url = build_site_url(
+        repo_root,
+        projects_dir=cfg.projects_dir,
+        base_url="",
+        subpath=subpath,
+    )
+    if not rel_url:
+        return None
+    return repo_root, subpath, rel_url
+
+
+def list_open_options(
+    path: Path | str,
+    *,
+    config: ClerkConfig | None = None,
+) -> list[dict[str, Any]]:
+    """Build Ranger-style ranked ``Open With`` options for a file or directory."""
+    cfg = config or load_config()
+    target = Path(path).expanduser().resolve()
+    ctx = determine_context(target)
+    repo_root = ctx.project_root
+    is_dir = target.is_dir()
+    ext = target.suffix.lower() if not is_dir else ""
+
+    options: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    def _add(
+        opt_id: str,
+        label: str,
+        *,
+        category: str,
+        detail: str = "",
+        **extra: Any,
+    ) -> None:
+        if opt_id in seen_ids:
+            return
+        seen_ids.add(opt_id)
+        options.append(
+            {
+                "id": opt_id,
+                "label": label,
+                "category": category,
+                "detail": detail,
+                **extra,
+            }
+        )
+
+    site_match = _resolve_site_page_for_target(target, repo_root, cfg)
+
+    if is_dir:
+        if site_match is not None:
+            _srepo, subpath, rel_url = site_match
+            _add(
+                "site_app",
+                "Open Built Website (App Window)",
+                category="web",
+                detail=rel_url,
+                subpath=subpath,
+                rel_url=rel_url,
+            )
+            _add(
+                "site_browser",
+                "Open Built Website (Browser)",
+                category="web",
+                detail=rel_url,
+                subpath=subpath,
+                rel_url=rel_url,
+            )
+        if repo_root is not None and (
+            "folio_scans" in ctx.capabilities or "folio_review" in ctx.capabilities
+        ):
+            _add(
+                "folio_app",
+                "Open Folio Review Viewer",
+                category="codex",
+                detail=f"publish folio — {repo_root.name}",
+            )
+        _add("terminal", "Open Terminal Here", category="shell", detail=cfg.terminal)
+        _add("editor", f"Open Directory in {cfg.editor}", category="edit", detail=cfg.editor)
+        _add("svxiv", "Browse Images in svxiv", category="media", detail="svxiv -t")
+        _add("xdg_open", "Open in System File Manager", category="system", detail="xdg-open")
+        return options
+
+    # --- File-specific options ---
+    if ext in _HTML_EXTS:
+        if site_match is not None:
+            _srepo, subpath, rel_url = site_match
+            _add(
+                "site_browser",
+                "Open in Browser (clerkd HTTP)",
+                category="web",
+                detail=rel_url,
+                subpath=subpath,
+                rel_url=rel_url,
+            )
+            _add(
+                "site_app",
+                "Open in Site App Window (photon-app)",
+                category="web",
+                detail=rel_url,
+                subpath=subpath,
+                rel_url=rel_url,
+            )
+        else:
+            _add("browser_file", "Open in Browser", category="web", detail=target.as_uri())
+            _add("app_file", "Open in App Window (photon-app)", category="web", detail=target.name)
+        _add("editor", f"Edit HTML in {cfg.editor}", category="edit", detail=f"{cfg.editor} {target.name}")
+    elif ext in _SVG_EXTS:
+        _add("svxiv", "Open in svxiv", category="media", detail="svxiv")
+        _add("editor", f"Edit SVG Source in {cfg.editor}", category="edit", detail=f"{cfg.editor} {target.name}")
+        if shutil.which("inkscape"):
+            _add("tool:inkscape", "Open in Inkscape", category="media", detail="inkscape")
+        _add("browser_file", "Open in Browser", category="web", detail=target.name)
+    elif ext in _RASTER_EXTS:
+        _add("svxiv", "Open in svxiv", category="media", detail="svxiv")
+        if shutil.which("gimp"):
+            _add("tool:gimp", "Open in GIMP", category="media", detail="gimp")
+        _add("browser_file", "Open in Browser", category="web", detail=target.name)
+    elif ext in _VIDEO_EXTS or ext in _AUDIO_EXTS:
+        _add("mpv", "Play in mpv", category="media", detail="mpv --keep-open=yes")
+        if ext in _AUDIO_EXTS and shutil.which("audacity"):
+            _add("tool:audacity", "Open in Audacity", category="media", detail="audacity")
+    elif ext in _DOC_VIEW_EXTS:
+        if shutil.which("evince"):
+            _add("tool:evince", "Open in Evince", category="view", detail="evince")
+        if ext == ".pdf":
+            _add("browser_file", "Open PDF in Browser", category="web", detail=target.name)
+    elif ext in _CAD_EXTS:
+        if shutil.which("freecad"):
+            _add("tool:freecad", "Open in FreeCAD", category="cad", detail="freecad")
+    else:
+        _add("editor", f"Edit in {cfg.editor}", category="edit", detail=f"{cfg.editor} {target.name}")
+        if site_match is not None:
+            _srepo, subpath, rel_url = site_match
+            _add(
+                "site_app",
+                "Open Built HTML Page (App Window)",
+                category="web",
+                detail=rel_url,
+                subpath=subpath,
+                rel_url=rel_url,
+            )
+            _add(
+                "site_browser",
+                "Open Built HTML Page (Browser)",
+                category="web",
+                detail=rel_url,
+                subpath=subpath,
+                rel_url=rel_url,
+            )
+
+    # Include any custom openers from ~/.config/clerk/openers.toml matching this file
+    builtin_names = {"svxiv", "mpv", "pdf", "cad", "audacity", "editor", "xdg-open"}
+    for rule in load_openers(cfg):
+        if rule.name in builtin_names:
+            continue
+        if rule.matches(target):
+            _add(
+                f"opener:{rule.name}",
+                f"Open with {rule.name}",
+                category="custom",
+                detail=" ".join(rule.command),
+            )
+
+    # Always offer editor (if not already present), system default, and parent terminal
+    if "editor" not in seen_ids and ext not in (_RASTER_EXTS | _VIDEO_EXTS | _AUDIO_EXTS | _DOC_VIEW_EXTS):
+        _add("editor", f"Edit in {cfg.editor}", category="edit", detail=f"{cfg.editor} {target.name}")
+    _add("xdg_open", "Open with System Default (xdg-open)", category="system", detail="xdg-open")
+    _add("terminal", "Open Terminal in Parent Folder", category="shell", detail=cfg.terminal)
+
+    return options
+
+
+def execute_open_option(
+    path: Path | str,
+    *,
+    option_id: str | None = None,
+    custom_cmd: str | None = None,
+    paths: list[str] | None = None,
+    config: ClerkConfig | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Execute a chosen ``Open With`` option or custom command on ``path``."""
+    cfg = config or load_config()
+    target = Path(path).expanduser().resolve()
+    if not target.exists():
+        return {"ok": False, "error": f"Path not found: {path}"}
+
+    work_dir = target if target.is_dir() else target.parent
+    ctx = determine_context(target)
+    repo_root = ctx.project_root
+
+    def _spawn(cmd: list[str], mode_label: str) -> dict[str, Any]:
+        if not dry_run:
+            subprocess.Popen(
+                cmd,
+                cwd=work_dir,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        return {"ok": True, "mode": mode_label, "command": cmd, "dry_run": dry_run}
+
+    if custom_cmd and custom_cmd.strip():
+        try:
+            tokens = shlex.split(custom_cmd.strip())
+        except ValueError as exc:
+            return {"ok": False, "error": f"Invalid command syntax: {exc}"}
+        if not tokens:
+            return {"ok": False, "error": "Empty command"}
+        if any(tok in {"{}", "%s"} for tok in tokens):
+            cmd = [str(target) if tok in {"{}", "%s"} else tok for tok in tokens]
+        else:
+            cmd = [*tokens, str(target)]
+        return _spawn(cmd, tokens[0])
+
+    opt = option_id or "default"
+
+    if opt in {"site_app", "site_browser"}:
+        site_match = _resolve_site_page_for_target(target, repo_root, cfg)
+        if site_match is None:
+            return {"ok": False, "error": "Target is not part of a built /site/ website"}
+        srepo, subpath, _rel_url = site_match
+        res = launch_site_viewer(
+            srepo,
+            target="app" if opt == "site_app" else "browser",
+            subpath=subpath,
+            config=cfg,
+            dry_run=dry_run,
+        )
+        return {**res, "mode": opt}
+
+    if opt == "folio_app":
+        if repo_root is None:
+            return {"ok": False, "error": "Not inside a repository"}
+        res = launch_folio_viewer(repo_root, target="app", config=cfg, dry_run=dry_run)
+        return {**res, "mode": opt}
+
+    if opt == "browser_file":
+        uri = target.as_uri()
+        cmd = open_url_in_browser(uri, dry_run=dry_run)
+        if not cmd:
+            return {"ok": False, "error": "No desktop browser or xdg-open found on PATH"}
+        return {"ok": True, "mode": "browser", "url": uri, "command": cmd, "dry_run": dry_run}
+
+    if opt == "app_file":
+        uri = target.as_uri()
+        icon = find_repo_icon(repo_root or work_dir)
+        app_id = make_gtk_app_id("org.photon.File", work_dir.name, target.stem)
+        cmd = _build_photon_app_cmd(app_id=app_id, title=target.name, url=uri, icon=icon)
+        return _spawn(cmd, "photon-app")
+
+    if opt == "terminal":
+        term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal") or shutil.which("xterm")
+        if not term:
+            return {"ok": False, "error": "No terminal emulator found on PATH"}
+        cmd = [term, "--working-directory", str(work_dir)] if "gnome-terminal" in term else [term]
+        return _spawn(cmd, "terminal")
+
+    if opt == "editor":
+        term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal") or shutil.which("xterm")
+        if not term:
+            return {"ok": False, "error": "No terminal emulator found for editor launch"}
+        cmd = [term, "--working-directory", str(work_dir), "--", cfg.editor, str(target)]
+        return _spawn(cmd, cfg.editor)
+
+    if opt == "svxiv":
+        svxiv = _find_tool("svxiv") or "svxiv"
+        targets = [str(Path(p).expanduser().resolve()) for p in (paths or [str(target)])]
+        cmd = [svxiv, "-t", *targets] if target.is_dir() else [svxiv, *targets]
+        return _spawn(cmd, "svxiv")
+
+    if opt == "mpv":
+        mpv = shutil.which("mpv") or "mpv"
+        targets = [str(Path(p).expanduser().resolve()) for p in (paths or [str(target)])]
+        cmd = [mpv, "--keep-open=yes", *targets]
+        return _spawn(cmd, "mpv")
+
+    if opt == "xdg_open":
+        opener = shutil.which("xdg-open") or "xdg-open"
+        return _spawn([opener, str(target)], "xdg-open")
+
+    if opt.startswith("tool:"):
+        tool_name = opt.split(":", 1)[1]
+        tool_bin = shutil.which(tool_name)
+        if not tool_bin:
+            return {"ok": False, "error": f"Program not found on PATH: {tool_name}"}
+        return _spawn([tool_bin, str(target)], tool_name)
+
+    if opt.startswith("opener:"):
+        rule_name = opt.split(":", 1)[1]
+        rule = next((r for r in load_openers(cfg) if r.name == rule_name), None)
+        if rule is None:
+            return {"ok": False, "error": f"Unknown opener rule: {rule_name}"}
+        if rule.terminal:
+            term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal")
+            cmd = (
+                [term, "--working-directory", str(work_dir), "--", *rule.command, str(target)]
+                if term
+                else [*rule.command, str(target)]
+            )
+        else:
+            cmd = [*rule.command, str(target)]
+        return _spawn(cmd, rule.name)
+
+    # Fallback: default resolved opener
+    rule = resolve_opener(target, cfg)
+    if rule.terminal:
+        term = shutil.which(cfg.terminal) or shutil.which("gnome-terminal")
+        cmd = (
+            [term, "--working-directory", str(work_dir), "--", *rule.command, str(target)]
+            if term
+            else [*rule.command, str(target)]
+        )
+    else:
+        cmd = [*rule.command, str(target)]
+    return _spawn(cmd, rule.name)
+
