@@ -275,6 +275,8 @@ function createTab(path, mode = "dashboard") {
     galleryPreset: "all",
     galleryPattern: "",
     galleryIndex: 0,
+    galleryView: "grid",
+    galleryZoom: 1,
   };
 }
 
@@ -426,6 +428,9 @@ function navigateTo(
   if (mode) tab.mode = mode;
   tab.selectedIndex = 0;
   tab.selectedPath = selectPath;
+  tab.galleryIndex = 0;
+  tab.galleryView = "grid";
+  tab.galleryZoom = 1;
   tab.filter = "";
   document.getElementById("filter-bar").hidden = true;
   document.getElementById("filter-input").value = "";
@@ -2894,6 +2899,7 @@ async function loadGalleryView() {
   state.mediaData = media;
   renderChrome(inspect.context);
   renderGalleryGrid();
+  setGalleryView(tab.galleryView === "single" ? "single" : "grid");
 }
 
 function getFilteredGalleryItems() {
@@ -2906,15 +2912,261 @@ function getFilteredGalleryItems() {
   return items;
 }
 
-function updateGallerySelection() {
+function galleryColumnCount() {
+  const grid = document.getElementById("gallery-grid");
+  if (!grid || grid.hidden) return 1;
+  const tiles = grid.querySelectorAll(".gallery-tile");
+  if (tiles.length < 2) return 1;
+  const firstTop = tiles[0].offsetTop;
+  let cols = 0;
+  for (const t of tiles) {
+    if (t.offsetTop === firstTop) cols++;
+    else break;
+  }
+  return Math.max(1, cols);
+}
+
+function syncGalleryTileMarks() {
   const tab = activeTab();
   const grid = document.getElementById("gallery-grid");
   if (!grid) return;
-  const tiles = grid.querySelectorAll(".gallery-tile");
-  if (!tiles.length) return;
-  tab.galleryIndex = Math.max(0, Math.min(tab.galleryIndex, tiles.length - 1));
-  tiles.forEach((t, idx) => t.classList.toggle("is-selected", idx === tab.galleryIndex));
-  tiles[tab.galleryIndex]?.scrollIntoView({ block: "nearest" });
+  const markedSet = new Set(tab.marked);
+  const items = getFilteredGalleryItems();
+  grid.querySelectorAll(".gallery-tile").forEach((tile, idx) => {
+    const item = items[idx];
+    if (item) tile.classList.toggle("is-marked", markedSet.has(item.path));
+  });
+}
+
+function updateGallerySelection() {
+  const tab = activeTab();
+  const items = getFilteredGalleryItems();
+  if (!items.length) return;
+  tab.galleryIndex = clampIndex(tab.galleryIndex, items.length);
+
+  const grid = document.getElementById("gallery-grid");
+  if (grid) {
+    const tiles = grid.querySelectorAll(".gallery-tile");
+    tiles.forEach((t, idx) => t.classList.toggle("is-selected", idx === tab.galleryIndex));
+    if (!grid.hidden) {
+      tiles[tab.galleryIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }
+  if (tab.galleryView === "single") {
+    tab.galleryZoom = 1;
+    renderGalleryStage();
+  }
+}
+
+function setGalleryView(viewMode) {
+  const tab = activeTab();
+  const items = getFilteredGalleryItems();
+  const wantSingle = viewMode === "single" && items.length > 0;
+  tab.galleryView = wantSingle ? "single" : "grid";
+
+  const grid = document.getElementById("gallery-grid");
+  const stage = document.getElementById("gallery-stage");
+  const btn = document.getElementById("btn-gallery-toggle");
+  if (grid) grid.hidden = wantSingle;
+  if (stage) stage.hidden = !wantSingle;
+  if (btn) {
+    btn.textContent = wantSingle ? "Grid (Enter)" : "Stage (Enter)";
+    btn.classList.toggle("is-on", wantSingle);
+  }
+
+  if (wantSingle) {
+    tab.galleryZoom = 1;
+    renderGalleryStage();
+  } else {
+    updateGallerySelection();
+  }
+}
+
+function toggleGalleryView() {
+  const tab = activeTab();
+  setGalleryView(tab.galleryView === "single" ? "grid" : "single");
+}
+
+function setGalleryZoom(nextZoom) {
+  const tab = activeTab();
+  tab.galleryZoom = Math.max(0.25, Math.min(4, Math.round(nextZoom * 100) / 100));
+  const wrap = document.querySelector("#gallery-stage .gallery-stage-zoom-wrap");
+  if (wrap) wrap.style.setProperty("--stage-zoom", String(tab.galleryZoom));
+  const lbl = document.getElementById("stage-zoom-val");
+  if (lbl) lbl.textContent = `${Math.round(tab.galleryZoom * 100)}%`;
+}
+
+function openGalleryInSvxiv() {
+  const tab = activeTab();
+  if (tab.marked.length > 0) {
+    openExternal(tab.marked[0], "svxiv", [...tab.marked]);
+    return;
+  }
+  const items = getFilteredGalleryItems().filter(
+    (i) => i.media_type === "svg" || i.media_type === "raster"
+  );
+  if (!items.length) {
+    openExternal(tab.path, "svxiv", [tab.path]);
+    return;
+  }
+  const curItem = getFilteredGalleryItems()[tab.galleryIndex];
+  const curIdx = curItem ? items.findIndex((i) => i.path === curItem.path) : 0;
+  const start = curIdx >= 0 ? curIdx : 0;
+  const ordered = [...items.slice(start), ...items.slice(0, start)].map((i) => i.path);
+  openExternal(ordered[0], "svxiv", ordered);
+}
+
+let galleryStageSeq = 0;
+async function renderGalleryStage() {
+  const seq = ++galleryStageSeq;
+  const tab = activeTab();
+  const stage = document.getElementById("gallery-stage");
+  if (!stage) return;
+
+  const items = getFilteredGalleryItems();
+  if (!items.length) {
+    setGalleryView("grid");
+    return;
+  }
+  tab.galleryIndex = clampIndex(tab.galleryIndex, items.length);
+  const item = items[tab.galleryIndex];
+  const isMarked = tab.marked.includes(item.path);
+  const atFirst = tab.galleryIndex === 0;
+  const atLast = tab.galleryIndex === items.length - 1;
+  const zoomPct = Math.round((tab.galleryZoom || 1) * 100);
+
+  stage.innerHTML = `
+    <div class="gallery-stage-bar">
+      <div class="gallery-stage-title">
+        <span class="pill accent">${tab.galleryIndex + 1} / ${items.length}</span>
+        ${fileIcon(item)}
+        <span class="gallery-stage-path" title="${esc(item.path)}">${esc(item.rel_path)}</span>
+        <span id="stage-meta-info" class="muted">${fmtBytes(item.size_bytes)}</span>
+        ${isMarked ? '<span class="pill mark">★ Marked</span>' : ""}
+      </div>
+      <div class="toolbar-group">
+        <button id="stage-prev" class="tool-btn" ${atFirst ? "disabled" : ""} title="Previous (h / k / ←)">← Prev</button>
+        <button id="stage-next" class="tool-btn" ${atLast ? "disabled" : ""} title="Next (l / j / →)">Next →</button>
+        <span class="sep"></span>
+        <button id="stage-zoom-out" class="tool-btn" title="Zoom out (-)">−</button>
+        <button id="stage-zoom-val" class="tool-btn" title="Reset zoom (0)">${zoomPct}%</button>
+        <button id="stage-zoom-in" class="tool-btn" title="Zoom in (+)">+</button>
+        <span id="stage-svg-controls" class="toolbar-group"></span>
+        <span class="sep"></span>
+        <button id="stage-mark-btn" class="tool-btn ${isMarked ? "accent" : ""}" title="Toggle mark (Space)">${isMarked ? "★ Unmark" : "☆ Mark"}</button>
+        <button id="stage-files-btn" class="tool-btn" title="Reveal in 3-column Files">Files</button>
+        <button id="stage-svxiv-btn" class="tool-btn" title="Open gallery in standalone svxiv (O)">svxiv</button>
+        <button id="stage-grid-btn" class="tool-btn accent" title="Back to Contact Sheet (Enter / Esc)">Grid (Enter)</button>
+      </div>
+    </div>
+    <div class="gallery-stage-canvas" id="stage-canvas">
+      <button id="stage-edge-prev" class="gallery-stage-nav is-prev" ${atFirst ? "disabled" : ""} title="Previous (h / ←)">‹</button>
+      <div class="gallery-stage-zoom-wrap" style="--stage-zoom:${tab.galleryZoom || 1}">
+        <div class="empty-box">Loading ${esc(item.name)}...</div>
+      </div>
+      <button id="stage-edge-next" class="gallery-stage-nav is-next" ${atLast ? "disabled" : ""} title="Next (l / →)">›</button>
+    </div>
+  `;
+
+  document.getElementById("stage-prev")?.addEventListener("click", () => moveSelection(-1));
+  document.getElementById("stage-next")?.addEventListener("click", () => moveSelection(1));
+  document.getElementById("stage-edge-prev")?.addEventListener("click", () => moveSelection(-1));
+  document.getElementById("stage-edge-next")?.addEventListener("click", () => moveSelection(1));
+  document.getElementById("stage-zoom-out")?.addEventListener("click", () => setGalleryZoom((tab.galleryZoom || 1) - 0.25));
+  document.getElementById("stage-zoom-in")?.addEventListener("click", () => setGalleryZoom((tab.galleryZoom || 1) + 0.25));
+  document.getElementById("stage-zoom-val")?.addEventListener("click", () => setGalleryZoom(1));
+  document.getElementById("stage-mark-btn")?.addEventListener("click", () => {
+    toggleMark(item.path);
+    syncGalleryTileMarks();
+    renderGalleryStage();
+  });
+  document.getElementById("stage-files-btn")?.addEventListener("click", () =>
+    navigateTo(parentPath(item.path), { mode: "files", selectPath: item.path })
+  );
+  document.getElementById("stage-svxiv-btn")?.addEventListener("click", openGalleryInSvxiv);
+  document.getElementById("stage-grid-btn")?.addEventListener("click", () => setGalleryView("grid"));
+
+  const wrap = stage.querySelector(".gallery-stage-zoom-wrap");
+  const canvas = document.getElementById("stage-canvas");
+  canvas?.addEventListener("dblclick", (e) => {
+    if (e.target.closest("button, input, video, audio")) return;
+    setGalleryView("grid");
+  });
+
+  if (item.media_type === "raster") {
+    const img = document.createElement("img");
+    img.className = "gallery-stage-img";
+    img.alt = item.name;
+    img.onload = () => {
+      if (seq !== galleryStageSeq) return;
+      const metaEl = document.getElementById("stage-meta-info");
+      if (metaEl) metaEl.textContent = `${img.naturalWidth} × ${img.naturalHeight} px · ${fmtBytes(item.size_bytes)}`;
+    };
+    img.onerror = () => {
+      if (seq !== galleryStageSeq) return;
+      wrap.innerHTML = '<div class="empty-box">Unable to load raster image</div>';
+    };
+    wrap.innerHTML = "";
+    wrap.appendChild(img);
+    img.src = `/api/raw?path=${encodeURIComponent(item.path)}`;
+    return;
+  }
+
+  if (item.media_type === "svg") {
+    try {
+      let pData = svgPreviewCache.get(item.path);
+      if (!pData) {
+        pData = await apiGet(`/api/preview?path=${encodeURIComponent(item.path)}`);
+        svgPreviewCache.set(item.path, pData);
+      }
+      if (seq !== galleryStageSeq) return;
+      const vb = pData.meta?.viewbox ? pData.meta.viewbox.join(" ") : "auto";
+      const metaEl = document.getElementById("stage-meta-info");
+      if (metaEl) {
+        metaEl.innerHTML = `<span class="pill accent">${esc(pData.profile || "svg")}</span> ${fmtBytes(pData.size_bytes)} · vb(${esc(vb)})`;
+      }
+      const svgCtrls = document.getElementById("stage-svg-controls");
+      if (svgCtrls && pData.paired_url) {
+        svgCtrls.innerHTML = `
+          <button id="stage-fac-btn" class="tool-btn ${state.showFacsimile ? "is-on" : ""}" title="Toggle paired facsimile underlay (o)">Facsimile</button>
+          <input id="stage-fac-opacity" class="gallery-stage-slider" type="range" min="0" max="1" step="0.05" value="${state.facsimileOpacity}" title="Facsimile opacity" />
+        `;
+        document.getElementById("stage-fac-btn")?.addEventListener("click", () => {
+          state.showFacsimile = !state.showFacsimile;
+          renderGalleryStage();
+        });
+        document.getElementById("stage-fac-opacity")?.addEventListener("input", (e) => {
+          state.facsimileOpacity = Number(e.target.value);
+          const under = wrap.querySelector(".facsimile-underlay");
+          if (under) under.style.opacity = String(state.facsimileOpacity);
+        });
+      }
+      wrap.innerHTML = `
+        ${pData.paired_url && state.showFacsimile ? `<img class="facsimile-underlay" src="${esc(pData.paired_url)}" style="opacity:${state.facsimileOpacity}" alt="facsimile" />` : ""}
+        <div id="gallery-stage-svg-host" class="svg-shadow-host"></div>
+      `;
+      await mountSvgIntoShadow(document.getElementById("gallery-stage-svg-host"), pData);
+    } catch (err) {
+      if (seq !== galleryStageSeq) return;
+      wrap.innerHTML = `<div class="empty-box">SVG preview failed: ${esc(err.message)}</div>`;
+    }
+    return;
+  }
+
+  if (item.media_type === "video" || item.media_type === "audio") {
+    const tag = item.media_type === "video" ? "video" : "audio";
+    const rawUrl = `/api/raw?path=${encodeURIComponent(item.path)}`;
+    wrap.innerHTML = `<${tag} class="gallery-stage-media" controls autoplay src="${esc(rawUrl)}"></${tag}>`;
+    return;
+  }
+
+  if (item.path.toLowerCase().endsWith(".pdf")) {
+    const rawUrl = `/api/raw?path=${encodeURIComponent(item.path)}`;
+    wrap.innerHTML = `<iframe class="gallery-stage-pdf" src="${esc(rawUrl)}" title="${esc(item.name)}"></iframe>`;
+    return;
+  }
+
+  wrap.innerHTML = `<div class="empty-box">${esc(item.rel_path)} (${esc(item.media_type)}) — press <kbd>e</kbd> to edit or click Files</div>`;
 }
 
 function renderGalleryGrid() {
@@ -2959,13 +3211,8 @@ function renderGalleryGrid() {
       }
     });
     tile.addEventListener("dblclick", () => {
-      if (item.media_type === "svg" || item.media_type === "raster") {
-        openExternal(item.path, "svxiv");
-      } else if (item.media_type === "video" || item.media_type === "audio") {
-        openExternal(item.path, "mpv");
-      } else {
-        navigateTo(parentPath(item.path), { mode: "files", selectPath: item.path });
-      }
+      tab.galleryIndex = idx;
+      setGalleryView("single");
     });
     grid.appendChild(tile);
 
@@ -3136,7 +3383,7 @@ function getSelectedPathsForOp() {
     const cur = items[tab.selectedIndex];
     if (cur) return [cur.path];
   } else if (tab.mode === "gallery") {
-    const items = state.mediaData?.items || [];
+    const items = getFilteredGalleryItems();
     const cur = items[tab.galleryIndex];
     if (cur) return [cur.path];
   }
@@ -3523,7 +3770,8 @@ function cycleSvgTheme() {
   if (tab.mode === "files" && state.previewData?.kind === "svg") {
     renderMillerPreview(document.getElementById("col-preview"), state.previewData);
   } else if (tab.mode === "gallery") {
-    renderGalleryGrid();
+    if (tab.galleryView === "single") renderGalleryStage();
+    else renderGalleryGrid();
   }
 }
 
@@ -3864,6 +4112,11 @@ function handleKeydown(e) {
       closeAllModals();
       return;
     }
+    if (activeTab().mode === "gallery" && activeTab().galleryView === "single") {
+      e.preventDefault();
+      setGalleryView("grid");
+      return;
+    }
     const fbar = document.getElementById("filter-bar");
     if (!fbar.hidden) {
       fbar.hidden = true;
@@ -4056,6 +4309,28 @@ function handleKeydown(e) {
       if (tab.mode === "files" && state.previewData?.kind === "svg") {
         state.showFacsimile = !state.showFacsimile;
         renderMillerPreview(document.getElementById("col-preview"), state.previewData);
+      } else if (tab.mode === "gallery" && tab.galleryView === "single") {
+        state.showFacsimile = !state.showFacsimile;
+        renderGalleryStage();
+      }
+      break;
+    case "+":
+    case "=":
+      if (tab.mode === "gallery" && tab.galleryView === "single") {
+        e.preventDefault();
+        setGalleryZoom((tab.galleryZoom || 1) + 0.25);
+      }
+      break;
+    case "-":
+      if (tab.mode === "gallery" && tab.galleryView === "single") {
+        e.preventDefault();
+        setGalleryZoom((tab.galleryZoom || 1) - 0.25);
+      }
+      break;
+    case "0":
+      if (tab.mode === "gallery" && tab.galleryView === "single") {
+        e.preventDefault();
+        setGalleryZoom(1);
       }
       break;
     case ".":
@@ -4067,12 +4342,18 @@ function handleKeydown(e) {
       break;
     case "j":
     case "ArrowDown":
+      e.preventDefault();
+      moveSelection(tab.mode === "gallery" && tab.galleryView !== "single" ? galleryColumnCount() : 1);
+      break;
     case "n":
       e.preventDefault();
       moveSelection(1);
       break;
     case "k":
     case "ArrowUp":
+      e.preventDefault();
+      moveSelection(tab.mode === "gallery" && tab.galleryView !== "single" ? -galleryColumnCount() : -1);
+      break;
     case "N":
       e.preventDefault();
       moveSelection(-1);
@@ -4105,7 +4386,11 @@ function handleKeydown(e) {
     case "h":
     case "ArrowLeft":
       e.preventDefault();
-      navigateTo(parentPath(tab.path), { selectPath: tab.path });
+      if (tab.mode === "gallery") {
+        moveSelection(-1);
+      } else {
+        navigateTo(parentPath(tab.path), { selectPath: tab.path });
+      }
       break;
     case "H":
       e.preventDefault();
@@ -4125,6 +4410,13 @@ function handleKeydown(e) {
       break;
     case "l":
     case "ArrowRight":
+      e.preventDefault();
+      if (tab.mode === "gallery") {
+        moveSelection(1);
+      } else {
+        activateSelection();
+      }
+      break;
     case "Enter":
       e.preventDefault();
       activateSelection();
@@ -4173,7 +4465,11 @@ function handleKeydown(e) {
       break;
     case "O":
       e.preventDefault();
-      openExternal(getSelectedPathsForOp()[0] || tab.path, "svxiv", getSelectedPathsForOp());
+      if (tab.mode === "gallery") {
+        openGalleryInSvxiv();
+      } else {
+        openExternal(getSelectedPathsForOp()[0] || tab.path, "svxiv", getSelectedPathsForOp());
+      }
       break;
     case "1":
     case "2":
@@ -4369,8 +4665,7 @@ function activateSelection() {
       }
     }
   } else if (tab.mode === "gallery") {
-    const item = getFilteredGalleryItems()[tab.galleryIndex];
-    if (item) openExternal(item.path, "svxiv");
+    toggleGalleryView();
   }
 }
 
@@ -4388,8 +4683,13 @@ function markSelection() {
     const item = items[tab.galleryIndex];
     if (!item) return;
     toggleMark(item.path);
-    tab.galleryIndex = clampIndex(tab.galleryIndex + 1, items.length);
-    renderGalleryGrid();
+    syncGalleryTileMarks();
+    if (tab.galleryView === "single") {
+      renderGalleryStage();
+    } else {
+      tab.galleryIndex = clampIndex(tab.galleryIndex + 1, items.length);
+      updateGallerySelection();
+    }
   }
 }
 
@@ -4397,8 +4697,10 @@ function applyLocalFilter() {
   const tab = activeTab();
   renderChrome(state.inspectData?.context || state.listData?.context);
   if (tab.mode === "files") renderMillerColumns();
-  else if (tab.mode === "gallery") renderGalleryGrid();
-  else if (tab.mode === "todos") renderTodosList();
+  else if (tab.mode === "gallery") {
+    renderGalleryGrid();
+    if (tab.galleryView === "single") renderGalleryStage();
+  } else if (tab.mode === "todos") renderTodosList();
   else if (tab.mode === "dashboard" && state.inspectData?.context?.level === "org") {
     renderOrgDashboard(document.getElementById("dashboard-view"), state.inspectData);
   }
@@ -4475,11 +4777,9 @@ function bindListeners() {
     clearTimeout(patTimer);
     patTimer = setTimeout(() => loadGalleryView(), 220);
   });
+  document.getElementById("btn-gallery-toggle").addEventListener("click", toggleGalleryView);
   document.getElementById("btn-gallery-theme").addEventListener("click", cycleSvgTheme);
-  document.getElementById("btn-gallery-svxiv").addEventListener("click", () => {
-    const paths = activeTab().marked.length ? activeTab().marked : [activeTab().path];
-    openExternal(paths[0], "svxiv", paths);
-  });
+  document.getElementById("btn-gallery-svxiv").addEventListener("click", openGalleryInSvxiv);
   document.getElementById("btn-gallery-pin").addEventListener("click", promptPinFocus);
 
   // Filter bar

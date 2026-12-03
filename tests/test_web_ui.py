@@ -252,8 +252,18 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
                     const imgs = Array.from(document.querySelectorAll('.gallery-tile-preview img'));
                     const loadedImgs = imgs.filter(i => i.complete && i.naturalWidth > 0).length;
                     const svgHosts = document.querySelectorAll('.gallery-tile-preview .svg-shadow-host').length;
+
+                    // Test Enter toggling Grid -> Single-Image Stage, stepping with 'l', and toggling back
+                    const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                    press('Enter');
+                    const stageOpen = !document.getElementById('gallery-stage').hidden && document.getElementById('gallery-grid').hidden;
+                    press('l');
+                    const stageCounter = document.querySelector('#gallery-stage .pill.accent')?.textContent?.trim() || '';
+                    press('Enter');
+                    const backToGrid = document.getElementById('gallery-stage').hidden && !document.getElementById('gallery-grid').hidden;
+
                     document.getElementById('btn-palette').click();
-                    return { tiles: tiles.length, imgs: imgs.length, loadedImgs, svgHosts };
+                    return { tiles: tiles.length, imgs: imgs.length, loadedImgs, svgHosts, stageOpen, stageCounter, backToGrid };
                 })()""",
                 _after_step4,
             )
@@ -341,6 +351,9 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
     assert results["gallery"]["tiles"] == 2
     assert results["gallery"]["loadedImgs"] >= 1
     assert results["gallery"]["svgHosts"] >= 1
+    assert results["gallery"]["stageOpen"] is True
+    assert results["gallery"]["stageCounter"] == "2 / 2"
+    assert results["gallery"]["backToGrid"] is True
     assert results["palette"]["paletteVisible"] is True
     assert results["palette"]["actionCount"] >= 1
     assert results["sibling"]["statusPath"].endswith("/kepler_demo")

@@ -1000,24 +1000,29 @@ kbd {
 }
 
 body[data-svg-theme="dark"] .svg-stage-box,
-body[data-svg-theme="dark"] .gallery-tile-preview {
+body[data-svg-theme="dark"] .gallery-tile-preview,
+body[data-svg-theme="dark"] .gallery-stage-canvas {
   background: #1e1e20;
 }
 
 body[data-svg-theme="light"] .svg-stage-box,
 body[data-svg-theme="light"] .gallery-tile-preview,
+body[data-svg-theme="light"] .gallery-stage-canvas,
 body[data-svg-theme="print"] .svg-stage-box,
-body[data-svg-theme="print"] .gallery-tile-preview {
+body[data-svg-theme="print"] .gallery-tile-preview,
+body[data-svg-theme="print"] .gallery-stage-canvas {
   background: #ffffff;
 }
 
 body[data-svg-theme="parchment"] .svg-stage-box,
-body[data-svg-theme="parchment"] .gallery-tile-preview {
+body[data-svg-theme="parchment"] .gallery-tile-preview,
+body[data-svg-theme="parchment"] .gallery-stage-canvas {
   background: #f8f5ee;
 }
 
 body[data-svg-theme="checker"] .svg-stage-box,
-body[data-svg-theme="checker"] .gallery-tile-preview {
+body[data-svg-theme="checker"] .gallery-tile-preview,
+body[data-svg-theme="checker"] .gallery-stage-canvas {
   background-color: #2b2b2e;
   background-image:
     linear-gradient(45deg, #3a3a3f 25%, transparent 25%),
@@ -1342,6 +1347,149 @@ body[data-svg-theme="checker"] .gallery-tile-preview {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* In-Place Gallery Single-Image Stage (Enter Toggle) */
+.gallery-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ui-bg-deep);
+}
+
+.gallery-stage-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border);
+  flex-wrap: wrap;
+}
+
+.gallery-stage-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.gallery-stage-path {
+  font-weight: 700;
+  color: var(--ui-fg-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 44vw;
+}
+
+.gallery-stage-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 16px 48px;
+}
+
+.gallery-stage-zoom-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(var(--stage-zoom, 1));
+  transform-origin: center center;
+  transition: transform 0.08s ease-out;
+}
+
+.gallery-stage-zoom-wrap .svg-shadow-host {
+  width: 100%;
+  height: 100%;
+}
+
+.gallery-stage-zoom-wrap .facsimile-underlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gallery-stage-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.gallery-stage-media {
+  max-width: 96%;
+  max-height: 100%;
+  outline: none;
+  border-radius: 6px;
+}
+
+.gallery-stage-pdf {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.gallery-stage-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 34px;
+  height: 58px;
+  border-radius: 6px;
+  border: 1px solid var(--ui-border);
+  background: rgba(23, 23, 25, 0.72);
+  color: var(--ui-fg-strong);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.45;
+  transition: opacity 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.gallery-stage-nav:hover:not(:disabled) {
+  opacity: 1;
+  border-color: var(--ui-accent);
+  background: rgba(23, 23, 25, 0.94);
+  color: var(--ui-accent);
+}
+
+.gallery-stage-nav:disabled {
+  opacity: 0.14;
+  cursor: default;
+}
+
+.gallery-stage-nav.is-prev {
+  left: 10px;
+}
+
+.gallery-stage-nav.is-next {
+  right: 10px;
+}
+
+.gallery-stage-slider {
+  width: 72px;
+  accent-color: var(--ui-accent);
+  vertical-align: middle;
 }
 
 /* Git & Todos Views */

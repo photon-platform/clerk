@@ -103,12 +103,14 @@
         </div>
         <div class="toolbar-group">
           <span id="gallery-stats" class="pill">0 items</span>
+          <button id="btn-gallery-toggle" class="tool-btn" title="Toggle Single-Image Stage ↔ Contact Sheet (Enter)">Stage (Enter)</button>
           <button id="btn-gallery-theme" class="tool-btn" title="Cycle SVG theme (t)">Theme: dark</button>
-          <button id="btn-gallery-svxiv" class="tool-btn accent" title="Open marked or current dir in svxiv">Open in svxiv</button>
+          <button id="btn-gallery-svxiv" class="tool-btn accent" title="Open marked or gallery list in standalone svxiv (O)">Open in svxiv</button>
           <button id="btn-gallery-pin" class="tool-btn" title="Pin marked assets to AI Focus (P)">Pin to AI</button>
         </div>
       </div>
       <div id="gallery-grid"></div>
+      <div id="gallery-stage" class="gallery-stage" hidden></div>
     </section>
 
     <!-- 4. Git Status & Diff View -->
@@ -227,7 +229,8 @@
         <div><kbd>zh</kbd> / <kbd>.</kbd> / <kbd>Ctrl+H</kbd> Hidden files · <kbd>z_</kbd>/<kbd>z0</kbd>/<kbd>zz</kbd> Flatten · <kbd>R</kbd>/<kbd>Ctrl+R</kbd> Reload</div>
         <div><kbd>/</kbd> / <kbd>f</kbd> Live filter · <kbd>n</kbd>/<kbd>N</kbd> Next/prev · <kbd>Esc</kbd> Clear filter or chord</div>
         <div><kbd>e</kbd>/<kbd>E</kbd> nvim · <kbd>S</kbd> Terminal · <kbd>O</kbd> svxiv · <kbd>r</kbd> Default opener</div>
-        <div><kbd>t</kbd> SVG theme · <kbd>o</kbd> Facsimile underlay · <kbd>:</kbd> / <kbd>Ctrl+P</kbd> Command Palette</div>
+        <div><kbd>Enter</kbd> Gallery Grid ↔ Stage · <kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> Stage zoom · <kbd>t</kbd> SVG theme · <kbd>o</kbd> Facsimile</div>
+        <div><kbd>:</kbd> / <kbd>Ctrl+P</kbd> Command Palette · <kbd>?</kbd> / <kbd>F1</kbd> Keyboard Reference</div>
       </div>
     </div>
   </div>
