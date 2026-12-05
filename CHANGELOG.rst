@@ -1,6 +1,18 @@
 changelog
 =========
 
+0.4.1
+-----
+*2026-12-05*
+
+**added**
+
+- **Chordulator Studio Managed Service**: Registered ``chordulator-studio`` (``harmonic-resonance/chordulator`` on ``http://127.0.0.1:7788``, ``org.photon.ChordulatorStudio``) in ``config._builtin_ecosystem_services`` and service tests.
+
+**fixed**
+
+- **Audio Playback Control (`mpv` & Embedded Media)**: Passed ``--force-window=yes --player-operation-mode=pseudo-gui`` to all ``mpv`` launchers (``config.py``, ``launchers.py``, ``media.py``) so audio files always open a visible playback window instead of running headless in the background; added ``stopEmbeddedMedia()`` in ``clerk.js`` to pause and reset HTML5 ``<audio>``/``<video>`` elements on Gallery Stage close, mode/folder changes, and tab switches; removed surprise ``autoplay`` from ``#gallery-stage``.
+
 0.4.0
 -----
 *2026-12-03*

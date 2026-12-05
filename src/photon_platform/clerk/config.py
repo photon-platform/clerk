@@ -559,6 +559,38 @@ def _builtin_ecosystem_services(cfg: ClerkConfig) -> list[ServiceSpec]:
             )
         )
 
+    # 5. Chordulator Studio (Harmonic Resonance accompaniment & synced teleprompter on port 7788)
+    chord_dir = ws / "harmonic-resonance" / "chordulator"
+    if chord_dir.is_dir():
+        chord_icon = (
+            chord_dir
+            / "src"
+            / "harmonic_resonance"
+            / "chordulator"
+            / "web"
+            / "static"
+            / "icon.svg"
+        )
+        specs.append(
+            ServiceSpec(
+                id="chordulator-studio",
+                title="Chordulator Studio",
+                command=(
+                    str(chord_dir / "studio.sh"),
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "7788",
+                ),
+                host="127.0.0.1",
+                port=7788,
+                working_dir=chord_dir,
+                icon=str(chord_icon) if chord_icon.is_file() else None,
+                app_id="org.photon.ChordulatorStudio",
+                auto_start=True,
+            )
+        )
+
     return specs
 
 

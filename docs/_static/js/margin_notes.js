@@ -35,9 +35,25 @@
         items.push(el);
       } else {
         el.style.transform = '';
+        if (el.classList.contains('margin-note')) {
+          el.style.top = '';
+        }
       }
     }
     return items;
+  }
+
+  function alignInlineMarginNote(note) {
+    var wrap = note.parentElement;
+    if (!wrap || !wrap.classList.contains('margin-note-wrap')) return;
+    var anchor = wrap.querySelector('.margin-toggle');
+    var parent = note.offsetParent;
+    if (!anchor || !parent) return;
+    var aRect = anchor.getBoundingClientRect();
+    var pRect = parent.getBoundingClientRect();
+    if (aRect.height === 0 && aRect.top === 0) return;
+    var tweak = anchor.classList.contains('is-custom-mark') ? 4 : 2;
+    note.style.top = Math.max(0, Math.round(aRect.top - pRect.top + tweak)) + 'px';
   }
 
   function layoutMarginRail() {
@@ -57,9 +73,12 @@
     root.style.removeProperty('padding-bottom');
     if (!items.length) return;
 
-    // 1. Reset prior collision shifts so we measure true natural anchor positions
+    // 1. Reset prior collision shifts & snap inline marginalia to their exact anchor line
     for (var i = 0; i < items.length; i++) {
       items[i].style.transform = '';
+      if (items[i].classList.contains('margin-note')) {
+        alignInlineMarginNote(items[i]);
+      }
     }
 
     // 2. Measure natural top/height in document coordinates and sort top-to-bottom
