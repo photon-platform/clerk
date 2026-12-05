@@ -28,7 +28,11 @@ import {
   stopRepoFolio,
   openExternal,
 } from "../actions.js";
-import { renderSrcDashboard, renderDocsrcDashboard } from "./explorers.js";
+import {
+  renderSrcDashboard,
+  renderDocsrcDashboard,
+  renderResourcesDashboard,
+} from "./explorers.js";
 
 // ---- 1. Adaptive Dashboard View ----
 export async function loadDashboardView({ refresh = false } = {}) {
@@ -57,6 +61,9 @@ export async function loadDashboardView({ refresh = false } = {}) {
   } else if (level === "subtree" && data.context?.subtree === "docsrc" && data.repo) {
     const tree = await apiGet(`/api/tree/docsrc?path=${encodeURIComponent(tab.path)}`);
     renderDocsrcDashboard(container, data, tree);
+  } else if (level === "subtree" && data.context?.subtree === "resources" && data.repo) {
+    const tree = await apiGet(`/api/tree/resources?path=${encodeURIComponent(tab.path)}`);
+    renderResourcesDashboard(container, data, tree);
   } else if (data.repo) {
     renderRepoDashboard(container, data);
   } else {

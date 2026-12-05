@@ -12,25 +12,22 @@ def get_frontmatter_and_content(file_path: Path) -> tuple[dict, str]:
     """
     try:
         text = file_path.read_text()
-    except Exception:
+    except (OSError, UnicodeDecodeError):
         return {}, ""
 
     frontmatter = {}
     content = text
 
     if file_path.suffix == ".md" and text.startswith("---"):
-        try:
-            parts = text.split("---", 2)
-            if len(parts) >= 3:
-                frontmatter_str = parts[1]
-                content = parts[2].strip()
-                
-                for line in frontmatter_str.strip().split('\n'):
-                    if ':' in line:
-                        key, value = line.split(':', 1)
-                        frontmatter[key.strip()] = value.strip()
-        except Exception:
-            pass
+        parts = text.split("---", 2)
+        if len(parts) >= 3:
+            frontmatter_str = parts[1]
+            content = parts[2].strip()
+
+            for line in frontmatter_str.strip().split('\n'):
+                if ':' in line:
+                    key, value = line.split(':', 1)
+                    frontmatter[key.strip()] = value.strip()
     elif file_path.suffix == ".rst":
         # Parse RST field lists at the top
         lines = text.splitlines()
@@ -80,15 +77,13 @@ def get_todos(base_path: Path) -> dict[str, list[dict]]:
         # OR if we are in a 'todos' directory (org level)
         # We look for files ending in .md
         
-        is_todo_dir = False
-        if root_path.name == "todos":
-            # Check parent to see context
-            if root_path.parent.name == "docsrc" or "PROJECTS" in str(root_path):
-                 is_todo_dir = True
-                 
+        is_todo_dir = root_path.name == "todos" and (
+            root_path.parent.name == "docsrc" or "PROJECTS" in str(root_path)
+        )
+
         if is_todo_dir:
             for file in files:
-                if file.endswith(".md") or file.endswith(".rst"):
+                if file.endswith((".md", ".rst")):
                     file_path = root_path / file
                     frontmatter, content = get_frontmatter_and_content(file_path)
                     
@@ -97,7 +92,7 @@ def get_todos(base_path: Path) -> dict[str, list[dict]]:
                         order = frontmatter.get('order', '999')
                         try:
                             order = int(order)
-                        except:
+                        except (TypeError, ValueError):
                             order = 999
                             
                         # Determine project name relative to base_path

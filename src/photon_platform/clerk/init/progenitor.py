@@ -10,7 +10,6 @@ from typing import Any
 
 import yaml
 from jinja2 import Environment, PackageLoader, StrictUndefined
-
 from photon_platform.clerk.build.modulator import Modulator
 
 ARCHETYPES: tuple[str, ...] = ("code", "codex", "catalog")

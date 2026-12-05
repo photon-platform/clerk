@@ -1,3 +1,4 @@
+import contextlib
 import subprocess
 from pathlib import Path
 
@@ -109,10 +110,8 @@ class DashboardPanel(Static):
                 stats["src_files"] = len(src_files)
                 loc = 0
                 for f in src_files:
-                    try:
-                        with open(f, "r", errors="ignore") as fp:
-                            loc += sum(1 for line in fp if line.strip())
-                    except: pass
+                    with contextlib.suppress(OSError), open(f, errors="ignore") as fp:
+                        loc += sum(1 for line in fp if line.strip())
                 stats["src_loc"] = loc
             
             # Doc stats
@@ -135,24 +134,22 @@ class DashboardPanel(Static):
                 if matches:
                     f = matches[0]
                     if f.suffix == ".py":
-                        try:
+                        with contextlib.suppress(OSError, SyntaxError, UnicodeDecodeError):
                             import ast
                             tree = ast.parse(f.read_text())
                             for node in ast.walk(tree):
                                 if isinstance(node, ast.ClassDef): previews.append(f"󰌗 {node.name}")
                                 elif isinstance(node, ast.FunctionDef): previews.append(f"󰊕 {node.name}")
                                 if len(previews) >= 8: break
-                        except: pass
                     elif f.suffix in [".rst", ".md"]:
-                        try:
+                        with contextlib.suppress(OSError, UnicodeDecodeError):
                             import re
                             titles = re.findall(r"^(?:#|==+)\s*(.*)", f.read_text(), re.MULTILINE)
                             previews = [f"󰈙 {t}" for t in titles[:8]]
-                        except: pass
                     if previews: break
             stats["previews"] = previews
                 
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
             stats["error"] = str(e)
             
         return stats

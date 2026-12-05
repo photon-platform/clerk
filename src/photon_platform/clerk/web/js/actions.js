@@ -7,6 +7,7 @@ import {
   isPhotonApp,
   showToast,
   showConsoleOutput,
+  startStreamingConsole,
 } from "./state.js";
 import {
   activeTab,
@@ -16,19 +17,43 @@ import {
 
 export async function runRegisteredAction(actionId, params = {}, dryRun = false) {
   const tab = activeTab();
-  document.getElementById("status-info").textContent = `Running ${actionId}...`;
+  const statusEl = document.getElementById("status-info");
+  if (statusEl) statusEl.textContent = `Running ${actionId}...`;
   try {
-    const res = await apiPost("/api/actions/run", {
+    const res = await apiPost("/api/actions/run_stream", {
       path: tab.path,
       action_id: actionId,
       params,
       dry_run: dryRun,
     });
+    if (res.streaming && res.run_id) {
+      startStreamingConsole(res.run_id, actionId);
+      return await new Promise((resolve) => {
+        state.streamResolvers.set(res.run_id, resolve);
+      });
+    }
     showConsoleOutput(res);
     showToast(`${actionId}: ${res.ok ? "ok" : "failed"}`, { variant: res.ok ? "ok" : "err" });
-    document.getElementById("status-info").textContent = `${actionId} done`;
+    if (statusEl) statusEl.textContent = `${actionId} done`;
+    return res;
   } catch (err) {
     showToast(`Action error: ${err.message}`, { variant: "err" });
+    return null;
+  }
+}
+
+export async function cancelActiveAction() {
+  const runId = state.activeStreamRunId;
+  if (!runId) return;
+  const stopBtn = document.getElementById("btn-console-stop");
+  if (stopBtn) stopBtn.disabled = true;
+  try {
+    const res = await apiPost(`/api/actions/cancel/${encodeURIComponent(runId)}`, {});
+    if (res.cancelled) {
+      showToast("Cancelling running action…", { ttl: 2000 });
+    }
+  } catch (err) {
+    showToast(`Cancel failed: ${err.message}`, { variant: "err" });
   }
 }
 

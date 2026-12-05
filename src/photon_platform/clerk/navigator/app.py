@@ -1,10 +1,13 @@
 """
 Clerk Navigator Application.
 """
+import contextlib
 from pathlib import Path
+from typing import ClassVar
 
 from textual.app import App, ComposeResult
 from textual.containers import Container
+from textual.css.query import QueryError
 from textual.widgets import Footer, Header
 
 from ..context import Context
@@ -16,7 +19,7 @@ class ClerkNavigator(App):
     """A context-sensitive navigation TUI for the PHOTON platform."""
     
     CSS_PATH = "navigator.tcss"
-    BINDINGS = [
+    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
         ("q", "quit", "Quit"),
         (".", "toggle_hidden", "Hidden Files"),
         ("F", "set_file_view", "File View"),
@@ -46,10 +49,8 @@ class ClerkNavigator(App):
         if hasattr(self.screen, "refresh_view"):
             await self.screen.refresh_view()
             # In File view, focus the current table
-            try:
+            with contextlib.suppress(QueryError):
                 self.screen.query_one("#current-table").focus()
-            except Exception:
-                pass
 
     async def action_set_dashboard_view(self) -> None:
         self.view_mode = "dashboard"
@@ -60,10 +61,8 @@ class ClerkNavigator(App):
         if hasattr(self.screen, "refresh_view"):
             await self.screen.refresh_view()
             # In Dashboard view, focus the parent table
-            try:
+            with contextlib.suppress(QueryError):
                 self.screen.query_one("#parent-table").focus()
-            except Exception:
-                pass
 
     def compose(self) -> ComposeResult:
         # Initial class

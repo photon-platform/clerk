@@ -147,9 +147,22 @@
         <strong id="console-action-id">Action Output</strong>
         <span id="console-meta" class="muted"></span>
       </div>
-      <button id="btn-console-close" class="icon-btn" title="Close console">×</button>
+      <div class="toolbar-group">
+        <button id="btn-console-stop" class="tool-btn err" hidden title="Stop running command (SIGTERM)">■ Stop</button>
+        <button id="btn-console-close" class="icon-btn" title="Close console">×</button>
+      </div>
     </div>
     <pre id="console-output"></pre>
+  </section>
+
+  <!-- Sticky Audio Mini-Player Bar (always visible & 1-click stoppable while playing) -->
+  <section id="audio-bar" hidden>
+    <div class="audio-bar-info">
+      <span class="pill accent">♪ Playing</span>
+      <strong id="audio-bar-title"></strong>
+    </div>
+    <audio id="audio-bar-el" controls></audio>
+    <button id="btn-audio-stop" class="tool-btn err" title="Stop audio playback and close bar">■ Stop ×</button>
   </section>
 
   <!-- Status Bar -->

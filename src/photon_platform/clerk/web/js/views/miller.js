@@ -7,6 +7,7 @@ import {
   fmtBytes,
   showToast,
   stopEmbeddedMedia,
+  playInAudioBar,
 } from "../state.js";
 import { classifyFileVisual, fileIcon, fileNameClass } from "../icons.js";
 import { mountSvgIntoShadow, cycleSvgTheme } from "../svg.js";
@@ -298,13 +299,25 @@ export async function renderMillerPreview(pane, data) {
     pane.innerHTML = `
       <div class="preview-header">
         <div class="preview-title-group">${fileIcon(data)}<strong>${esc(data.name)}</strong> <span class="muted">${fmtBytes(data.size_bytes)}</span></div>
-        <button id="prev-mpv-pop" class="tool-btn accent">Open in mpv</button>
+        <div class="toolbar-group">
+          ${data.kind === "audio" ? `<button id="prev-audio-bar-btn" class="tool-btn ok" title="Play in persistent bottom Mini-Player">♪ Mini-Player</button>` : ""}
+          <button id="prev-mpv-pop" class="tool-btn accent">Open in mpv</button>
+        </div>
       </div>
       <div class="preview-body">
         <${tag} class="preview-media" controls src="${esc(data.raw_url)}"></${tag}>
       </div>
     `;
     document.getElementById("prev-mpv-pop")?.addEventListener("click", () => openExternal(data.path, "mpv"));
+    if (data.kind === "audio") {
+      document.getElementById("prev-audio-bar-btn")?.addEventListener("click", () =>
+        playInAudioBar(data.raw_url, data.name)
+      );
+      pane.querySelector("audio.preview-media")?.addEventListener("play", (ev) => {
+        ev.currentTarget.pause();
+        playInAudioBar(data.raw_url, data.name);
+      });
+    }
     return;
   }
 

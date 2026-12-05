@@ -3,6 +3,7 @@ PHOTON lister
 """
 from datetime import datetime
 from pathlib import Path
+from typing import ClassVar
 
 from jinja2 import Environment, PackageLoader
 from rich import print
@@ -17,7 +18,7 @@ LOG_TEMPLATE = 'log.rst.j2'
 class Lister(App):
     CSS_PATH = "logger.css"
     TITLE = "PHOTON • log lister"
-    BINDINGS = [
+    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
             ('ctrl+s', 'save', 'save'),
             ('ctrl+p', 'screenshot', 'screenshot'),
             ('ctrl+q', 'quit', 'quit'),
@@ -109,5 +110,5 @@ if __name__ == "__main__":
     print(reply)
 
     if reply:
-        subprocess.run(['vim', reply])
+        subprocess.run(['vim', reply], check=False)
 

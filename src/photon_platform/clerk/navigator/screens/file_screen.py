@@ -2,6 +2,7 @@
 Screen for file preview and agent actions.
 """
 from pathlib import Path
+from typing import ClassVar
 
 from rich.syntax import Syntax
 from textual.app import ComposeResult
@@ -13,7 +14,7 @@ from textual.widgets import Footer, Header, Static
 class FileScreen(Screen):
     """Provides a preview of a file and actions for coordination."""
     
-    BINDINGS = [
+    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
         ("h", "app.pop_screen", "Back"),
         ("j", "scroll_down", "Down"),
         ("k", "scroll_up", "Up"),
@@ -48,7 +49,7 @@ class FileScreen(Screen):
             lexer = Syntax.guess_lexer(str(self.file_path))
             syntax = Syntax(content, lexer, theme="monokai", line_numbers=True)
             self.query_one("#preview-content").update(syntax)
-        except Exception as e:
+        except (OSError, UnicodeDecodeError, ValueError) as e:
             self.query_one("#preview-content").update(f"Error loading preview: {e}")
 
     def action_edit_file(self) -> None:
@@ -56,7 +57,7 @@ class FileScreen(Screen):
         self.notify(f"Launching vim for {self.file_path.name}")
         import subprocess
         self.app.suspend_reporting()
-        subprocess.run(["vim", str(self.file_path)])
+        subprocess.run(["vim", str(self.file_path)], check=False)
         self.app.resume_reporting()
         self.update_preview()
 

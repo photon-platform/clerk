@@ -10,6 +10,7 @@ import {
   parentPath,
   clampIndex,
   stopEmbeddedMedia,
+  playInAudioBar,
 } from "../state.js";
 import { fileIcon } from "../icons.js";
 import {
@@ -311,6 +312,12 @@ export async function renderGalleryStage() {
     const tag = item.media_type === "video" ? "video" : "audio";
     const rawUrl = `/api/raw?path=${encodeURIComponent(item.path)}`;
     wrap.innerHTML = `<${tag} class="gallery-stage-media" controls src="${esc(rawUrl)}"></${tag}>`;
+    if (item.media_type === "audio") {
+      wrap.querySelector("audio.gallery-stage-media")?.addEventListener("play", (ev) => {
+        ev.currentTarget.pause();
+        playInAudioBar(rawUrl, item.name);
+      });
+    }
     return;
   }
 

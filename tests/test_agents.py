@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 from click.testing import CliRunner
-
 from photon_platform.clerk.agents import (
     check_status,
     discover_customizations,

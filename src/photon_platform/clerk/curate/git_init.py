@@ -27,7 +27,7 @@ def main():
 
     # Create remote GitHub repository using the GitHub CLI
     print("Creating remote GitHub repository...")
-    stdout, stderr = run_command(f"gh repo create {github_user}/{repo_name} --public")
+    _stdout, stderr = run_command(f"gh repo create {github_user}/{repo_name} --public")
     if stderr:
         print("Error:")
         print(stderr)

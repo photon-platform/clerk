@@ -1,18 +1,19 @@
+import contextlib
 from pathlib import Path
+from typing import ClassVar
 
+from photon_platform.clerk.navigator.widgets.dashboard import DashboardPanel
 from rich.syntax import Syntax
 from textual.app import ComposeResult
 from textual.containers import Container
 from textual.screen import Screen
 from textual.widgets import DataTable, Footer, Header, Static
 
-from photon_platform.clerk.navigator.widgets.dashboard import DashboardPanel
-
 
 class RepoScreen(Screen):
     """Lists files and directories within a repository with Miller columns."""
     
-    BINDINGS = [
+    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
         ("j", "move_down", "Down"),
         ("k", "move_up", "Up"),
         ("l", "select_item", "Open"),
@@ -97,7 +98,6 @@ class RepoScreen(Screen):
             # Use the current path to find the relevant project root for stats
             panel.update_repo_stats(path)
 
-        view_mode = getattr(self.app, "view_mode", "dashboard")
         show_hidden = getattr(self.app, "show_hidden", False)
         
         # List directories first, then files
@@ -139,10 +139,8 @@ class RepoScreen(Screen):
             # Highlight the current directory in the parent list
             if item == self.current_path:
                 p_table.add_row(f"> {label}")
-                try:
+                with contextlib.suppress(IndexError, ValueError):
                     p_table.move_cursor(row=i)
-                except Exception:
-                    pass
             else:
                 p_table.add_row(f"  {label}")
 
@@ -154,7 +152,7 @@ class RepoScreen(Screen):
             try:
                 sub_items = sorted([f.name for f in item.iterdir() if not f.name.startswith('.')][:20])
                 preview.update("\n".join([f" {n}" for n in sub_items]))
-            except Exception:
+            except OSError:
                 preview.update("Error reading directory")
         elif view_mode == "dashboard" and item.suffix == ".py":
              # Symbols view for Python
@@ -169,7 +167,7 @@ class RepoScreen(Screen):
                      elif isinstance(node, ast.FunctionDef):
                          symbols.append(f"󰊕 {node.name}")
                  preview.update("\n".join(symbols) or "No symbols found")
-             except Exception as e:
+             except (OSError, SyntaxError, UnicodeDecodeError) as e:
                  preview.update(f"Error parsing symbols: {e}")
         elif view_mode == "dashboard" and item.suffix in [".rst", ".md"]:
             # Title list for docs
@@ -178,7 +176,7 @@ class RepoScreen(Screen):
                 content = item.read_text()
                 titles = re.findall(r"^(?:#|==+)\s*(.*)", content, re.MULTILINE)
                 preview.update("\n".join([f"󰈙 {t}" for t in titles]) or "No titles found")
-            except Exception:
+            except (OSError, UnicodeDecodeError):
                 preview.update("Error parsing titles")
         else:
             try:
@@ -186,19 +184,20 @@ class RepoScreen(Screen):
                 lexer = Syntax.guess_lexer(str(item))
                 syntax = Syntax(content, lexer, theme="monokai")
                 preview.update(syntax)
-            except Exception:
+            except (OSError, UnicodeDecodeError, ValueError):
                 preview.update("Binary file or error reading")
 
     async def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
         if event.data_table.id == "current-table":
             if event.cursor_row < len(self.current_items):
                 self.update_preview(self.current_items[event.cursor_row])
-        elif event.data_table.id == "parent-table":
-            # In dashboard mode, we want the panel to show stats for the sibling project we are highlighting
-            if getattr(self.app, "view_mode", "file") == "dashboard":
-                if event.cursor_row < len(self.parent_items):
-                    panel = self.query_one("#dashboard-panel", DashboardPanel)
-                    panel.update_repo_stats(self.parent_items[event.cursor_row])
+        elif (
+            event.data_table.id == "parent-table"
+            and getattr(self.app, "view_mode", "file") == "dashboard"
+            and event.cursor_row < len(self.parent_items)
+        ):
+            panel = self.query_one("#dashboard-panel", DashboardPanel)
+            panel.update_repo_stats(self.parent_items[event.cursor_row])
 
     async def action_move_up(self) -> None:
         table = self.focused
@@ -299,11 +298,9 @@ class RepoScreen(Screen):
         target = self.repo_path / "src"
         if target.exists() and target.is_dir():
             # Try to find first __init__.py package
-            found = False
             for child in target.iterdir():
                 if child.is_dir() and (child / "__init__.py").exists():
                     target = child
-                    found = True
                     break
             
             await self.load_directory(target)

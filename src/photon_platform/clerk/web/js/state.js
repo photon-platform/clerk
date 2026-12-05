@@ -45,6 +45,8 @@ export const state = {
   chordTimer: null,
   modalOpen: null,
   inputConfirmFn: null,
+  activeStreamRunId: null,
+  streamResolvers: new Map(),
 };
 
 // Constructable CSSStyleSheet cache for Shadow DOM SVG rendering
@@ -178,8 +180,98 @@ export function showConsoleOutput(result) {
     lines.push(JSON.stringify(result.data, null, 2));
   }
   out.textContent = lines.filter(Boolean).join("\n\n") || "(no output)";
+  const stopBtn = document.getElementById("btn-console-stop");
+  if (stopBtn) stopBtn.hidden = true;
 }
 
+export function startStreamingConsole(runId, actionId) {
+  state.activeStreamRunId = runId;
+  const drawer = document.getElementById("console-drawer");
+  const dot = document.getElementById("console-status-dot");
+  const title = document.getElementById("console-action-id");
+  const meta = document.getElementById("console-meta");
+  const out = document.getElementById("console-output");
+  const stopBtn = document.getElementById("btn-console-stop");
+
+  drawer.hidden = false;
+  dot.className = "status-dot running";
+  title.textContent = actionId || "Running Action";
+  meta.textContent = "streaming…";
+  out.textContent = "";
+  if (stopBtn) {
+    stopBtn.hidden = false;
+    stopBtn.disabled = false;
+  }
+}
+
+export function handleActionStreamEvent(ev) {
+  if (!ev || !ev.run_id) return;
+  const drawer = document.getElementById("console-drawer");
+  const dot = document.getElementById("console-status-dot");
+  const meta = document.getElementById("console-meta");
+  const out = document.getElementById("console-output");
+  const stopBtn = document.getElementById("btn-console-stop");
+
+  if (ev.run_id === state.activeStreamRunId) {
+    if (drawer) drawer.hidden = false;
+    if (ev.chunk && out) {
+      out.textContent += ev.chunk;
+      out.scrollTop = out.scrollHeight;
+    }
+    if (ev.done) {
+      state.activeStreamRunId = null;
+      if (dot) dot.className = `status-dot ${ev.ok ? "ok" : "err"}`;
+      const parts = [];
+      if (ev.cancelled) parts.push("CANCELLED");
+      if (typeof ev.returncode === "number") parts.push(`exit=${ev.returncode}`);
+      if (ev.duration_ms) parts.push(`${Math.round(ev.duration_ms)} ms`);
+      if (meta) meta.textContent = parts.join(" · ");
+      if (stopBtn) stopBtn.hidden = true;
+      showToast(ev.summary || `${ev.action_id}: ${ev.ok ? "ok" : "failed"}`, {
+        variant: ev.ok ? "ok" : "err",
+      });
+      const statusEl = document.getElementById("status-info");
+      if (statusEl) statusEl.textContent = `${ev.action_id} ${ev.ok ? "done" : "failed"}`;
+    }
+  }
+
+  if (ev.done) {
+    const resolver = state.streamResolvers.get(ev.run_id);
+    if (resolver) {
+      state.streamResolvers.delete(ev.run_id);
+      resolver(ev);
+    }
+  }
+}
+
+export function playInAudioBar(rawUrl, title) {
+  const bar = document.getElementById("audio-bar");
+  const el = document.getElementById("audio-bar-el");
+  const lbl = document.getElementById("audio-bar-title");
+  if (!bar || !el) return;
+  stopEmbeddedMedia(document);
+  bar.hidden = false;
+  if (lbl) lbl.textContent = title || basename(rawUrl);
+  if (el.getAttribute("src") !== rawUrl) {
+    el.setAttribute("src", rawUrl);
+  }
+  el.play().catch(() => {});
+}
+
+export function stopAudioBar() {
+  const bar = document.getElementById("audio-bar");
+  const el = document.getElementById("audio-bar-el");
+  if (el) {
+    try {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    } catch {
+      // Ignore teardown errors
+    }
+  }
+  if (bar) bar.hidden = true;
+}
 
 export async function apiDelete(url) {
   const res = await fetch(url, { method: "DELETE" });
@@ -193,6 +285,7 @@ export async function apiDelete(url) {
 export function stopEmbeddedMedia(root = document) {
   if (!root) return;
   root.querySelectorAll("audio, video").forEach((el) => {
+    if (el.id === "audio-bar-el") return;
     try {
       el.pause();
       el.removeAttribute("src");
@@ -231,7 +324,9 @@ export async function copyTextToClipboard(text, label) {
 }
 
 export function spawnNewClerkWindow() {
-  const curUrl = `${window.location.origin}/#path=${encodeURIComponent(activeTab().path)}`;
+  const curTab = state.tabs.find((t) => t.id === state.activeTabId);
+  const targetPath = curTab?.path || state.projectsDir || "/";
+  const curUrl = `${window.location.origin}/#path=${encodeURIComponent(targetPath)}`;
   if (!postNativeBridge({ action: "new_window", url: curUrl })) {
     window.open(curUrl, "_blank");
   }

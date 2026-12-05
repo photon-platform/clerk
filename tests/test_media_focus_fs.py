@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 from click.testing import CliRunner
-
 from photon_platform.clerk.clerk import cli
 from photon_platform.clerk.focus import clear_focus, get_focus, list_focus_slots, set_focus
 from photon_platform.clerk.fs import (

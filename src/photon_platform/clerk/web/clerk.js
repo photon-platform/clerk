@@ -13,6 +13,8 @@ import {
   postNativeBridge,
   toggleFullscreen,
   showToast,
+  handleActionStreamEvent,
+  stopAudioBar,
 } from "./js/state.js";
 import { cycleSvgTheme } from "./js/svg.js";
 import {
@@ -28,7 +30,12 @@ import {
   updateClipboardIndicator,
   getSelectedPathsForOp,
 } from "./js/tabs.js";
-import { openExternal, setClipboard, pasteClipboard } from "./js/actions.js";
+import {
+  openExternal,
+  setClipboard,
+  pasteClipboard,
+  cancelActiveAction,
+} from "./js/actions.js";
 import {
   closeAllModals,
   promptRename,
@@ -165,6 +172,13 @@ function connectSSE() {
   es.addEventListener("todos_changed", () => {
     if (activeTab().mode === "todos") loadTodosView();
   });
+  es.addEventListener("action_stream", (ev) => {
+    try {
+      handleActionStreamEvent(JSON.parse(ev.data || "{}"));
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
   es.onerror = () => {
     dot.className = "sse-dot is-err";
     dot.title = "SSE reconnecting...";
@@ -288,10 +302,12 @@ function bindListeners() {
     applyLocalFilter();
   });
 
-  // Console & Modals
+  // Console, Audio Bar & Modals
   document.getElementById("btn-console-close").addEventListener("click", () => {
     document.getElementById("console-drawer").hidden = true;
   });
+  document.getElementById("btn-console-stop")?.addEventListener("click", cancelActiveAction);
+  document.getElementById("btn-audio-stop")?.addEventListener("click", stopAudioBar);
   document.getElementById("palette-input").addEventListener("input", () => {
     state.paletteIndex = 0;
     renderPaletteList();

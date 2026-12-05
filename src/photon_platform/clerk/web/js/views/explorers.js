@@ -664,3 +664,299 @@ export function renderDocsrcDashboard(container, data, tree) {
   renderNavList();
   if (selectedPath) openDocPreview(selectedPath);
 }
+
+// ---- Dedicated resources/ Archival & Codex Explorer ----
+export function renderResourcesDashboard(container, data, tree) {
+  const r = data.repo;
+  const subtrees = data.subtrees || [];
+  const docsrcEntry = subtrees.find((s) => s.name === "docsrc");
+  const caps = r.capabilities || [];
+  const hasFolio = caps.includes("folio_scans") || caps.includes("folio_review") || tree.has_folio_map;
+  const folioSess = tree.folio_session || data.folio_session || null;
+  const t = tree.totals || {};
+
+  const folios = tree.folios || [];
+  const editions = tree.editions || [];
+  const assets = tree.assets || [];
+
+  let activeSubtab = folios.length ? "folios" : editions.length ? "editions" : "assets";
+  let statusFilter = "all";
+  let filterText = "";
+  let selectedKey = null;
+
+  const isNested = Boolean(tree.rel_subpath);
+
+  container.innerHTML = `
+    <div class="explorer-shell">
+      <div class="explorer-top">
+        <div class="dash-header" style="margin-bottom:8px;">
+          <div class="dash-title-wrap">
+            ${r.medallion_path ? `<img class="dash-medallion" style="width:40px;height:40px;" src="/api/raw?path=${encodeURIComponent(r.medallion_path)}" alt="" />` : ""}
+            <div>
+              <h1 class="dash-title" style="font-size:16px;">
+                ${esc(r.name)} / <span style="color:#df82c8;">resources${tree.rel_subpath ? `/${esc(tree.rel_subpath)}` : ""}</span>
+                ${tree.has_folio_map ? '<span class="pill accent">folio_map</span>' : ""}
+              </h1>
+              <div class="pill-row" style="margin-top:4px;">
+                ${t.editions ? `<span class="pill">${t.editions} editions</span>` : ""}
+                <span class="pill accent">${t.folios || 0} folios</span>
+                ${t.with_scan ? `<span class="pill info">${t.with_scan} scans</span>` : ""}
+                ${t.with_rst ? `<span class="pill ok">${t.with_rst} RST</span>` : ""}
+                ${t.with_svg ? `<span class="pill">${t.with_svg} with SVG</span>` : ""}
+                ${t.assets ? `<span class="pill">${t.assets} assets</span>` : ""}
+                <span class="muted" style="font-size:11px;">${tree.elapsed_ms} ms</span>
+              </div>
+            </div>
+          </div>
+          <div class="toolbar-group">
+            ${isNested ? `<button id="res-parent-btn" class="pill-btn">↑ Parent</button>` : ""}
+            <button id="res-back-repo" class="pill-btn">Repo Cockpit</button>
+            ${docsrcEntry ? `<button id="res-jump-docsrc" class="pill-btn accent">docsrc/</button>` : ""}
+            ${hasFolio ? `<button id="res-open-folio" class="pill-btn info" title="Launch or focus Folio Review viewer (Shift+Click for browser)">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Viewer"}</button>` : ""}
+            <button id="res-open-gallery" class="pill-btn">Gallery (wi)</button>
+            <button id="res-open-files" class="pill-btn">Files (wf)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-explorer">
+        <div class="explorer-nav">
+          <div class="explorer-nav-bar">
+            <div class="preset-pills">
+              ${folios.length ? `<button class="preset-btn res-tab ${activeSubtab === "folios" ? "is-active" : ""}" data-tab="folios">Folios (${folios.length})</button>` : ""}
+              ${editions.length ? `<button class="preset-btn res-tab ${activeSubtab === "editions" ? "is-active" : ""}" data-tab="editions">Editions (${editions.length})</button>` : ""}
+              ${assets.length ? `<button class="preset-btn res-tab ${activeSubtab === "assets" ? "is-active" : ""}" data-tab="assets">Assets (${assets.length})</button>` : ""}
+            </div>
+            ${
+              folios.length
+                ? `<div class="preset-pills" id="res-status-pills">
+                    <button class="preset-btn res-st-btn is-active" data-st="all">All</button>
+                    <button class="preset-btn res-st-btn" data-st="complete">Complete</button>
+                    <button class="preset-btn res-st-btn" data-st="needs_rst">Needs RST</button>
+                    <button class="preset-btn res-st-btn" data-st="needs_svg">Needs SVG</button>
+                  </div>`
+                : ""
+            }
+            <div class="explorer-filter-row">
+              <input id="res-filter" class="explorer-search" type="text" placeholder="Filter folios, editions, assets..." />
+            </div>
+          </div>
+          <div id="res-nav-list" class="explorer-nav-list"></div>
+        </div>
+        <div id="res-preview-pane" class="miller-preview explorer-preview">
+          <div class="empty-box">Select a folio, edition, or archival asset to inspect</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const listEl = document.getElementById("res-nav-list");
+  const previewPane = document.getElementById("res-preview-pane");
+
+  function openFolioPreview(folio, viewPath = null) {
+    const target = viewPath || folio.primary_path;
+    if (!target) {
+      previewPane.innerHTML = `<div class="empty-box">Folio ${esc(folio.id)} has no previewable files yet.</div>`;
+      return;
+    }
+    const key = `${folio.edition}:${folio.id}`;
+    selectedKey = key;
+    listEl.querySelectorAll(".nav-item").forEach((el) => {
+      el.classList.toggle("is-selected", el.dataset.key === key);
+    });
+
+    const switchBtns = [];
+    if (folio.scan_path) {
+      switchBtns.push(
+        `<button type="button" class="tool-btn ${target === folio.scan_path ? "accent" : ""} res-folio-switch" data-path="${esc(folio.scan_path)}">Scan PNG</button>`
+      );
+    }
+    if (folio.rst_path) {
+      switchBtns.push(
+        `<button type="button" class="tool-btn ${target === folio.rst_path ? "accent" : ""} res-folio-switch" data-path="${esc(folio.rst_path)}">RST Text</button>`
+      );
+    }
+    (folio.svg_paths || []).slice(0, 6).forEach((sp) => {
+      switchBtns.push(
+        `<button type="button" class="tool-btn ${target === sp ? "accent" : ""} res-folio-switch" data-path="${esc(sp)}">${esc(basename(sp))}</button>`
+      );
+    });
+
+    const bannerHtml = `
+      <div class="meta-banner-top">
+        <span class="pill accent">Folio ${esc(folio.id)}</span>
+        ${folio.edition ? `<span class="pill">${esc(folio.edition)}</span>` : ""}
+        <span class="pill ${folio.status === "complete" ? "ok" : "info"}">${esc(folio.status)}</span>
+      </div>
+      ${switchBtns.length ? `<div class="toolbar-group" style="margin-top:6px;">${switchBtns.join("")}</div>` : ""}
+    `;
+
+    loadSplitPreview(previewPane, target, {
+      bannerHtml,
+      onAfterRender: (pane) => {
+        pane.querySelectorAll(".res-folio-switch").forEach((btn) => {
+          btn.addEventListener("click", () => openFolioPreview(folio, btn.dataset.path));
+        });
+      },
+    });
+  }
+
+  function openAssetPreview(asset) {
+    selectedKey = asset.path;
+    listEl.querySelectorAll(".nav-item").forEach((el) => {
+      el.classList.toggle("is-selected", el.dataset.key === asset.path);
+    });
+    loadSplitPreview(previewPane, asset.path);
+  }
+
+  function renderNavList() {
+    const q = filterText.trim().toLowerCase();
+    const stRow = document.getElementById("res-status-pills");
+    if (stRow) stRow.hidden = activeSubtab !== "folios";
+
+    if (activeSubtab === "folios") {
+      const filtered = folios.filter((f) => {
+        if (statusFilter === "complete" && !(f.has_scan && f.has_rst && f.svg_count > 0)) return false;
+        if (statusFilter === "needs_rst" && f.has_rst) return false;
+        if (statusFilter === "needs_svg" && f.svg_count > 0) return false;
+        if (!q) return true;
+        return (
+          f.id.toLowerCase().includes(q) ||
+          (f.edition || "").toLowerCase().includes(q) ||
+          (f.status || "").toLowerCase().includes(q)
+        );
+      });
+      listEl.innerHTML =
+        filtered
+          .map((f) => {
+            const key = `${f.edition}:${f.id}`;
+            return `
+              <div class="nav-item res-folio-item ${key === selectedKey ? "is-selected" : ""}" data-key="${esc(key)}">
+                <div class="nav-item-top">
+                  <div class="row-left">
+                    <span class="doc-item-title">Folio ${esc(f.id)}</span>
+                    ${f.edition ? `<span class="muted">${esc(f.edition)}</span>` : ""}
+                  </div>
+                  <div class="nav-item-badges">
+                    ${f.has_scan ? '<span class="mini-badge fn">PNG</span>' : ""}
+                    ${f.has_rst ? '<span class="mini-badge cls">RST</span>' : ""}
+                    ${f.svg_count ? `<span class="mini-badge cls">${f.svg_count} SVG</span>` : ""}
+                  </div>
+                </div>
+                <div class="nav-item-sub muted">status: ${esc(f.status)}</div>
+              </div>`;
+          })
+          .join("") || '<div class="empty-box">No matching folios.</div>';
+
+      const byKey = new Map(filtered.map((f) => [`${f.edition}:${f.id}`, f]));
+      listEl.querySelectorAll(".res-folio-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          const rec = byKey.get(el.dataset.key);
+          if (rec) openFolioPreview(rec);
+        });
+        el.addEventListener("dblclick", () => {
+          const rec = byKey.get(el.dataset.key);
+          if (rec?.rst_path) openExternal(rec.rst_path, "editor");
+          else if (rec?.primary_path) openExternal(rec.primary_path, "svxiv");
+        });
+      });
+      return;
+    }
+
+    if (activeSubtab === "editions") {
+      const filtered = editions.filter((ed) => !q || ed.name.toLowerCase().includes(q));
+      listEl.innerHTML =
+        filtered
+          .map(
+            (ed) => `
+          <div class="nav-item doc-section-item" data-path="${esc(ed.path)}">
+            <div class="nav-item-top">
+              <div class="row-left">
+                ${fileIcon({ is_dir: true, name: ed.name })}
+                <span class="doc-item-title">${esc(ed.name)}/</span>
+              </div>
+              <div class="nav-item-badges">
+                ${ed.has_folio_map ? '<span class="mini-badge cls">map</span>' : ""}
+                <span class="mini-badge fn">${ed.folio_count} folios</span>
+                ${ed.svg_count ? `<span class="mini-badge cls">${ed.svg_count} svg</span>` : ""}
+              </div>
+            </div>
+            <div class="nav-item-sub muted">${ed.scan_count} scans · Click to drill into edition</div>
+          </div>`
+          )
+          .join("") || '<div class="empty-box">No edition subdirectories.</div>';
+
+      listEl.querySelectorAll(".doc-section-item").forEach((el) => {
+        el.addEventListener("click", () => navigateTo(el.dataset.path, { mode: "dashboard" }));
+      });
+      return;
+    }
+
+    // Assets tab
+    const filtered = assets.filter((a) => !q || a.name.toLowerCase().includes(q));
+    listEl.innerHTML =
+      filtered
+        .map(
+          (a) => `
+        <div class="nav-item res-asset-item ${a.path === selectedKey ? "is-selected" : ""}" data-key="${esc(a.path)}">
+          <div class="nav-item-top">
+            <div class="row-left">
+              ${fileIcon({ name: a.name, file_kind: a.kind === "svg" ? "media_svg" : a.kind === "image" ? "media_image" : "other" })}
+              <span class="row-name">${esc(a.name)}</span>
+            </div>
+            <span class="muted">${esc(a.ext || "")}</span>
+          </div>
+        </div>`
+        )
+        .join("") || '<div class="empty-box">No matching assets.</div>';
+
+    const byPath = new Map(filtered.map((a) => [a.path, a]));
+    listEl.querySelectorAll(".res-asset-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        const asset = byPath.get(el.dataset.key);
+        if (asset) openAssetPreview(asset);
+      });
+    });
+  }
+
+  document.getElementById("res-parent-btn")?.addEventListener("click", () =>
+    navigateTo(parentPath(tree.path), { mode: "dashboard" })
+  );
+  document.getElementById("res-back-repo")?.addEventListener("click", () =>
+    navigateTo(tree.repo_root, { mode: "dashboard" })
+  );
+  document.getElementById("res-jump-docsrc")?.addEventListener("click", () =>
+    navigateTo(docsrcEntry.path, { mode: "dashboard" })
+  );
+  document.getElementById("res-open-folio")?.addEventListener("click", (e) => {
+    const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
+    launchRepoFolio(tree.repo_root, { target });
+  });
+  document.getElementById("res-open-gallery")?.addEventListener("click", () => setMode("gallery"));
+  document.getElementById("res-open-files")?.addEventListener("click", () => setMode("files"));
+
+  container.querySelectorAll(".res-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeSubtab = btn.dataset.tab;
+      container.querySelectorAll(".res-tab").forEach((b) => b.classList.toggle("is-active", b === btn));
+      renderNavList();
+    });
+  });
+
+  container.querySelectorAll(".res-st-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      statusFilter = btn.dataset.st;
+      container.querySelectorAll(".res-st-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+      renderNavList();
+    });
+  });
+
+  document.getElementById("res-filter")?.addEventListener("input", (e) => {
+    filterText = e.target.value;
+    renderNavList();
+  });
+
+  renderNavList();
+  if (folios.length) openFolioPreview(folios[0]);
+  else if (assets.length) openAssetPreview(assets[0]);
+}

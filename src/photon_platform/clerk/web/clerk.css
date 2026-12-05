@@ -2480,3 +2480,46 @@ body[data-svg-theme="checker"] .gallery-stage-canvas {
   border-color: rgba(235, 111, 146, 0.45);
   color: #f39ab2;
 }
+
+/* Phase 5: Sticky Audio Mini-Player Bar & Streaming Console */
+#audio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+  background: var(--ui-surface);
+  border-top: 1px solid rgba(232, 184, 90, 0.45);
+  flex: 0 0 auto;
+}
+
+#audio-bar[hidden] {
+  display: none;
+}
+
+.audio-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 340px;
+}
+
+#audio-bar-title {
+  color: var(--ui-fg-strong);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#audio-bar-el {
+  flex: 1 1 auto;
+  height: 28px;
+  min-width: 180px;
+}
+
+.status-dot.running {
+  background: var(--ui-accent);
+  box-shadow: 0 0 6px var(--ui-accent);
+}

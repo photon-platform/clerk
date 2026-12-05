@@ -8,6 +8,11 @@ import contextlib
 import mimetypes
 import os
 import re
+import signal
+import subprocess
+import threading
+import time
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -59,7 +64,7 @@ from ..git_ops import (
     git_unstage,
     git_workbench_status,
 )
-from ..inspect_tree import inspect_docsrc_tree, inspect_src_tree
+from ..inspect_tree import inspect_docsrc_tree, inspect_resources_tree, inspect_src_tree
 from ..launchers import (
     build_site_url,
     execute_open_option,
@@ -310,6 +315,8 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
     bus = EventBus()
     style_engine = StyleEngine()
     clipboard: dict[str, Any] = {"mode": "clear", "paths": []}
+    active_runs: dict[str, dict[str, Any]] = {}
+    runs_lock = threading.Lock()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -318,6 +325,13 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         try:
             yield
         finally:
+            with runs_lock:
+                for run_meta in active_runs.values():
+                    proc = run_meta.get("proc")
+                    if proc is not None and proc.poll() is None:
+                        with contextlib.suppress(OSError):
+                            os.killpg(proc.pid, signal.SIGTERM)
+                active_runs.clear()
             bus.close_all()
             watcher.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -884,6 +898,144 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         bus.publish("action_completed", out)
         return out
 
+    _NON_STREAM_PREFIXES = ("open.", "publish.site", "publish.folio", "publish.serve")
+
+    @app.post("/api/actions/run_stream", tags=["actions"])
+    def api_run_action_stream(req: RunActionRequest) -> dict[str, Any]:
+        ctx = determine_context(Path(req.path).expanduser().resolve())
+        reg = get_default_registry()
+        run_id = uuid.uuid4().hex[:12]
+
+        # Inspect dry-run plan to see if this is a blocking CLI subprocess command
+        plan = reg.execute(ctx, req.action_id, req.params, dry_run=True)
+        cmd = plan.data.get("command") if isinstance(plan.data, dict) else None
+        cwd = plan.data.get("cwd") if isinstance(plan.data, dict) else None
+        is_stream_cmd = (
+            not req.dry_run
+            and plan.ok
+            and isinstance(cmd, list)
+            and bool(cmd)
+            and isinstance(cwd, str)
+            and bool(cwd)
+            and not req.action_id.startswith(_NON_STREAM_PREFIXES)
+        )
+
+        if is_stream_cmd:
+            cmd_list = [str(c) for c in cmd]
+            cwd_path = Path(cwd)
+
+            def _stream_worker() -> None:
+                t0 = time.monotonic()
+                cancelled = False
+                rc = -1
+                bus.publish(
+                    "action_stream",
+                    {
+                        "run_id": run_id,
+                        "action_id": req.action_id,
+                        "chunk": f"$ {' '.join(cmd_list)}\n",
+                        "done": False,
+                    },
+                )
+                try:
+                    proc = subprocess.Popen(
+                        cmd_list,
+                        cwd=cwd_path,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        bufsize=1,
+                        start_new_session=True,
+                    )
+                    with runs_lock:
+                        active_runs[run_id] = {"proc": proc, "action_id": req.action_id, "cancelled": False}
+                    assert proc.stdout is not None
+                    for line in proc.stdout:
+                        bus.publish(
+                            "action_stream",
+                            {
+                                "run_id": run_id,
+                                "action_id": req.action_id,
+                                "chunk": line,
+                                "done": False,
+                            },
+                        )
+                    rc = proc.wait()
+                    with runs_lock:
+                        meta = active_runs.pop(run_id, {})
+                        cancelled = bool(meta.get("cancelled"))
+                except OSError as exc:
+                    with runs_lock:
+                        active_runs.pop(run_id, None)
+                    bus.publish(
+                        "action_stream",
+                        {
+                            "run_id": run_id,
+                            "action_id": req.action_id,
+                            "chunk": f"[error] {exc}\n",
+                            "done": True,
+                            "ok": False,
+                            "returncode": -1,
+                            "duration_ms": round((time.monotonic() - t0) * 1000.0, 1),
+                            "summary": str(exc),
+                        },
+                    )
+                    return
+
+                elapsed = round((time.monotonic() - t0) * 1000.0, 1)
+                ok = rc == 0 and not cancelled
+                summary = (
+                    f"{req.action_id}: cancelled"
+                    if cancelled
+                    else f"{req.action_id}: {'ok' if ok else f'failed (rc={rc})'}"
+                )
+                done_payload = {
+                    "run_id": run_id,
+                    "action_id": req.action_id,
+                    "chunk": "",
+                    "done": True,
+                    "ok": ok,
+                    "cancelled": cancelled,
+                    "returncode": rc,
+                    "duration_ms": elapsed,
+                    "summary": summary,
+                }
+                bus.publish("action_stream", done_payload)
+                bus.publish("action_completed", done_payload)
+
+            threading.Thread(target=_stream_worker, daemon=True, name=f"clerk-run-{run_id}").start()
+            return {
+                "ok": True,
+                "started": True,
+                "streaming": True,
+                "run_id": run_id,
+                "action_id": req.action_id,
+                "command": cmd_list,
+            }
+
+        # Non-subprocess or dry-run action: execute directly and publish completion
+        res = reg.execute(ctx, req.action_id, req.params, dry_run=req.dry_run)
+        out = res.to_dict()
+        out["run_id"] = run_id
+        out["streaming"] = False
+        bus.publish("action_completed", out)
+        return out
+
+    @app.post("/api/actions/cancel/{run_id}", tags=["actions"])
+    def api_cancel_action(run_id: str) -> dict[str, Any]:
+        with runs_lock:
+            meta = active_runs.get(run_id)
+            if not meta:
+                return {"ok": False, "run_id": run_id, "cancelled": False, "detail": "Run not active"}
+            meta["cancelled"] = True
+            proc = meta.get("proc")
+        if proc is not None and proc.poll() is None:
+            with contextlib.suppress(OSError):
+                os.killpg(proc.pid, signal.SIGTERM)
+        return {"ok": True, "run_id": run_id, "cancelled": True}
+
     # ---- Safe Ranger-Parity Filesystem Ops & Shared Clipboard ----
     @app.get("/api/clipboard", tags=["files"])
     def api_clipboard_get() -> dict[str, Any]:
@@ -1048,6 +1200,17 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
                         projects_dir=cfg.projects_dir,
                         subpath=built_rel,
                     )
+        return tree
+
+    @app.get("/api/tree/resources", tags=["awareness"])
+    def api_tree_resources(path: str = Query(...)) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.is_dir():
+            raise HTTPException(status_code=404, detail=f"Directory not found: {path}")
+        ctx = determine_context(target)
+        tree = inspect_resources_tree(target, repo_root=ctx.project_root)
+        repo_root = Path(tree["repo_root"])
+        tree["folio_session"] = get_folio_session(repo_root, config=cfg)
         return tree
 
     # ---- Built-In Site & Folio Viewer Launchers ----
