@@ -29,6 +29,7 @@ Submodules
    /modules/api/photon_platform/clerk/focus/index
    /modules/api/photon_platform/clerk/fs/index
    /modules/api/photon_platform/clerk/gather/index
+   /modules/api/photon_platform/clerk/git_ops/index
    /modules/api/photon_platform/clerk/init/index
    /modules/api/photon_platform/clerk/inspect_tree/index
    /modules/api/photon_platform/clerk/launchers/index
@@ -36,6 +37,7 @@ Submodules
    /modules/api/photon_platform/clerk/mcp_server/index
    /modules/api/photon_platform/clerk/media/index
    /modules/api/photon_platform/clerk/navigator/index
+   /modules/api/photon_platform/clerk/search/index
    /modules/api/photon_platform/clerk/server/index
    /modules/api/photon_platform/clerk/service/index
    /modules/api/photon_platform/clerk/shell/index
@@ -57,6 +59,6 @@ Package Contents
 ----------------
 
 .. py:data:: __version__
-   :value: '0.4.1'
+   :value: '0.5.0'
 
 

@@ -23,7 +23,7 @@ Functions
 Module Contents
 ---------------
 
-.. py:function:: run_yt_command(video_id: str, option: str, output_file: pathlib.Path = None) -> dict
+.. py:function:: run_yt_command(video_id: str, option: str, output_file: pathlib.Path | None = None) -> dict | None
 
    Run yt command and return parsed output or save to file.
 

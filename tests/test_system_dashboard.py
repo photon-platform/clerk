@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-
 from photon_platform.clerk.config import ClerkConfig
 from photon_platform.clerk.server.app import create_app
 from photon_platform.clerk.system import (

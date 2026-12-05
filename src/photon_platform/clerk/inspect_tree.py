@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import re
 import time
@@ -15,6 +16,7 @@ from .config import DEFAULT_IGNORE_DIRS
 __all__ = [
     "inspect_docsrc_tree",
     "inspect_repo_subtrees",
+    "inspect_resources_tree",
     "inspect_src_tree",
 ]
 
@@ -725,6 +727,256 @@ def inspect_docsrc_tree(
     }
 
 
+_FOLIO_DIR_RE = re.compile(r"^\d{3,5}$")
+
+
+def _read_json_safe(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+        return obj if isinstance(obj, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def inspect_resources_tree(
+    target_path: Path | str,
+    repo_root: Path | str | None = None,
+    *,
+    max_folios: int = 800,
+) -> dict[str, Any]:
+    """Analyze a repository's ``resources/`` archival/codex tree (editions, folios, scans, RST, SVGs)."""
+    t0 = time.monotonic()
+    resolved = Path(target_path).expanduser().resolve()
+    if resolved.is_file():
+        resolved = resolved.parent
+
+    root = Path(repo_root).expanduser().resolve() if repo_root else resolved
+    resources_root = resolved
+    if repo_root:
+        cand = root / "resources"
+        if cand.is_dir() and (resolved == cand or resolved.is_relative_to(cand)):
+            resources_root = cand
+    elif resolved.name != "resources":
+        for p in resolved.parents:
+            if p.name == "resources":
+                resources_root = p
+                root = p.parent
+                break
+
+    docsrc_root = root / "docsrc" if (root / "docsrc").is_dir() else None
+
+    try:
+        rel_sub = resolved.relative_to(resources_root).as_posix()
+        if rel_sub == ".":
+            rel_sub = ""
+    except ValueError:
+        rel_sub = ""
+
+    review_map = _read_json_safe(resolved / "review_status.json")
+    if not review_map and resolved != resources_root:
+        review_map = _read_json_safe(resources_root / "review_status.json")
+    folio_map = _read_json_safe(resolved / "folio_map.json")
+    if not folio_map and resolved != resources_root:
+        folio_map = _read_json_safe(resources_root / "folio_map.json")
+
+    editions: list[dict[str, Any]] = []
+    folios: list[dict[str, Any]] = []
+    assets: list[dict[str, Any]] = []
+
+    def _scan_folio_dir(fdir: Path, edition_name: str) -> dict[str, Any]:
+        fid = fdir.name
+        scan_path: str | None = None
+        rst_path: str | None = None
+        svg_paths: list[str] = []
+        try:
+            for item in sorted(os.scandir(fdir), key=lambda e: e.name.casefold()):
+                if item.name.startswith(".") or not item.is_file(follow_symlinks=True):
+                    continue
+                fp = Path(item.path)
+                ext = fp.suffix.lower()
+                if ext in _IMAGE_EXTS and scan_path is None:
+                    scan_path = str(fp)
+                elif ext in {".rst", ".md"} and rst_path is None:
+                    rst_path = str(fp)
+                elif ext in _SVG_EXTS:
+                    svg_paths.append(str(fp))
+        except OSError:
+            pass
+
+        # Mirror check in docsrc/ for transcribed RST and calibrated SVGs
+        if docsrc_root is not None:
+            mirror_candidates = [docsrc_root / edition_name / fid, docsrc_root / fid] if edition_name else [docsrc_root / fid]
+            for mdir in mirror_candidates:
+                if not mdir.is_dir():
+                    continue
+                if rst_path is None:
+                    for cand_rst in (mdir / "index.rst", mdir / f"{fid}.rst"):
+                        if cand_rst.is_file():
+                            rst_path = str(cand_rst)
+                            break
+                if not svg_paths:
+                    svg_paths = [
+                        str(p)
+                        for p in sorted(mdir.iterdir(), key=lambda x: x.name.casefold())
+                        if p.is_file() and p.suffix.lower() in _SVG_EXTS
+                    ]
+                break
+
+        raw_status = review_map.get(fid)
+        if isinstance(raw_status, dict):
+            status = str(raw_status.get("status") or "")
+        elif isinstance(raw_status, str):
+            status = raw_status
+        else:
+            status = ""
+        if not status:
+            if scan_path and rst_path and svg_paths:
+                status = "complete"
+            elif scan_path and rst_path:
+                status = "transcribed"
+            elif scan_path:
+                status = "scanned"
+            elif rst_path or svg_paths:
+                status = "partial"
+            else:
+                status = "empty"
+
+        primary = svg_paths[0] if svg_paths else (scan_path or rst_path)
+        return {
+            "id": fid,
+            "edition": edition_name,
+            "dir_path": str(fdir),
+            "scan_path": scan_path,
+            "has_scan": bool(scan_path),
+            "rst_path": rst_path,
+            "has_rst": bool(rst_path),
+            "svg_paths": svg_paths[:20],
+            "svg_count": len(svg_paths),
+            "status": status,
+            "primary_path": primary,
+        }
+
+    try:
+        top_entries = sorted(
+            (e for e in os.scandir(resolved) if not e.name.startswith(".") and e.name not in DEFAULT_IGNORE_DIRS),
+            key=lambda e: (not e.is_dir(follow_symlinks=False), e.name.casefold()),
+        )
+    except OSError:
+        top_entries = []
+
+    for entry in top_entries:
+        epath = Path(entry.path)
+        if entry.is_dir(follow_symlinks=False):
+            if _FOLIO_DIR_RE.match(entry.name):
+                if len(folios) < max_folios:
+                    folios.append(_scan_folio_dir(epath, rel_sub))
+                continue
+
+            # Inspect child directory as an edition / volume folder
+            sub_folios = 0
+            sub_scans = 0
+            sub_svgs = 0
+            has_fmap = (epath / "folio_map.json").is_file()
+            try:
+                for ch in sorted(os.scandir(epath), key=lambda e: e.name.casefold()):
+                    if ch.name.startswith("."):
+                        continue
+                    cp = Path(ch.path)
+                    if ch.is_dir(follow_symlinks=False) and _FOLIO_DIR_RE.match(ch.name):
+                        sub_folios += 1
+                        if len(folios) < max_folios:
+                            frec = _scan_folio_dir(cp, entry.name)
+                            folios.append(frec)
+                            if frec["has_scan"]:
+                                sub_scans += 1
+                            sub_svgs += frec["svg_count"]
+                    elif ch.is_file(follow_symlinks=True):
+                        ext = cp.suffix.lower()
+                        if ext in _IMAGE_EXTS:
+                            sub_scans += 1
+                        elif ext in _SVG_EXTS:
+                            sub_svgs += 1
+            except OSError:
+                pass
+
+            editions.append(
+                {
+                    "name": entry.name,
+                    "path": str(epath),
+                    "folio_count": sub_folios,
+                    "scan_count": sub_scans,
+                    "svg_count": sub_svgs,
+                    "has_folio_map": has_fmap,
+                }
+            )
+        else:
+            ext = epath.suffix.lower()
+            try:
+                sz = entry.stat().st_size
+            except OSError:
+                sz = 0
+            assets.append(
+                {
+                    "name": entry.name,
+                    "path": str(epath),
+                    "ext": ext,
+                    "size_bytes": sz,
+                    "kind": "svg" if ext in _SVG_EXTS else ("image" if ext in _IMAGE_EXTS else "file"),
+                }
+            )
+
+    # Also treat loose numbered scan images inside an edition folder (e.g., 0001.png) as virtual folios
+    if not folios:
+        for asset in assets:
+            stem = Path(asset["name"]).stem
+            if asset["kind"] == "image" and (_FOLIO_DIR_RE.match(stem) or "folio" in stem.lower()):
+                folios.append(
+                    {
+                        "id": stem,
+                        "edition": rel_sub,
+                        "dir_path": str(resolved),
+                        "scan_path": asset["path"],
+                        "has_scan": True,
+                        "rst_path": None,
+                        "has_rst": False,
+                        "svg_paths": [],
+                        "svg_count": 0,
+                        "status": "scanned",
+                        "primary_path": asset["path"],
+                    }
+                )
+
+    default_file = (
+        folios[0]["primary_path"]
+        if folios and folios[0].get("primary_path")
+        else (assets[0]["path"] if assets else None)
+    )
+
+    return {
+        "kind": "resources_tree",
+        "path": str(resolved),
+        "resources_root": str(resources_root),
+        "repo_root": str(root),
+        "rel_subpath": rel_sub,
+        "has_folio_map": bool(folio_map) or any(e["has_folio_map"] for e in editions),
+        "totals": {
+            "editions": len(editions),
+            "folios": len(folios),
+            "with_scan": sum(1 for f in folios if f["has_scan"]),
+            "with_rst": sum(1 for f in folios if f["has_rst"]),
+            "with_svg": sum(1 for f in folios if f["svg_count"] > 0),
+            "assets": len(assets),
+        },
+        "editions": editions,
+        "folios": folios,
+        "assets": assets[:250],
+        "default_file": default_file,
+        "elapsed_ms": round((time.monotonic() - t0) * 1000.0, 1),
+    }
+
+
 def inspect_repo_subtrees(repo_root: Path) -> list[dict[str, Any]]:
     """Return crisp quick-navigation metadata for key subtrees inside ``repo_root``."""
     specs = [
@@ -732,7 +984,7 @@ def inspect_repo_subtrees(repo_root: Path) -> list[dict[str, Any]]:
         ("docsrc", "Docs & Codex", "rst", "dashboard"),
         ("tests", "Test Suite", "shell", "files"),
         ("docs", "Built Site", "html", "files"),
-        ("resources", "Archival Resources", "image", "gallery"),
+        ("resources", "Archival Resources", "image", "dashboard"),
         ("videos", "Video Studio", "studio", "files"),
         ("episodes", "Episodes Studio", "studio", "files"),
         ("demos", "Demos", "python", "files"),
@@ -758,6 +1010,13 @@ def inspect_repo_subtrees(repo_root: Path) -> list[dict[str, Any]]:
             detail = f"{t_cnt} test files"
         elif dirname == "docs":
             detail = "index.html ready" if (sub / "index.html").is_file() else "output dir"
+        elif dirname == "resources":
+            try:
+                entries = [e for e in os.scandir(sub) if not e.name.startswith(".")]
+                dirs = [e for e in entries if e.is_dir(follow_symlinks=False)]
+                detail = f"{len(dirs)} dirs · {len(entries)} items" if dirs else f"{len(entries)} items"
+            except OSError:
+                detail = ""
         else:
             try:
                 cnt = sum(1 for e in os.scandir(sub) if not e.name.startswith("."))

@@ -316,10 +316,10 @@ def test_ranger_aligned_bookmarks_and_keymap_ui(tmp_path: Path) -> None:
         assert 'id="status-chord"' in html
         assert "<kbd>wd</kbd>" in html
         assert "<kbd>wf</kbd>" in html
-        js = client.get("/static/clerk.js").text
-        assert "clampIndex(" in js
-        assert 'jumpSelection("bottom")' in js
-        assert 'jumpSelection("top")' in js
+        js_keys = client.get("/static/js/keys.js").text
+        assert "clampIndex(" in js_keys
+        assert 'jumpSelection("bottom")' in js_keys
+        assert 'jumpSelection("top")' in js_keys
 
 
 def test_open_with_options_and_execution(tmp_path: Path) -> None:
@@ -389,6 +389,7 @@ def test_open_with_options_and_execution(tmp_path: Path) -> None:
         assert res_audio_def["ok"] is True
         assert "--force-window=yes" in res_audio_def["command"]
 
-        js = client.get("/static/clerk.js").text
-        assert "stopEmbeddedMedia(" in js
-        assert "controls autoplay" not in js
+        js_state = client.get("/static/js/state.js").text
+        js_gallery = client.get("/static/js/views/gallery.js").text
+        assert "stopEmbeddedMedia(" in js_state
+        assert "controls autoplay" not in js_gallery

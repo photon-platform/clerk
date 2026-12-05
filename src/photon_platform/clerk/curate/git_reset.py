@@ -33,7 +33,7 @@ def get_remote_origin_url(repo_path):
     except subprocess.CalledProcessError as e: # Should not happen with check=False, but for safety
          print(f"Error getting remote URL: {e.stderr}", file=sys.stderr)
          return None
-    except Exception as e:
+    except OSError as e:
         print(f"An unexpected error occurred while getting remote URL: {e}", file=sys.stderr)
         return None
 
@@ -96,9 +96,6 @@ def reset_git_repo(repo_path='.', force_push=False):
     except OSError as e:
         print(f"Error deleting .git directory: {e}", file=sys.stderr)
         return
-    except Exception as e:
-        print(f"An unexpected error occurred during deletion: {e}", file=sys.stderr)
-        return
 
     # --- Step 4: Re-initialize the repository with 'main' branch ---
     try:
@@ -124,7 +121,7 @@ def reset_git_repo(repo_path='.', force_push=False):
     except subprocess.CalledProcessError as e:
         print(f"Error initializing Git repository: {e.stderr}", file=sys.stderr)
         return
-    except Exception as e:
+    except OSError as e:
         print(f"An unexpected error occurred during git init: {e}", file=sys.stderr)
         return
 
@@ -144,7 +141,7 @@ def reset_git_repo(repo_path='.', force_push=False):
                 # If remote add fails, we definitely can't push
                 force_push = False
                 print("Disabling force push due to error adding remote.", file=sys.stderr)
-        except Exception as e:
+        except OSError as e:
             print(f"An unexpected error occurred while adding remote: {e}", file=sys.stderr)
             force_push = False
             print("Disabling force push due to unexpected error.", file=sys.stderr)
@@ -159,7 +156,7 @@ def reset_git_repo(repo_path='.', force_push=False):
         print(f"Error staging files: {e.stderr.decode()}", file=sys.stderr)
         print("Aborting commit and push due to staging errors.", file=sys.stderr)
         return
-    except Exception as e:
+    except OSError as e:
         print(f"An unexpected error occurred during git add: {e}", file=sys.stderr)
         return
 
@@ -183,7 +180,7 @@ def reset_git_repo(repo_path='.', force_push=False):
             # If commit fails for other reasons, don't push
             print("Aborting push due to commit error.", file=sys.stderr)
             force_push = False # Ensure we don't try to push
-    except Exception as e:
+    except OSError as e:
         print(f"An unexpected error occurred during git commit: {e}", file=sys.stderr)
         return
 
@@ -199,7 +196,7 @@ def reset_git_repo(repo_path='.', force_push=False):
             except subprocess.CalledProcessError as e:
                 print(f"Error during force push: {e.stderr}", file=sys.stderr)
                 print("Please check the remote repository status, branch name ('main'), and your permissions.")
-            except Exception as e:
+            except OSError as e:
                 print(f"An unexpected error occurred during force push: {e}", file=sys.stderr)
         else:
              print("\nSkipping force push: Remote 'origin' URL was not found or could not be added.", file=sys.stderr)

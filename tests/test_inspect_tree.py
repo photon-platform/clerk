@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-
 from photon_platform.clerk.config import ClerkConfig
 from photon_platform.clerk.inspect_tree import (
     inspect_docsrc_tree,

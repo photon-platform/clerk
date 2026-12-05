@@ -1,20 +1,21 @@
 """
 Screen for organization-level navigation.
 """
+import contextlib
 from pathlib import Path
+from typing import ClassVar
 
+from photon_platform.clerk.navigator.widgets.dashboard import DashboardPanel
 from textual.app import ComposeResult
 from textual.containers import Container
 from textual.screen import Screen
 from textual.widgets import DataTable, Footer, Header, Static
 
-from photon_platform.clerk.navigator.widgets.dashboard import DashboardPanel
-
 
 class OrgScreen(Screen):
     """Lists repositories within an organization."""
     
-    BINDINGS = [
+    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
         ("j", "move_down", "Down"),
         ("k", "move_up", "Up"),
         ("l", "select_repo", "Select"),
@@ -105,7 +106,7 @@ class OrgScreen(Screen):
             if not show_hidden:
                 items = [d for d in items if not d.name.startswith('.')]
             self.parent_items = sorted(items)
-        except Exception:
+        except OSError:
             self.parent_items = []
         
         for i, item in enumerate(self.parent_items):
@@ -113,10 +114,8 @@ class OrgScreen(Screen):
             label = f"{icon}{item.name}"
             if item == self.org_path:
                 p_table.add_row(f"> {label}")
-                try:
+                with contextlib.suppress(IndexError, ValueError):
                     p_table.move_cursor(row=i)
-                except:
-                    pass
             else:
                 p_table.add_row(f"  {label}")
 

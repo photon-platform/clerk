@@ -7,7 +7,6 @@ import subprocess
 from pathlib import Path
 
 from click.testing import CliRunner
-
 from photon_platform.clerk.actions.registry import (
     get_default_registry,
     validate_against_schema,

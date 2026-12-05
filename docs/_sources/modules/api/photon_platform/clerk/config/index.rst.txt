@@ -41,6 +41,9 @@ Functions
    photon_platform.clerk.config.load_openers
    photon_platform.clerk.config.resolve_opener
    photon_platform.clerk.config.load_services
+   photon_platform.clerk.config.load_merged_bookmarks
+   photon_platform.clerk.config.save_user_bookmark
+   photon_platform.clerk.config.delete_user_bookmark
 
 
 Module Contents
@@ -293,5 +296,20 @@ Module Contents
    :param config: Optional Clerk configuration.
 
    :returns: List of configured :class:`ServiceSpec` definitions.
+
+
+.. py:function:: load_merged_bookmarks(cfg: ClerkConfig) -> dict[str, str]
+
+   Return merged default + ``config.toml`` + ``bookmarks.toml`` map preserving ``cfg.projects_dir``.
+
+
+.. py:function:: save_user_bookmark(key: str, target_path: pathlib.Path | str, *, config: ClerkConfig | None = None) -> dict[str, Any]
+
+   Persist a single-character custom ``g<key>`` bookmark into ``bookmarks.toml``.
+
+
+.. py:function:: delete_user_bookmark(key: str, *, config: ClerkConfig | None = None) -> dict[str, Any]
+
+   Remove a custom bookmark from ``bookmarks.toml``.
 
 

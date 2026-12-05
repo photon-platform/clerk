@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
-
 from photon_platform.clerk.clerk import cli
 from photon_platform.clerk.context import determine_context
 from photon_platform.clerk.init.progenitor import create_project

@@ -80,21 +80,21 @@ def rollup():
     update_changelog(new_version)
 
     # 6. Stage and commit all changes
-    subprocess.run(['git', 'add', '.'])
+    subprocess.run(['git', 'add', '.'], check=True)
     commit_message = f"ROLLUP: Version {new_version}"
-    subprocess.run(['git', 'commit', '-m', commit_message])
+    subprocess.run(['git', 'commit', '-m', commit_message], check=True)
 
     # 7. Merge to main
-    subprocess.run(['git', 'switch', 'main'])
-    subprocess.run(['git', 'merge', current_branch])
-    subprocess.run(['git', 'push'])
+    subprocess.run(['git', 'switch', 'main'], check=True)
+    subprocess.run(['git', 'merge', current_branch], check=True)
+    subprocess.run(['git', 'push'], check=True)
 
     # 8. Tag and push tag
-    subprocess.run(['git', 'tag', f'v{new_version}'])
-    subprocess.run(['git', 'push', '--tags'])
+    subprocess.run(['git', 'tag', f'v{new_version}'], check=True)
+    subprocess.run(['git', 'push', '--tags'], check=True)
 
     # 9. Delete feature branch
-    subprocess.run(['git', 'branch', '-d', current_branch])
+    subprocess.run(['git', 'branch', '-d', current_branch], check=True)
 
 if __name__ == '__main__':
     rollup()

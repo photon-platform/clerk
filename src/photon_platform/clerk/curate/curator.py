@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 
 from git import Repo
-from git.exc import InvalidGitRepositoryError
+from git.exc import GitCommandError, InvalidGitRepositoryError
 from rich import print
 
 
@@ -66,7 +66,7 @@ def action_discover_module(pyproject_toml, root_path) -> tuple[Path | None, Path
             source_dir_name = find_config["where"][0] # Use the first directory listed
             print(f"Using source directory '{source_dir_name}' from [tool.setuptools.packages.find].where")
         # We could potentially check poetry's 'from' here too if needed as another fallback
-    except Exception as e:
+    except (AttributeError, KeyError, TypeError, IndexError) as e:
         print(f"Could not parse [tool.setuptools.packages.find].where, using default '{source_dir_name}': {e}")
 
 
@@ -81,7 +81,7 @@ def action_discover_module(pyproject_toml, root_path) -> tuple[Path | None, Path
                 # We need the part before the last dot: "photon_platform.curator"
                 module_python_path = version_attr.rsplit('.', 1)[0]
                 print(f"Found module path from [tool.setuptools.dynamic].version.attr: {module_python_path}")
-    except Exception as e:
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
         print(f"Could not parse [tool.setuptools.dynamic].version.attr: {e}")
         # Continue to next method
 
@@ -126,7 +126,7 @@ def action_discover_module(pyproject_toml, root_path) -> tuple[Path | None, Path
                                  print(f"Inferred and validated module path using [project.name] and includes: {module_python_path}")
 
 
-        except Exception as e:
+        except (AttributeError, KeyError, TypeError, ValueError, OSError) as e:
              print(f"Could not parse [project.name] or validate path: {e}")
 
 
@@ -210,7 +210,7 @@ def action_create_release_branch(repo, release_version: str, description: str) -
     # This function will need to call other action_* functions
     root_path = action_get_root_path(repo)
     pyproject_toml = action_load_pyproject_toml(root_path)
-    namespace, module = action_discover_module(pyproject_toml, root_path)
+    _namespace, module = action_discover_module(pyproject_toml, root_path)
 
     if module is None:
         return False, "Module not found"
@@ -224,7 +224,7 @@ def action_create_release_branch(repo, release_version: str, description: str) -
 
     try:
         repo.git.push("--set-upstream", "origin", release_version)
-    except Exception as e:
+    except (GitCommandError, OSError) as e:
         return False, f"Failed to push branch: {e!s}"
     return True, f"\n{release_version} set and pushed to remote"
 
@@ -235,5 +235,5 @@ def action_create_tag(repo, tag_name: str, message: str) -> tuple[bool, str]:
         repo.create_tag(tag_name, message=message, force=False)
         repo.git.push("origin", tag_name)
         return True, f"Tag '{tag_name}' created and pushed successfully."
-    except Exception as e:
+    except (GitCommandError, OSError) as e:
         return False, f"Failed to create or push tag '{tag_name}': {e!s}"

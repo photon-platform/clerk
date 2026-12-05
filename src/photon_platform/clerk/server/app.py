@@ -8,6 +8,11 @@ import contextlib
 import mimetypes
 import os
 import re
+import signal
+import subprocess
+import threading
+import time
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -26,7 +31,15 @@ from fastapi.responses import (
 from .. import __version__
 from ..actions.registry import get_default_registry
 from ..census import inspect_node, sweep_workspace
-from ..config import ClerkConfig, load_config, load_openers, load_services
+from ..config import (
+    ClerkConfig,
+    delete_user_bookmark,
+    load_config,
+    load_merged_bookmarks,
+    load_openers,
+    load_services,
+    save_user_bookmark,
+)
 from ..context import classify_file_kind, determine_context
 from ..doctor import run_doctor
 from ..focus import DEFAULT_SLOT, clear_focus, get_focus, list_focus_slots, set_focus
@@ -39,7 +52,19 @@ from ..fs import (
     rename_path,
     trash_paths,
 )
-from ..inspect_tree import inspect_docsrc_tree, inspect_src_tree
+from ..git_ops import (
+    git_checkout,
+    git_commit,
+    git_commit_diff,
+    git_discard,
+    git_file_diff,
+    git_stage,
+    git_stash,
+    git_sync,
+    git_unstage,
+    git_workbench_status,
+)
+from ..inspect_tree import inspect_docsrc_tree, inspect_resources_tree, inspect_src_tree
 from ..launchers import (
     build_site_url,
     execute_open_option,
@@ -52,6 +77,7 @@ from ..launchers import (
     stop_folio_session,
 )
 from ..media import query_media
+from ..search import grep_content, search_files_and_repos
 from ..service import (
     control_service,
     install_service,
@@ -60,13 +86,14 @@ from ..service import (
     service_logs,
 )
 from ..system import build_system_dashboard, scan_directory_sizes
-from ..track.core import _get_summary, get_todos
+from ..track.core import _get_summary, archive_todo_file, create_todo_file, get_todos
 from ..viewer.files import find_paired_raster, find_repo_css
 from ..viewer.styles import BASE_SHADOW_CSS, StyleEngine, get_theme_css
 from ..viewer.svg_utils import extract_svg_metadata, read_svg_text, scope_inline_svg_styles
 from .events import EventBus, watch_focus_file
 from .highlight import highlight_source
 from .models import (
+    BookmarkSetRequest,
     ClipboardSetRequest,
     FocusSetRequest,
     FolioLaunchRequest,
@@ -75,9 +102,17 @@ from .models import (
     FsRenameRequest,
     FsTransferRequest,
     FsTrashRequest,
+    GitCheckoutRequest,
+    GitCommitRequest,
+    GitDiscardRequest,
+    GitPathsRequest,
+    GitStashRequest,
+    GitSyncRequest,
     OpenExternalRequest,
     RunActionRequest,
     SiteLaunchRequest,
+    TodoArchiveRequest,
+    TodoCreateRequest,
 )
 
 __all__ = ["create_app"]
@@ -280,6 +315,8 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
     bus = EventBus()
     style_engine = StyleEngine()
     clipboard: dict[str, Any] = {"mode": "clear", "paths": []}
+    active_runs: dict[str, dict[str, Any]] = {}
+    runs_lock = threading.Lock()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -288,6 +325,13 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         try:
             yield
         finally:
+            with runs_lock:
+                for run_meta in active_runs.values():
+                    proc = run_meta.get("proc")
+                    if proc is not None and proc.poll() is None:
+                        with contextlib.suppress(OSError):
+                            os.killpg(proc.pid, signal.SIGTERM)
+                active_runs.clear()
             bus.close_all()
             watcher.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -405,11 +449,58 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
 
     @app.get("/api/config", tags=["system"])
     def api_config() -> dict[str, Any]:
+        merged_cfg = cfg.to_dict()
+        merged_cfg["bookmarks"] = load_merged_bookmarks(cfg)
         return {
-            "config": cfg.to_dict(),
+            "config": merged_cfg,
             "openers": [o.to_dict() for o in load_openers(cfg)],
             "services": [s.to_dict() for s in load_services(cfg)],
         }
+
+    # ---- Global Fuzzy Finder, Ripgrep Search & Custom Bookmarks ----
+    @app.get("/api/search/quick", tags=["search"])
+    def api_search_quick(
+        q: str = Query(default=""),
+        path: str | None = Query(default=None),
+        limit: int = Query(default=60, ge=5, le=200),
+    ) -> dict[str, Any]:
+        return search_files_and_repos(q, scope_path=path, config=cfg, limit=limit)
+
+    @app.get("/api/search/grep", tags=["search"])
+    def api_search_grep(
+        q: str = Query(...),
+        path: str | None = Query(default=None),
+        glob: str | None = Query(default=None),
+        case_sensitive: bool = Query(default=False),
+        limit: int = Query(default=120, ge=5, le=400),
+    ) -> dict[str, Any]:
+        scope = Path(path).expanduser().resolve() if path else cfg.projects_dir
+        if not scope.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        return grep_content(
+            q,
+            scope_path=scope,
+            glob=glob,
+            case_sensitive=case_sensitive,
+            limit=limit,
+        )
+
+    @app.post("/api/bookmarks", tags=["system"])
+    def api_bookmarks_set(req: BookmarkSetRequest) -> dict[str, Any]:
+        target = Path(req.path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+        res = save_user_bookmark(req.key, target, config=cfg)
+        if res.get("ok"):
+            bus.publish("bookmarks_updated", {"bookmarks": res["bookmarks"]})
+        return res
+
+    @app.delete("/api/bookmarks/{key}", tags=["system"])
+    def api_bookmarks_delete(key: str) -> dict[str, Any]:
+        res = delete_user_bookmark(key, config=cfg)
+        if res.get("ok"):
+            bus.publish("bookmarks_updated", {"bookmarks": res["bookmarks"]})
+        return res
 
     # ---- Situational Awareness & Fleet Sweep ----
     @app.get("/api/inspect", tags=["awareness"])
@@ -679,6 +770,107 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         items.sort(key=lambda x: (x["order"], x["project"], x["filename"]))
         return {"root": str(base), "total": len(items), "items": items}
 
+    @app.post("/api/todos/create", tags=["awareness"])
+    def api_todos_create(req: TodoCreateRequest) -> dict[str, Any]:
+        target = Path(req.path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+        ctx = determine_context(target)
+        base = ctx.project_root or (target if target.is_dir() else target.parent)
+        res = create_todo_file(
+            base,
+            req.title,
+            order=req.order,
+            body=req.body,
+            ext=req.ext,
+        )
+        if res.get("ok"):
+            bus.publish("todos_changed", {"path": res["file_path"]})
+        return res
+
+    @app.post("/api/todos/archive", tags=["awareness"])
+    def api_todos_archive(req: TodoArchiveRequest) -> dict[str, Any]:
+        res = archive_todo_file(Path(req.file_path))
+        if res.get("ok"):
+            bus.publish("todos_changed", {"path": res["archived_to"]})
+        return res
+
+    # ---- Interactive Git Workbench ----
+    @app.get("/api/git/workbench", tags=["git"])
+    def api_git_workbench(
+        path: str | None = Query(default=None),
+        commits: int = Query(default=30, ge=5, le=100),
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve() if path else cfg.projects_dir
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        return git_workbench_status(target, commit_limit=commits)
+
+    @app.get("/api/git/diff", tags=["git"])
+    def api_git_diff(
+        path: str = Query(...),
+        rel_path: str | None = Query(default=None),
+        staged: bool = Query(default=False),
+        commit: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        if commit:
+            return git_commit_diff(target, commit)
+        if not rel_path:
+            raise HTTPException(status_code=400, detail="Provide 'rel_path' or 'commit'.")
+        return git_file_diff(target, rel_path, staged=staged)
+
+    @app.post("/api/git/stage", tags=["git"])
+    def api_git_stage(req: GitPathsRequest) -> dict[str, Any]:
+        res = git_stage(req.path, paths=req.paths, all_files=req.all_files)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/unstage", tags=["git"])
+    def api_git_unstage(req: GitPathsRequest) -> dict[str, Any]:
+        res = git_unstage(req.path, paths=req.paths, all_files=req.all_files)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/discard", tags=["git"])
+    def api_git_discard(req: GitDiscardRequest) -> dict[str, Any]:
+        res = git_discard(req.path, req.rel_path, dry_run=req.dry_run)
+        if res.get("ok") and not req.dry_run:
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/commit", tags=["git"])
+    def api_git_commit(req: GitCommitRequest) -> dict[str, Any]:
+        res = git_commit(req.path, req.message, dry_run=req.dry_run)
+        if res.get("ok") and not req.dry_run:
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/checkout", tags=["git"])
+    def api_git_checkout(req: GitCheckoutRequest) -> dict[str, Any]:
+        res = git_checkout(req.path, req.branch, create=req.create)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path, "branch": req.branch})
+        return res
+
+    @app.post("/api/git/stash", tags=["git"])
+    def api_git_stash(req: GitStashRequest) -> dict[str, Any]:
+        res = git_stash(req.path, action=req.action, message=req.message)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/sync", tags=["git"])
+    def api_git_sync(req: GitSyncRequest) -> dict[str, Any]:
+        res = git_sync(req.path, action=req.action)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
     # ---- Declarative Action Registry ----
     @app.get("/api/actions", tags=["actions"])
     def api_actions(
@@ -705,6 +897,144 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         out = res.to_dict()
         bus.publish("action_completed", out)
         return out
+
+    _NON_STREAM_PREFIXES = ("open.", "publish.site", "publish.folio", "publish.serve")
+
+    @app.post("/api/actions/run_stream", tags=["actions"])
+    def api_run_action_stream(req: RunActionRequest) -> dict[str, Any]:
+        ctx = determine_context(Path(req.path).expanduser().resolve())
+        reg = get_default_registry()
+        run_id = uuid.uuid4().hex[:12]
+
+        # Inspect dry-run plan to see if this is a blocking CLI subprocess command
+        plan = reg.execute(ctx, req.action_id, req.params, dry_run=True)
+        cmd = plan.data.get("command") if isinstance(plan.data, dict) else None
+        cwd = plan.data.get("cwd") if isinstance(plan.data, dict) else None
+        is_stream_cmd = (
+            not req.dry_run
+            and plan.ok
+            and isinstance(cmd, list)
+            and bool(cmd)
+            and isinstance(cwd, str)
+            and bool(cwd)
+            and not req.action_id.startswith(_NON_STREAM_PREFIXES)
+        )
+
+        if is_stream_cmd:
+            cmd_list = [str(c) for c in cmd]
+            cwd_path = Path(cwd)
+
+            def _stream_worker() -> None:
+                t0 = time.monotonic()
+                cancelled = False
+                rc = -1
+                bus.publish(
+                    "action_stream",
+                    {
+                        "run_id": run_id,
+                        "action_id": req.action_id,
+                        "chunk": f"$ {' '.join(cmd_list)}\n",
+                        "done": False,
+                    },
+                )
+                try:
+                    proc = subprocess.Popen(
+                        cmd_list,
+                        cwd=cwd_path,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        bufsize=1,
+                        start_new_session=True,
+                    )
+                    with runs_lock:
+                        active_runs[run_id] = {"proc": proc, "action_id": req.action_id, "cancelled": False}
+                    assert proc.stdout is not None
+                    for line in proc.stdout:
+                        bus.publish(
+                            "action_stream",
+                            {
+                                "run_id": run_id,
+                                "action_id": req.action_id,
+                                "chunk": line,
+                                "done": False,
+                            },
+                        )
+                    rc = proc.wait()
+                    with runs_lock:
+                        meta = active_runs.pop(run_id, {})
+                        cancelled = bool(meta.get("cancelled"))
+                except OSError as exc:
+                    with runs_lock:
+                        active_runs.pop(run_id, None)
+                    bus.publish(
+                        "action_stream",
+                        {
+                            "run_id": run_id,
+                            "action_id": req.action_id,
+                            "chunk": f"[error] {exc}\n",
+                            "done": True,
+                            "ok": False,
+                            "returncode": -1,
+                            "duration_ms": round((time.monotonic() - t0) * 1000.0, 1),
+                            "summary": str(exc),
+                        },
+                    )
+                    return
+
+                elapsed = round((time.monotonic() - t0) * 1000.0, 1)
+                ok = rc == 0 and not cancelled
+                summary = (
+                    f"{req.action_id}: cancelled"
+                    if cancelled
+                    else f"{req.action_id}: {'ok' if ok else f'failed (rc={rc})'}"
+                )
+                done_payload = {
+                    "run_id": run_id,
+                    "action_id": req.action_id,
+                    "chunk": "",
+                    "done": True,
+                    "ok": ok,
+                    "cancelled": cancelled,
+                    "returncode": rc,
+                    "duration_ms": elapsed,
+                    "summary": summary,
+                }
+                bus.publish("action_stream", done_payload)
+                bus.publish("action_completed", done_payload)
+
+            threading.Thread(target=_stream_worker, daemon=True, name=f"clerk-run-{run_id}").start()
+            return {
+                "ok": True,
+                "started": True,
+                "streaming": True,
+                "run_id": run_id,
+                "action_id": req.action_id,
+                "command": cmd_list,
+            }
+
+        # Non-subprocess or dry-run action: execute directly and publish completion
+        res = reg.execute(ctx, req.action_id, req.params, dry_run=req.dry_run)
+        out = res.to_dict()
+        out["run_id"] = run_id
+        out["streaming"] = False
+        bus.publish("action_completed", out)
+        return out
+
+    @app.post("/api/actions/cancel/{run_id}", tags=["actions"])
+    def api_cancel_action(run_id: str) -> dict[str, Any]:
+        with runs_lock:
+            meta = active_runs.get(run_id)
+            if not meta:
+                return {"ok": False, "run_id": run_id, "cancelled": False, "detail": "Run not active"}
+            meta["cancelled"] = True
+            proc = meta.get("proc")
+        if proc is not None and proc.poll() is None:
+            with contextlib.suppress(OSError):
+                os.killpg(proc.pid, signal.SIGTERM)
+        return {"ok": True, "run_id": run_id, "cancelled": True}
 
     # ---- Safe Ranger-Parity Filesystem Ops & Shared Clipboard ----
     @app.get("/api/clipboard", tags=["files"])
@@ -870,6 +1200,17 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
                         projects_dir=cfg.projects_dir,
                         subpath=built_rel,
                     )
+        return tree
+
+    @app.get("/api/tree/resources", tags=["awareness"])
+    def api_tree_resources(path: str = Query(...)) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.is_dir():
+            raise HTTPException(status_code=404, detail=f"Directory not found: {path}")
+        ctx = determine_context(target)
+        tree = inspect_resources_tree(target, repo_root=ctx.project_root)
+        repo_root = Path(tree["repo_root"])
+        tree["folio_session"] = get_folio_session(repo_root, config=cfg)
         return tree
 
     # ---- Built-In Site & Folio Viewer Launchers ----

@@ -49,6 +49,7 @@ Module Contents
 
 
    .. py:attribute:: BINDINGS
+      :type:  ClassVar[list[tuple[str, str, str]]]
       :value: [('ctrl+s', 'save', 'save'), ('ctrl+p', 'screenshot', 'screenshot'), ('ctrl+q', 'quit', 'quit')]
 
 

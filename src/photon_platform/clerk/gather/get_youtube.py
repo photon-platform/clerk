@@ -10,7 +10,7 @@ from rich import print
 from slugify import slugify
 
 
-def run_yt_command(video_id: str, option: str, output_file: Path = None) -> dict:
+def run_yt_command(video_id: str, option: str, output_file: Path | None = None) -> dict | None:
     """Run yt command and return parsed output or save to file."""
     url = f"https://youtu.be/{video_id}"
     cmd = ["yt", f"--{option}", url]
@@ -93,14 +93,14 @@ def action_gather_youtube(video_id: str, output_dir: str = ".") -> Path:
         transcript_path = video_dir / "transcript.rst"
         run_yt_command(video_id, "transcript", transcript_path)
         print(f"Saved transcript to: {transcript_path}")
-    except:
+    except (subprocess.SubprocessError, OSError, ValueError):
         print("[yellow]Warning: Could not fetch transcript[/yellow]")
     
     try:
         comments_path = video_dir / "comments.rst"
         run_yt_command(video_id, "comments", comments_path)
         print(f"Saved comments to: {comments_path}")
-    except:
+    except (subprocess.SubprocessError, OSError, ValueError):
         print("[yellow]Warning: Could not fetch comments[/yellow]")
     
     data = {

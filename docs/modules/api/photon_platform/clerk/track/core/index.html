@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=ea5fcf70" />
-  <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/styles.css?v=bb514bf8" />
+  <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/styles.css?v=bd778745" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/graphviz.css?v=4ae1632d" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/geometor-svg.css?v=3b7c6bb1" />
   <link rel="stylesheet" href="../../../../../../_static/css/print.css" type="text/css" media="print" />
@@ -121,6 +121,12 @@
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.track.core.report_todos_list" title="photon_platform.clerk.track.core.report_todos_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">report_todos_list</span></code></a>(→ None)</p></td>
         <td><p>Print a simple list of todo titles, sorted globally by order.</p></td>
         </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.track.core.create_todo_file" title="photon_platform.clerk.track.core.create_todo_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">create_todo_file</span></code></a>(→ dict)</p></td>
+        <td><p>Create a new ordered todo file under <code class="docutils literal notranslate"><span class="pre">docsrc/todos/</span></code> (or <code class="docutils literal notranslate"><span class="pre">todos/</span></code>).</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.track.core.archive_todo_file" title="photon_platform.clerk.track.core.archive_todo_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">archive_todo_file</span></code></a>(→ dict)</p></td>
+        <td><p>Move a completed todo file safely into <code class="docutils literal notranslate"><span class="pre">.archive/</span></code> beside it.</p></td>
+        </tr>
         </tbody>
         </table>
         </section>
@@ -165,6 +171,18 @@
         <dd><p>Print a simple list of todo titles, sorted globally by order.</p>
         </dd></dl>
 
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.clerk.track.core.create_todo_file">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.track.core.</span></span><span class="sig-name descname"><span class="pre">create_todo_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pathlib.Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ext</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'rst'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#photon_platform.clerk.track.core.create_todo_file" title="Link to this definition">¶</a></dt>
+        <dd><p>Create a new ordered todo file under <code class="docutils literal notranslate"><span class="pre">docsrc/todos/</span></code> (or <code class="docutils literal notranslate"><span class="pre">todos/</span></code>).</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.clerk.track.core.archive_todo_file">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.track.core.</span></span><span class="sig-name descname"><span class="pre">archive_todo_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pathlib.Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span></span></span><a class="headerlink" href="#photon_platform.clerk.track.core.archive_todo_file" title="Link to this definition">¶</a></dt>
+        <dd><p>Move a completed todo file safely into <code class="docutils literal notranslate"><span class="pre">.archive/</span></code> beside it.</p>
+        </dd></dl>
+
         </section>
         </section>
 
@@ -207,11 +225,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../../log/26.339-092000/index.html">Clerk v0.5.0 — Modular ES Cockpit, Search, Git & Todos Workbenches, Resources Explorer</a></li>
         <li><a href="../../../../../../log/26.339-082500/index.html">Clerk v0.4.1 — Audio Playback Control & Chordulator Studio Service</a></li>
         <li><a href="../../../../../../log/26.337-134000/index.html">Clerk v0.4.0 — Built-In Site Serving, Folio Manager, Ranger Keymap, Gallery Stage & Open With</a></li>
         <li><a href="../../../../../../log/26.335-082300/index.html">Clerk v0.3.7 — Native GTK Printing in photon-app</a></li>
         <li><a href="../../../../../../log/26.334-074600/index.html">Unified 4-Agent Registry & Hero Book Card Scaffolding (v0.3.5)</a></li>
-        <li><a href="../../../../../../log/26.333-125800/index.html">Python & uv Virtual-Environment Hygiene Diagnostics (v0.3.4)</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -258,7 +276,7 @@
 
   <script src="../../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../../_static/documentation_options.js?v=c87aa342"></script>
+  <script src="../../../../../../_static/documentation_options.js?v=1dd76d02"></script>
   <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../../_static/js/collection_controls.js?v=aec22690"></script>

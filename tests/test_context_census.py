@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 
 from click.testing import CliRunner
-
 from photon_platform.clerk.census import (
     CensusStore,
     inspect_node,

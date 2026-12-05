@@ -20,6 +20,8 @@ Functions
    photon_platform.clerk.track.core.report_todos_rich
    photon_platform.clerk.track.core.report_todos_json
    photon_platform.clerk.track.core.report_todos_list
+   photon_platform.clerk.track.core.create_todo_file
+   photon_platform.clerk.track.core.archive_todo_file
 
 
 Module Contents
@@ -58,5 +60,15 @@ Module Contents
 .. py:function:: report_todos_list(todos_map: dict[str, list[dict]]) -> None
 
    Print a simple list of todo titles, sorted globally by order.
+
+
+.. py:function:: create_todo_file(target_dir: pathlib.Path, title: str, *, order: int = 10, body: str = '', ext: str = 'rst') -> dict
+
+   Create a new ordered todo file under ``docsrc/todos/`` (or ``todos/``).
+
+
+.. py:function:: archive_todo_file(file_path: pathlib.Path) -> dict
+
+   Move a completed todo file safely into ``.archive/`` beside it.
 
 

@@ -11,7 +11,7 @@ from rich import print
 from slugify import slugify
 
 
-def run_gh_command(args: list, fields: str = None) -> dict:
+def run_gh_command(args: list, fields: str | None = None) -> dict:
     """Run GitHub CLI command and return JSON output."""
     try:
         cmd = ["gh"] + args
@@ -47,7 +47,7 @@ def get_repo_data(repo: str) -> dict:
     # Get latest release if any
     try:
         release = run_gh_command(["release", "view", "--repo", repo], "tagName")
-    except:
+    except (subprocess.SubprocessError, OSError, ValueError):
         release = None
 
     response = {
@@ -163,7 +163,7 @@ def action_gather_repo(repo: str, output_dir: str = ".") -> Path:
 
     # Fetch and save README
     #  "readme_url": f"https://raw.githubusercontent.com/{repo}/main/README",
-    readme_exists, readme_filename = fetch_and_save_readme(data, repo_dir)
+    _readme_exists, readme_filename = fetch_and_save_readme(data, repo_dir)
     data["readme_filename"] = readme_filename
 
     # Generate RST content

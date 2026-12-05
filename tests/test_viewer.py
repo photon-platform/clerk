@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from photon_platform.clerk.viewer.actions import (
     find_key_handler,
     run_key_handler,
