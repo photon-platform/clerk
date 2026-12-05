@@ -24,6 +24,7 @@ Module Contents
 
 
    .. py:attribute:: BINDINGS
+      :type:  ClassVar[list[tuple[str, str, str]]]
       :value: [('j', 'move_down', 'Down'), ('k', 'move_up', 'Up'), ('l', 'select_item', 'Open'), ('enter',...
 
 

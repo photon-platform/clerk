@@ -36,6 +36,7 @@ Module Contents
 
 
    .. py:attribute:: BINDINGS
+      :type:  ClassVar[list[tuple[str, str, str]]]
       :value: [('q', 'quit', 'Quit'), ('.', 'toggle_hidden', 'Hidden Files'), ('F', 'set_file_view', 'File...
 
 

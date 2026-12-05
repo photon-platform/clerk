@@ -29,7 +29,7 @@
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
       "kicker": "photon-platform • clerk",
-      "description": "Chordulator Studio Managed Service: Registered chordulator-studio (harmonic-resonance/chordulator on http://127.0.0.1:7788, org.photon.ChordulatorStudio) in config._builtin_ecosystem_services and service tests.",
+      "description": "Global Fuzzy Quick Finder (Ctrl+K) & Ripgrep Content Search (Ctrl+Shift+F): Added search.py (fuzzy_score, search_files_and_repos, grep_content using rg --json with pure-Python fallback), GET /api/search/quick & GET /api/search/grep…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -276,6 +276,22 @@
       "facets": {
         "author": "phi",
         "date": "26.339-082500"
+      }
+    },
+    "log/26.339-092000/index": {
+      "id": "log/26.339-092000/index",
+      "docname": "log/26.339-092000/index",
+      "type": "log",
+      "title": "Clerk v0.5.0 — Modular ES Cockpit, Search, Git & Todos Workbenches, Resources Explorer",
+      "url": "https://photon-platform.github.io/clerk/log/26.339-092000/",
+      "kicker": "photon-platform • clerk",
+      "description": "Major cockpit architecture and workflow release:",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Clerk v0.5.0 — Modular ES Cockpit, Search, Git & Todos Workbenches, Resources Explorer",
+      "facets": {
+        "author": "phi",
+        "date": "26.339-092000"
       }
     },
     "log/index": {
@@ -777,6 +793,18 @@
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "photon_platform.clerk.gather.repo_rst"
     },
+    "modules/api/photon_platform/clerk/git_ops/index": {
+      "id": "modules/api/photon_platform/clerk/git_ops/index",
+      "docname": "modules/api/photon_platform/clerk/git_ops/index",
+      "type": "article",
+      "title": "photon_platform.clerk.git_ops",
+      "url": "https://photon-platform.github.io/clerk/modules/api/photon_platform/clerk/git_ops/",
+      "kicker": "photon-platform • clerk",
+      "description": "Safe, structured Git workbench operations for PHOTON Clerk.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "photon_platform.clerk.git_ops"
+    },
     "modules/api/photon_platform/clerk/init/cli/index": {
       "id": "modules/api/photon_platform/clerk/init/cli/index",
       "docname": "modules/api/photon_platform/clerk/init/cli/index",
@@ -991,6 +1019,18 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "photon_platform.clerk.navigator.widgets.dashboard"
+    },
+    "modules/api/photon_platform/clerk/search/index": {
+      "id": "modules/api/photon_platform/clerk/search/index",
+      "docname": "modules/api/photon_platform/clerk/search/index",
+      "type": "article",
+      "title": "photon_platform.clerk.search",
+      "url": "https://photon-platform.github.io/clerk/modules/api/photon_platform/clerk/search/",
+      "kicker": "photon-platform • clerk",
+      "description": "Fast fuzzy repository/file finder and ripgrep-powered content search for Clerk.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "photon_platform.clerk.search"
     },
     "modules/api/photon_platform/clerk/server/app/index": {
       "id": "modules/api/photon_platform/clerk/server/app/index",
