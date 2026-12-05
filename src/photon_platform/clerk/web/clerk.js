@@ -159,6 +159,12 @@ function connectSSE() {
       // Ignore malformed SSE payload
     }
   });
+  es.addEventListener("git_changed", () => {
+    if (activeTab().mode === "git") loadGitView();
+  });
+  es.addEventListener("todos_changed", () => {
+    if (activeTab().mode === "todos") loadTodosView();
+  });
   es.onerror = () => {
     dot.className = "sse-dot is-err";
     dot.title = "SSE reconnecting...";

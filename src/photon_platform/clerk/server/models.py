@@ -16,9 +16,17 @@ __all__ = [
     "FsRenameRequest",
     "FsTransferRequest",
     "FsTrashRequest",
+    "GitCheckoutRequest",
+    "GitCommitRequest",
+    "GitDiscardRequest",
+    "GitPathsRequest",
+    "GitStashRequest",
+    "GitSyncRequest",
     "OpenExternalRequest",
     "RunActionRequest",
     "SiteLaunchRequest",
+    "TodoArchiveRequest",
+    "TodoCreateRequest",
 ]
 
 
@@ -130,3 +138,66 @@ class BookmarkSetRequest(BaseModel):
 
     key: str = Field(..., min_length=1, max_length=1, description="Single-character bookmark key.")
     path: str = Field(..., description="Target directory path.")
+
+
+class GitPathsRequest(BaseModel):
+    """Stage or unstage one or more repository-relative paths (or all changes)."""
+
+    path: str = Field(..., description="Path inside the git repository.")
+    paths: list[str] = Field(default_factory=list, description="Repository-relative file paths.")
+    all_files: bool = Field(default=False, description="Apply to all files.")
+
+
+class GitDiscardRequest(BaseModel):
+    """Discard working-tree edits on a tracked file."""
+
+    path: str
+    rel_path: str
+    dry_run: bool = False
+
+
+class GitCommitRequest(BaseModel):
+    """Commit currently staged changes with a message."""
+
+    path: str
+    message: str
+    dry_run: bool = False
+
+
+class GitCheckoutRequest(BaseModel):
+    """Switch to or create a git branch."""
+
+    path: str
+    branch: str
+    create: bool = False
+
+
+class GitStashRequest(BaseModel):
+    """Push or pop a git stash entry."""
+
+    path: str
+    action: Literal["push", "pop"] = "push"
+    message: str = ""
+
+
+class GitSyncRequest(BaseModel):
+    """Run git fetch, pull (--ff-only), or push."""
+
+    path: str
+    action: Literal["fetch", "pull", "push"] = "pull"
+
+
+class TodoCreateRequest(BaseModel):
+    """Create a new ordered todo file in a repo or scope."""
+
+    path: str
+    title: str
+    order: int = Field(default=10, ge=0, le=9999)
+    body: str = ""
+    ext: Literal["rst", "md"] = "rst"
+
+
+class TodoArchiveRequest(BaseModel):
+    """Archive a completed todo file into ``.archive/``."""
+
+    file_path: str

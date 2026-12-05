@@ -47,6 +47,18 @@ from ..fs import (
     rename_path,
     trash_paths,
 )
+from ..git_ops import (
+    git_checkout,
+    git_commit,
+    git_commit_diff,
+    git_discard,
+    git_file_diff,
+    git_stage,
+    git_stash,
+    git_sync,
+    git_unstage,
+    git_workbench_status,
+)
 from ..inspect_tree import inspect_docsrc_tree, inspect_src_tree
 from ..launchers import (
     build_site_url,
@@ -69,7 +81,7 @@ from ..service import (
     service_logs,
 )
 from ..system import build_system_dashboard, scan_directory_sizes
-from ..track.core import _get_summary, get_todos
+from ..track.core import _get_summary, archive_todo_file, create_todo_file, get_todos
 from ..viewer.files import find_paired_raster, find_repo_css
 from ..viewer.styles import BASE_SHADOW_CSS, StyleEngine, get_theme_css
 from ..viewer.svg_utils import extract_svg_metadata, read_svg_text, scope_inline_svg_styles
@@ -85,9 +97,17 @@ from .models import (
     FsRenameRequest,
     FsTransferRequest,
     FsTrashRequest,
+    GitCheckoutRequest,
+    GitCommitRequest,
+    GitDiscardRequest,
+    GitPathsRequest,
+    GitStashRequest,
+    GitSyncRequest,
     OpenExternalRequest,
     RunActionRequest,
     SiteLaunchRequest,
+    TodoArchiveRequest,
+    TodoCreateRequest,
 )
 
 __all__ = ["create_app"]
@@ -735,6 +755,107 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
                 items.append(enriched)
         items.sort(key=lambda x: (x["order"], x["project"], x["filename"]))
         return {"root": str(base), "total": len(items), "items": items}
+
+    @app.post("/api/todos/create", tags=["awareness"])
+    def api_todos_create(req: TodoCreateRequest) -> dict[str, Any]:
+        target = Path(req.path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+        ctx = determine_context(target)
+        base = ctx.project_root or (target if target.is_dir() else target.parent)
+        res = create_todo_file(
+            base,
+            req.title,
+            order=req.order,
+            body=req.body,
+            ext=req.ext,
+        )
+        if res.get("ok"):
+            bus.publish("todos_changed", {"path": res["file_path"]})
+        return res
+
+    @app.post("/api/todos/archive", tags=["awareness"])
+    def api_todos_archive(req: TodoArchiveRequest) -> dict[str, Any]:
+        res = archive_todo_file(Path(req.file_path))
+        if res.get("ok"):
+            bus.publish("todos_changed", {"path": res["archived_to"]})
+        return res
+
+    # ---- Interactive Git Workbench ----
+    @app.get("/api/git/workbench", tags=["git"])
+    def api_git_workbench(
+        path: str | None = Query(default=None),
+        commits: int = Query(default=30, ge=5, le=100),
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve() if path else cfg.projects_dir
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        return git_workbench_status(target, commit_limit=commits)
+
+    @app.get("/api/git/diff", tags=["git"])
+    def api_git_diff(
+        path: str = Query(...),
+        rel_path: str | None = Query(default=None),
+        staged: bool = Query(default=False),
+        commit: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        target = Path(path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        if commit:
+            return git_commit_diff(target, commit)
+        if not rel_path:
+            raise HTTPException(status_code=400, detail="Provide 'rel_path' or 'commit'.")
+        return git_file_diff(target, rel_path, staged=staged)
+
+    @app.post("/api/git/stage", tags=["git"])
+    def api_git_stage(req: GitPathsRequest) -> dict[str, Any]:
+        res = git_stage(req.path, paths=req.paths, all_files=req.all_files)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/unstage", tags=["git"])
+    def api_git_unstage(req: GitPathsRequest) -> dict[str, Any]:
+        res = git_unstage(req.path, paths=req.paths, all_files=req.all_files)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/discard", tags=["git"])
+    def api_git_discard(req: GitDiscardRequest) -> dict[str, Any]:
+        res = git_discard(req.path, req.rel_path, dry_run=req.dry_run)
+        if res.get("ok") and not req.dry_run:
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/commit", tags=["git"])
+    def api_git_commit(req: GitCommitRequest) -> dict[str, Any]:
+        res = git_commit(req.path, req.message, dry_run=req.dry_run)
+        if res.get("ok") and not req.dry_run:
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/checkout", tags=["git"])
+    def api_git_checkout(req: GitCheckoutRequest) -> dict[str, Any]:
+        res = git_checkout(req.path, req.branch, create=req.create)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path, "branch": req.branch})
+        return res
+
+    @app.post("/api/git/stash", tags=["git"])
+    def api_git_stash(req: GitStashRequest) -> dict[str, Any]:
+        res = git_stash(req.path, action=req.action, message=req.message)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
+
+    @app.post("/api/git/sync", tags=["git"])
+    def api_git_sync(req: GitSyncRequest) -> dict[str, Any]:
+        res = git_sync(req.path, action=req.action)
+        if res.get("ok"):
+            bus.publish("git_changed", {"path": req.path})
+        return res
 
     # ---- Declarative Action Registry ----
     @app.get("/api/actions", tags=["actions"])

@@ -60,8 +60,20 @@ def get_todos(base_path: Path) -> dict[str, list[dict]]:
     """
     todos_map = {}
     
-    # Walk the directory tree
+    # Walk the directory tree, pruning hidden & build/venv directories
+    skip_dirs = {
+        ".git",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "node_modules",
+        "docs",
+        "build",
+        "dist",
+        ".archive",
+    }
     for root, dirs, files in os.walk(base_path):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in skip_dirs)
         root_path = Path(root)
         
         # Check if we are in a 'docsrc/todos' directory
@@ -284,5 +296,92 @@ def _get_summary(item: dict) -> str:
             return clean_line
             
     return item['filename']
+
+
+def _slugify_title(title: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", title.strip().lower()).strip("-")
+    return slug[:60] or "todo"
+
+
+def create_todo_file(
+    target_dir: Path,
+    title: str,
+    *,
+    order: int = 10,
+    body: str = "",
+    ext: str = "rst",
+) -> dict:
+    """Create a new ordered todo file under ``docsrc/todos/`` (or ``todos/``)."""
+    clean_title = title.strip()
+    if not clean_title:
+        return {"ok": False, "error": "Todo title cannot be empty."}
+
+    ext_clean = "md" if ext.lower().lstrip(".") == "md" else "rst"
+    base = target_dir.expanduser().resolve()
+    if base.is_file():
+        base = base.parent
+
+    if base.name == "todos":
+        todos_dir = base
+    elif base.name == "docsrc":
+        todos_dir = base / "todos"
+    elif (base / "docsrc").is_dir():
+        todos_dir = base / "docsrc" / "todos"
+    else:
+        todos_dir = base / "todos"
+
+    todos_dir.mkdir(parents=True, exist_ok=True)
+    slug = _slugify_title(clean_title)
+    candidate = todos_dir / f"{slug}.{ext_clean}"
+    suffix = 2
+    while candidate.exists():
+        candidate = todos_dir / f"{slug}-{suffix}.{ext_clean}"
+        suffix += 1
+
+    body_text = body.strip()
+    if ext_clean == "md":
+        content = f"---\norder: {order}\n---\n\n# {clean_title}\n\n"
+        if body_text:
+            content += f"{body_text}\n"
+    else:
+        underline = "=" * max(3, len(clean_title))
+        content = f":order: {order}\n\n{clean_title}\n{underline}\n\n"
+        if body_text:
+            content += f"{body_text}\n"
+
+    candidate.write_text(content, encoding="utf-8")
+    return {
+        "ok": True,
+        "file_path": str(candidate.resolve()),
+        "filename": candidate.name,
+        "order": order,
+        "title": clean_title,
+        "todos_dir": str(todos_dir.resolve()),
+    }
+
+
+def archive_todo_file(file_path: Path) -> dict:
+    """Move a completed todo file safely into ``.archive/`` beside it."""
+    src = file_path.expanduser().resolve()
+    if not src.is_file():
+        return {"ok": False, "error": f"Todo file not found: {src}"}
+    if src.parent.name != "todos":
+        return {"ok": False, "error": "Refusing to archive file outside a todos/ directory."}
+
+    archive_dir = src.parent / ".archive"
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    dest = archive_dir / src.name
+    idx = 2
+    while dest.exists():
+        dest = archive_dir / f"{src.stem}-{idx}{src.suffix}"
+        idx += 1
+    src.rename(dest)
+    return {
+        "ok": True,
+        "archived_from": str(src),
+        "archived_to": str(dest),
+        "filename": src.name,
+    }
+
 
 

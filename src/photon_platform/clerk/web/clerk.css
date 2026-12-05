@@ -2445,3 +2445,38 @@ body[data-svg-theme="checker"] .gallery-stage-canvas {
   color: var(--ui-fg);
   font-size: 12px;
 }
+
+/* Phase 4: Git & Todos Split Workbenches */
+.git-commit-bar,
+.todo-create-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+}
+
+.git-file-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.diff-file {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+.tool-btn.ok {
+  border-color: rgba(114, 198, 128, 0.45);
+  color: #8ee09c;
+}
+
+.tool-btn.err {
+  border-color: rgba(235, 111, 146, 0.45);
+  color: #f39ab2;
+}

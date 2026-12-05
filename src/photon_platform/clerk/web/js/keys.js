@@ -839,8 +839,16 @@ export async function navigateSibling(delta) {
 
 export function activeExplorerNavList() {
   const tab = activeTab();
-  if (tab.mode !== "dashboard") return null;
-  return document.getElementById("src-nav-list") || document.getElementById("doc-nav-list");
+  if (tab.mode === "dashboard") {
+    return (
+      document.getElementById("src-nav-list") ||
+      document.getElementById("doc-nav-list") ||
+      document.getElementById("res-nav-list")
+    );
+  }
+  if (tab.mode === "git") return document.getElementById("git-nav-list");
+  if (tab.mode === "todos") return document.getElementById("todos-nav-list");
+  return null;
 }
 
 export function fullPageStep() {
