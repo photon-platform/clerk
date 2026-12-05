@@ -25,7 +25,7 @@ Functions
 Module Contents
 ---------------
 
-.. py:function:: run_gh_command(args: list, fields: str = None) -> dict
+.. py:function:: run_gh_command(args: list, fields: str | None = None) -> dict
 
    Run GitHub CLI command and return JSON output.
 

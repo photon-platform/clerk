@@ -1,6 +1,25 @@
 changelog
 =========
 
+0.5.0
+-----
+*2026-12-05*
+
+**added**
+
+- **Global Fuzzy Quick Finder (``Ctrl+K``) & Ripgrep Content Search (``Ctrl+Shift+F``)**: Added ``search.py`` (``fuzzy_score``, ``search_files_and_repos``, ``grep_content`` using ``rg --json`` with pure-Python fallback), ``GET /api/search/quick`` & ``GET /api/search/grep``, top-bar Find/Grep triggers, and keyboard-navigable modals jumping directly to repos, files, and highlighted source lines in Miller Files.
+- **Ranger ``o*`` Sorting, ``dc`` Directory Sizes & Persistent Custom ``g*`` Bookmarks**: Added Miller Files sort controls and chords (``on`` natural, ``os`` size, ``om`` mtime, ``oe`` extension, ``or`` reverse, ``of`` facsimile), ``dc`` cumulative folder sizing via ``/api/system/sizes``, and ``mb`` / Jump modal ``+``/``×`` persistent bookmarks stored in ``~/.config/clerk/bookmarks.toml`` via ``POST /api/bookmarks`` and ``DELETE /api/bookmarks/{key}`` with SSE sync.
+- **Interactive Split-Pane Git Workbench (``wg``)**: Added ``git_ops.py`` and ``/api/git/{workbench,diff,stage,unstage,discard,commit,checkout,stash,sync}`` powering a split-pane workbench with Changes/Commits tabs, Staged/Unstaged/Untracked groups, per-file inline stage/unstage/discard, colorized unified diffs (including untracked file previews and commit patches), branch switcher & branch creation, inline commit bar, stash/pop, pull/push, and SSE ``git_changed`` sync.
+- **Split-Pane Ordered Todos Workbench (``wt``)**: Added ``create_todo_file`` / ``archive_todo_file`` in ``track/core.py``, ``POST /api/todos/{create,archive}``, live syntax-highlighted split preview, project filter pills, inline ``+ New Todo`` creation, and non-destructive ``.archive/`` completion archiving with SSE ``todos_changed`` sync.
+- **Dedicated ``resources/`` Archival & Codex Explorer**: Added ``inspect_resources_tree`` in ``inspect_tree.py``, ``GET /api/tree/resources``, and a split-pane ``resources/`` navigator showing editions, folios (PNG scan / RST transcription / SVG plate badges & status filters), instant Scan ↔ RST ↔ SVG switching, and Folio Review integration.
+- **SSE Streaming Action Console + Cancel**: Added ``POST /api/actions/run_stream`` and ``POST /api/actions/cancel/{run_id}`` streaming live command stdout/stderr line-by-line into ``#console-drawer`` over SSE ``action_stream`` with a one-click **Stop** (``SIGTERM``) button.
+- **Sticky Audio Mini-Player Bar**: Added a persistent bottom ``#audio-bar`` mini-player with track title, native playback scrubber, and always-visible **Stop ×** control whenever audio plays inside Miller Files or Gallery Stage.
+
+**changed**
+
+- **Zero-Build Native ES Module Web Frontend**: Split the monolithic 5,058-line ``web/clerk.js`` into 14 focused native ES modules under ``web/js/`` and ``web/js/views/``, updated ``pyproject.toml`` package-data globs, and fixed cross-module imports.
+- **Repo-Wide Zero-Warning ``ruff`` Hygiene**: Resolved all 81 legacy ``ruff`` warnings across ``src/`` (``build/``, ``curate/``, ``gather/``, ``log/``, ``navigator/``, ``track/``) and ``tests/`` (specific exception types, ``ClassVar`` Textual ``BINDINGS``, explicit ``subprocess.run(check=...)``, and sorted imports) so ``ruff check src tests`` exits cleanly with zero warnings.
+
 0.4.1
 -----
 *2026-12-05*

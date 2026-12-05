@@ -971,7 +971,7 @@ article.book-layout nav,
     display: grid;
     grid-template-columns: minmax(9.5rem, 14rem) minmax(0, 1fr);
     gap: 0;
-    align-items: baseline;
+    align-items: stretch;
 
     @media (max-width: 640px) {
       grid-template-columns: 1fr;

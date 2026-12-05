@@ -25,6 +25,15 @@ Classes
    photon_platform.clerk.server.models.SiteLaunchRequest
    photon_platform.clerk.server.models.FolioLaunchRequest
    photon_platform.clerk.server.models.FolioStopRequest
+   photon_platform.clerk.server.models.BookmarkSetRequest
+   photon_platform.clerk.server.models.GitPathsRequest
+   photon_platform.clerk.server.models.GitDiscardRequest
+   photon_platform.clerk.server.models.GitCommitRequest
+   photon_platform.clerk.server.models.GitCheckoutRequest
+   photon_platform.clerk.server.models.GitStashRequest
+   photon_platform.clerk.server.models.GitSyncRequest
+   photon_platform.clerk.server.models.TodoCreateRequest
+   photon_platform.clerk.server.models.TodoArchiveRequest
 
 
 Module Contents
@@ -302,5 +311,193 @@ Module Contents
 
    .. py:attribute:: port
       :type:  int | None
+
+
+.. py:class:: BookmarkSetRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Save a persistent single-character ``g<key>`` bookmark.
+
+
+   .. py:attribute:: key
+      :type:  str
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+.. py:class:: GitPathsRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Stage or unstage one or more repository-relative paths (or all changes).
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: paths
+      :type:  list[str]
+
+
+   .. py:attribute:: all_files
+      :type:  bool
+
+
+.. py:class:: GitDiscardRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Discard working-tree edits on a tracked file.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: rel_path
+      :type:  str
+
+
+   .. py:attribute:: dry_run
+      :type:  bool
+      :value: False
+
+
+
+.. py:class:: GitCommitRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Commit currently staged changes with a message.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: message
+      :type:  str
+
+
+   .. py:attribute:: dry_run
+      :type:  bool
+      :value: False
+
+
+
+.. py:class:: GitCheckoutRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Switch to or create a git branch.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: branch
+      :type:  str
+
+
+   .. py:attribute:: create
+      :type:  bool
+      :value: False
+
+
+
+.. py:class:: GitStashRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Push or pop a git stash entry.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: action
+      :type:  Literal['push', 'pop']
+      :value: 'push'
+
+
+
+   .. py:attribute:: message
+      :type:  str
+      :value: ''
+
+
+
+.. py:class:: GitSyncRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Run git fetch, pull (--ff-only), or push.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: action
+      :type:  Literal['fetch', 'pull', 'push']
+      :value: 'pull'
+
+
+
+.. py:class:: TodoCreateRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Create a new ordered todo file in a repo or scope.
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: title
+      :type:  str
+
+
+   .. py:attribute:: order
+      :type:  int
+
+
+   .. py:attribute:: body
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: ext
+      :type:  Literal['rst', 'md']
+      :value: 'rst'
+
+
+
+.. py:class:: TodoArchiveRequest
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Archive a completed todo file into ``.archive/``.
+
+
+   .. py:attribute:: file_path
+      :type:  str
 
 

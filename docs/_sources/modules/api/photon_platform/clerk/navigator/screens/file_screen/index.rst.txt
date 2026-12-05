@@ -29,6 +29,7 @@ Module Contents
 
 
    .. py:attribute:: BINDINGS
+      :type:  ClassVar[list[tuple[str, str, str]]]
       :value: [('h', 'app.pop_screen', 'Back'), ('j', 'scroll_down', 'Down'), ('k', 'scroll_up', 'Up'), ('e',...
 
 

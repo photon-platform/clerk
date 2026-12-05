@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=ea5fcf70" />
-  <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/styles.css?v=bb514bf8" />
+  <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/styles.css?v=bd778745" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/graphviz.css?v=4ae1632d" />
   <link rel="stylesheet" type="text/css" href="../../../../../../_static/css/geometor-svg.css?v=3b7c6bb1" />
   <link rel="stylesheet" href="../../../../../../_static/css/print.css" type="text/css" media="print" />
@@ -135,6 +135,33 @@
         </tr>
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.FolioStopRequest" title="photon_platform.clerk.server.models.FolioStopRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FolioStopRequest</span></code></a></p></td>
         <td><p>Stop a running managed Folio Review server by repo path or TCP port.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.BookmarkSetRequest" title="photon_platform.clerk.server.models.BookmarkSetRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BookmarkSetRequest</span></code></a></p></td>
+        <td><p>Save a persistent single-character <code class="docutils literal notranslate"><span class="pre">g&lt;key&gt;</span></code> bookmark.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.GitPathsRequest" title="photon_platform.clerk.server.models.GitPathsRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitPathsRequest</span></code></a></p></td>
+        <td><p>Stage or unstage one or more repository-relative paths (or all changes).</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.GitDiscardRequest" title="photon_platform.clerk.server.models.GitDiscardRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitDiscardRequest</span></code></a></p></td>
+        <td><p>Discard working-tree edits on a tracked file.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.GitCommitRequest" title="photon_platform.clerk.server.models.GitCommitRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitCommitRequest</span></code></a></p></td>
+        <td><p>Commit currently staged changes with a message.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.GitCheckoutRequest" title="photon_platform.clerk.server.models.GitCheckoutRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitCheckoutRequest</span></code></a></p></td>
+        <td><p>Switch to or create a git branch.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.GitStashRequest" title="photon_platform.clerk.server.models.GitStashRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitStashRequest</span></code></a></p></td>
+        <td><p>Push or pop a git stash entry.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.GitSyncRequest" title="photon_platform.clerk.server.models.GitSyncRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GitSyncRequest</span></code></a></p></td>
+        <td><p>Run git fetch, pull (--ff-only), or push.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.TodoCreateRequest" title="photon_platform.clerk.server.models.TodoCreateRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TodoCreateRequest</span></code></a></p></td>
+        <td><p>Create a new ordered todo file in a repo or scope.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.server.models.TodoArchiveRequest" title="photon_platform.clerk.server.models.TodoArchiveRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TodoArchiveRequest</span></code></a></p></td>
+        <td><p>Archive a completed todo file into <code class="docutils literal notranslate"><span class="pre">.archive/</span></code>.</p></td>
         </tr>
         </tbody>
         </table>
@@ -428,6 +455,194 @@
 
         </dd></dl>
 
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.BookmarkSetRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">BookmarkSetRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.BookmarkSetRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Save a persistent single-character <code class="docutils literal notranslate"><span class="pre">g&lt;key&gt;</span></code> bookmark.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.BookmarkSetRequest.key">
+        <span class="sig-name descname"><span class="pre">key</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.BookmarkSetRequest.key" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.BookmarkSetRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.BookmarkSetRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitPathsRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">GitPathsRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitPathsRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Stage or unstage one or more repository-relative paths (or all changes).</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitPathsRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitPathsRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitPathsRequest.paths">
+        <span class="sig-name descname"><span class="pre">paths</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitPathsRequest.paths" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitPathsRequest.all_files">
+        <span class="sig-name descname"><span class="pre">all_files</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitPathsRequest.all_files" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitDiscardRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">GitDiscardRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitDiscardRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Discard working-tree edits on a tracked file.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitDiscardRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitDiscardRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitDiscardRequest.rel_path">
+        <span class="sig-name descname"><span class="pre">rel_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitDiscardRequest.rel_path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitDiscardRequest.dry_run">
+        <span class="sig-name descname"><span class="pre">dry_run</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitDiscardRequest.dry_run" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCommitRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">GitCommitRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCommitRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Commit currently staged changes with a message.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCommitRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCommitRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCommitRequest.message">
+        <span class="sig-name descname"><span class="pre">message</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCommitRequest.message" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCommitRequest.dry_run">
+        <span class="sig-name descname"><span class="pre">dry_run</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCommitRequest.dry_run" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCheckoutRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">GitCheckoutRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCheckoutRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Switch to or create a git branch.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCheckoutRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCheckoutRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCheckoutRequest.branch">
+        <span class="sig-name descname"><span class="pre">branch</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCheckoutRequest.branch" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitCheckoutRequest.create">
+        <span class="sig-name descname"><span class="pre">create</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitCheckoutRequest.create" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitStashRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">GitStashRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitStashRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Push or pop a git stash entry.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitStashRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitStashRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitStashRequest.action">
+        <span class="sig-name descname"><span class="pre">action</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'push'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'pop'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'push'</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitStashRequest.action" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitStashRequest.message">
+        <span class="sig-name descname"><span class="pre">message</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitStashRequest.message" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitSyncRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">GitSyncRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitSyncRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Run git fetch, pull (–ff-only), or push.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitSyncRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitSyncRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.GitSyncRequest.action">
+        <span class="sig-name descname"><span class="pre">action</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'fetch'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'pull'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'push'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'pull'</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.GitSyncRequest.action" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoCreateRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">TodoCreateRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoCreateRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Create a new ordered todo file in a repo or scope.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoCreateRequest.path">
+        <span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoCreateRequest.path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoCreateRequest.title">
+        <span class="sig-name descname"><span class="pre">title</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoCreateRequest.title" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoCreateRequest.order">
+        <span class="sig-name descname"><span class="pre">order</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoCreateRequest.order" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoCreateRequest.body">
+        <span class="sig-name descname"><span class="pre">body</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoCreateRequest.body" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoCreateRequest.ext">
+        <span class="sig-name descname"><span class="pre">ext</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'rst'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'md'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'rst'</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoCreateRequest.ext" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoArchiveRequest">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.server.models.</span></span><span class="sig-name descname"><span class="pre">TodoArchiveRequest</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoArchiveRequest" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></p>
+        <p>Archive a completed todo file into <code class="docutils literal notranslate"><span class="pre">.archive/</span></code>.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.server.models.TodoArchiveRequest.file_path">
+        <span class="sig-name descname"><span class="pre">file_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#photon_platform.clerk.server.models.TodoArchiveRequest.file_path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
         </section>
         </section>
 
@@ -470,11 +685,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../../log/26.339-092000/index.html">Clerk v0.5.0 — Modular ES Cockpit, Search, Git & Todos Workbenches, Resources Explorer</a></li>
         <li><a href="../../../../../../log/26.339-082500/index.html">Clerk v0.4.1 — Audio Playback Control & Chordulator Studio Service</a></li>
         <li><a href="../../../../../../log/26.337-134000/index.html">Clerk v0.4.0 — Built-In Site Serving, Folio Manager, Ranger Keymap, Gallery Stage & Open With</a></li>
         <li><a href="../../../../../../log/26.335-082300/index.html">Clerk v0.3.7 — Native GTK Printing in photon-app</a></li>
         <li><a href="../../../../../../log/26.334-074600/index.html">Unified 4-Agent Registry & Hero Book Card Scaffolding (v0.3.5)</a></li>
-        <li><a href="../../../../../../log/26.333-125800/index.html">Python & uv Virtual-Environment Hygiene Diagnostics (v0.3.4)</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -521,7 +736,7 @@
 
   <script src="../../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../../_static/documentation_options.js?v=c87aa342"></script>
+  <script src="../../../../../../_static/documentation_options.js?v=1dd76d02"></script>
   <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../../_static/js/collection_controls.js?v=aec22690"></script>
