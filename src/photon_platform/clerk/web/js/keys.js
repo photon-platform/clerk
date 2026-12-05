@@ -42,11 +42,18 @@ import {
   promptCreate,
   promptTrash,
   promptPinFocus,
+  promptAddBookmark,
   openPalette,
   getFilteredPalette,
   renderPaletteList,
   executePaletteSelection,
   openJumpModal,
+  openQuickFinder,
+  renderQuickFinderList,
+  executeQuickFinderSelection,
+  openGrepModal,
+  renderGrepList,
+  executeGrepMatch,
   openWithModal,
   renderOpenWithList,
   executeOpenWithOption,
@@ -58,6 +65,8 @@ import {
   renderMillerColumns,
   openMillerEntry,
   renderMillerPreview,
+  setMillerSort,
+  computeMillerDirSizes,
 } from "./views/miller.js";
 import {
   getFilteredGalleryItems,
@@ -78,12 +87,13 @@ import { renderTodosList } from "./views/todos.js";
 export const CHORD_HINTS = {
   w: "w → d:Dashboard · f:Files · i:Gallery · g:Git · t:Todos · w:Website · v:Folio · n:New Window",
   g: "g → g:Top · n:New Tab · t/T:Tab · c:Close · h:~ · p:PROJECTS · /:Root · .:.photon · G/P/H/W/A:Orgs",
+  o: "o → n:Name · s:Size · m:Mtime · e:Ext · r:Reverse · f:Facsimile",
   y: "y → y:Copy · p:Copy Path · d:Copy Dir · n:Copy Name",
-  d: "d → d:Cut · D:Trash",
+  d: "d → d:Cut · D:Trash · c:Dir Sizes",
   p: "p → p:Paste",
   u: "u → v:Unmark All · d/y:Clear Clipboard · q:Restore Tab",
   c: "c → w:Rename",
-  m: "m → k:New Folder/File",
+  m: "m → k:New Folder/File · b:Save Bookmark",
   z: "z → h:Hidden · _:Flatten · 0:Unflatten · z:Toggle Flatten",
 };
 
@@ -218,9 +228,28 @@ export function handleChordSecondKey(prefix, e) {
     return;
   }
 
+  if (prefix === "o") {
+    if (e.key === "n") setMillerSort("natural");
+    else if (e.key === "s") setMillerSort("size");
+    else if (e.key === "m") setMillerSort("mtime");
+    else if (e.key === "e") setMillerSort("ext");
+    else if (e.key === "r") setMillerSort(null, { toggleReverse: true });
+    else if (e.key === "f") {
+      if (tab.mode === "files" && state.previewData?.kind === "svg") {
+        state.showFacsimile = !state.showFacsimile;
+        renderMillerPreview(document.getElementById("col-preview"), state.previewData);
+      } else if (tab.mode === "gallery" && tab.galleryView === "single") {
+        state.showFacsimile = !state.showFacsimile;
+        renderGalleryStage();
+      }
+    }
+    return;
+  }
+
   if (prefix === "d") {
     if (e.key === "d" && tab.mode === "files") setClipboard("cut");
     else if (e.key === "D" && tab.mode === "files") promptTrash();
+    else if (e.key === "c" && tab.mode === "files") computeMillerDirSizes();
     return;
   }
 
@@ -243,6 +272,7 @@ export function handleChordSecondKey(prefix, e) {
 
   if (prefix === "m") {
     if (e.key === "k" && tab.mode === "files") promptCreate();
+    else if (e.key === "b") promptAddBookmark();
     return;
   }
 
@@ -282,6 +312,20 @@ export function handleKeydown(e) {
     e.preventDefault();
     clearChord();
     openPalette();
+    return;
+  }
+
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    clearChord();
+    openQuickFinder();
+    return;
+  }
+
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+    e.preventDefault();
+    clearChord();
+    openGrepModal();
     return;
   }
 
@@ -326,6 +370,40 @@ export function handleKeydown(e) {
     } else if (e.key === "Enter" && document.activeElement?.id !== "palette-params") {
       e.preventDefault();
       executePaletteSelection(items[state.paletteIndex]);
+    }
+    return;
+  }
+
+  if (state.modalOpen === "quick_find") {
+    const items = state.quickItems || [];
+    if (e.key === "ArrowDown" || (e.ctrlKey && e.key.toLowerCase() === "n")) {
+      e.preventDefault();
+      state.quickIndex = clampIndex(state.quickIndex + 1, items.length);
+      renderQuickFinderList();
+    } else if (e.key === "ArrowUp" || (e.ctrlKey && e.key.toLowerCase() === "p")) {
+      e.preventDefault();
+      state.quickIndex = clampIndex(state.quickIndex - 1, items.length);
+      renderQuickFinderList();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      executeQuickFinderSelection(items[state.quickIndex], { openFiles: e.shiftKey });
+    }
+    return;
+  }
+
+  if (state.modalOpen === "grep") {
+    const matches = state.grepMatches || [];
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      state.grepIndex = clampIndex(state.grepIndex + 1, matches.length);
+      renderGrepList();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      state.grepIndex = clampIndex(state.grepIndex - 1, matches.length);
+      renderGrepList();
+    } else if (e.key === "Enter" && matches.length > 0) {
+      e.preventDefault();
+      executeGrepMatch(matches[state.grepIndex]);
     }
     return;
   }
@@ -483,8 +561,11 @@ export function handleKeydown(e) {
     return;
   }
 
-  // Prefix chords (Ranger + Clerk 'w' leader)
-  if (Object.prototype.hasOwnProperty.call(CHORD_HINTS, e.key)) {
+  // Prefix chords (Ranger + Clerk 'w' leader); keep direct 'o' facsimile toggle in Gallery Stage
+  if (
+    Object.prototype.hasOwnProperty.call(CHORD_HINTS, e.key) &&
+    !(e.key === "o" && activeTab().mode === "gallery" && activeTab().galleryView === "single")
+  ) {
     e.preventDefault();
     startChord(e.key);
     return;

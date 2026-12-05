@@ -30,6 +30,11 @@ export const state = {
   openWithOptions: [],
   openWithIndex: 0,
   openWithPaths: [],
+  quickItems: [],
+  quickIndex: 0,
+  grepMatches: [],
+  grepIndex: 0,
+  grepQuery: "",
 
   // Global UI preferences
   svgTheme: "dark",

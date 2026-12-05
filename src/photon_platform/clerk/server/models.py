@@ -7,6 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 __all__ = [
+    "BookmarkSetRequest",
     "ClipboardSetRequest",
     "FocusSetRequest",
     "FolioLaunchRequest",
@@ -122,3 +123,10 @@ class FolioStopRequest(BaseModel):
 
     path: str | None = Field(default=None, description="Repository root path.")
     port: int | None = Field(default=None, description="Listening TCP port of the Folio server.")
+
+
+class BookmarkSetRequest(BaseModel):
+    """Save a persistent single-character ``g<key>`` bookmark."""
+
+    key: str = Field(..., min_length=1, max_length=1, description="Single-character bookmark key.")
+    path: str = Field(..., description="Target directory path.")

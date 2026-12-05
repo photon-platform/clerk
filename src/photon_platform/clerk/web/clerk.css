@@ -1573,6 +1573,100 @@ body[data-svg-theme="checker"] .gallery-stage-canvas {
   max-width: 240px;
 }
 
+.tool-select {
+  height: 24px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  font-family: var(--ui-mono);
+  outline: none;
+}
+
+.grep-card {
+  width: min(820px, 94vw);
+}
+
+.grep-inputs {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: 8px;
+  padding: 10px 14px 4px;
+}
+
+.grep-inputs input {
+  height: 32px;
+  background: var(--ui-bg-deep);
+  color: var(--ui-fg-strong);
+  border: 1px solid var(--ui-border);
+  border-radius: 5px;
+  padding: 0 10px;
+  font-family: var(--ui-mono);
+  outline: none;
+}
+
+.grep-inputs input:focus {
+  border-color: var(--ui-accent);
+}
+
+.grep-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.grep-row:hover {
+  background: var(--ui-surface-hover);
+}
+
+.grep-row.is-selected {
+  background: var(--ui-accent-dim);
+  border-color: rgba(232, 184, 90, 0.55);
+}
+
+.grep-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.grep-snippet {
+  font-size: 11.5px;
+  color: var(--ui-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grep-hit {
+  background: rgba(232, 184, 90, 0.28);
+  color: var(--ui-accent);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.jump-row-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.jump-row-wrap .jump-btn {
+  flex: 1 1 auto;
+}
+
+.jump-del-btn {
+  flex: 0 0 auto;
+  padding: 0 8px;
+}
+
 /* Git & Todos Views */
 #git-view,
 #todos-view {

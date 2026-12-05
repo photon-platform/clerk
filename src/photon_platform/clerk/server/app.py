@@ -26,7 +26,15 @@ from fastapi.responses import (
 from .. import __version__
 from ..actions.registry import get_default_registry
 from ..census import inspect_node, sweep_workspace
-from ..config import ClerkConfig, load_config, load_openers, load_services
+from ..config import (
+    ClerkConfig,
+    delete_user_bookmark,
+    load_config,
+    load_merged_bookmarks,
+    load_openers,
+    load_services,
+    save_user_bookmark,
+)
 from ..context import classify_file_kind, determine_context
 from ..doctor import run_doctor
 from ..focus import DEFAULT_SLOT, clear_focus, get_focus, list_focus_slots, set_focus
@@ -52,6 +60,7 @@ from ..launchers import (
     stop_folio_session,
 )
 from ..media import query_media
+from ..search import grep_content, search_files_and_repos
 from ..service import (
     control_service,
     install_service,
@@ -67,6 +76,7 @@ from ..viewer.svg_utils import extract_svg_metadata, read_svg_text, scope_inline
 from .events import EventBus, watch_focus_file
 from .highlight import highlight_source
 from .models import (
+    BookmarkSetRequest,
     ClipboardSetRequest,
     FocusSetRequest,
     FolioLaunchRequest,
@@ -405,11 +415,58 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
 
     @app.get("/api/config", tags=["system"])
     def api_config() -> dict[str, Any]:
+        merged_cfg = cfg.to_dict()
+        merged_cfg["bookmarks"] = load_merged_bookmarks(cfg)
         return {
-            "config": cfg.to_dict(),
+            "config": merged_cfg,
             "openers": [o.to_dict() for o in load_openers(cfg)],
             "services": [s.to_dict() for s in load_services(cfg)],
         }
+
+    # ---- Global Fuzzy Finder, Ripgrep Search & Custom Bookmarks ----
+    @app.get("/api/search/quick", tags=["search"])
+    def api_search_quick(
+        q: str = Query(default=""),
+        path: str | None = Query(default=None),
+        limit: int = Query(default=60, ge=5, le=200),
+    ) -> dict[str, Any]:
+        return search_files_and_repos(q, scope_path=path, config=cfg, limit=limit)
+
+    @app.get("/api/search/grep", tags=["search"])
+    def api_search_grep(
+        q: str = Query(...),
+        path: str | None = Query(default=None),
+        glob: str | None = Query(default=None),
+        case_sensitive: bool = Query(default=False),
+        limit: int = Query(default=120, ge=5, le=400),
+    ) -> dict[str, Any]:
+        scope = Path(path).expanduser().resolve() if path else cfg.projects_dir
+        if not scope.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {path}")
+        return grep_content(
+            q,
+            scope_path=scope,
+            glob=glob,
+            case_sensitive=case_sensitive,
+            limit=limit,
+        )
+
+    @app.post("/api/bookmarks", tags=["system"])
+    def api_bookmarks_set(req: BookmarkSetRequest) -> dict[str, Any]:
+        target = Path(req.path).expanduser().resolve()
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+        res = save_user_bookmark(req.key, target, config=cfg)
+        if res.get("ok"):
+            bus.publish("bookmarks_updated", {"bookmarks": res["bookmarks"]})
+        return res
+
+    @app.delete("/api/bookmarks/{key}", tags=["system"])
+    def api_bookmarks_delete(key: str) -> dict[str, Any]:
+        res = delete_user_bookmark(key, config=cfg)
+        if res.get("ok"):
+            bus.publish("bookmarks_updated", {"bookmarks": res["bookmarks"]})
+        return res
 
     # ---- Situational Awareness & Fleet Sweep ----
     @app.get("/api/inspect", tags=["awareness"])

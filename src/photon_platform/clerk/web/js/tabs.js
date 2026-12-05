@@ -24,10 +24,14 @@ export function createTab(path, mode = "dashboard") {
     historyIndex: 0,
     selectedIndex: 0,
     selectedPath: null,
+    pendingJumpLine: null,
     marked: [],
     filter: "",
     showHidden: false,
     flatten: false,
+    sortBy: "natural",
+    sortReverse: false,
+    dirSizes: {},
     orgPreset: "action_needed",
     orgSort: "health",
     orgCardView: false,
@@ -57,6 +61,8 @@ export function saveTabs() {
         orgSort: t.orgSort,
         orgCardView: t.orgCardView,
         showHidden: t.showHidden,
+        sortBy: t.sortBy,
+        sortReverse: t.sortReverse,
         galleryKind: t.galleryKind,
         galleryPreset: t.galleryPreset,
       })),
@@ -173,7 +179,7 @@ export function restoreClosedTab() {
 // ---- Navigation & Breadcrumbs ----
 export function navigateTo(
   path,
-  { mode = null, selectPath = null, refresh = false, recordHistory = true } = {}
+  { mode = null, selectPath = null, jumpLine = null, refresh = false, recordHistory = true } = {}
 ) {
   stopEmbeddedMedia();
   const tab = activeTab();
@@ -192,6 +198,7 @@ export function navigateTo(
   if (mode) tab.mode = mode;
   tab.selectedIndex = 0;
   tab.selectedPath = selectPath;
+  tab.pendingJumpLine = jumpLine;
   tab.galleryIndex = 0;
   tab.galleryView = "grid";
   tab.galleryZoom = 1;

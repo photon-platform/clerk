@@ -7,6 +7,7 @@ import {
   basename,
   parentPath,
   isPhotonApp,
+  showToast,
 } from "../state.js";
 import { fileIcon } from "../icons.js";
 import { addNewTab, navigateTo, setMode } from "../tabs.js";

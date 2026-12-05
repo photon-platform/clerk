@@ -12,6 +12,7 @@ import { classifyFileVisual, fileIcon, fileNameClass } from "../icons.js";
 import { mountSvgIntoShadow, cycleSvgTheme } from "../svg.js";
 import {
   activeTab,
+  saveTabs,
   navigateTo,
   setMode,
   renderChrome,
@@ -19,6 +20,54 @@ import {
 } from "../tabs.js";
 import { openExternal } from "../actions.js";
 import { openWithModal } from "../modals.js";
+
+const _NAT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+function _itemExt(name) {
+  const idx = name.lastIndexOf(".");
+  return idx > 0 ? name.slice(idx + 1).toLowerCase() : "";
+}
+
+function _effectiveSize(item, dirSizes) {
+  if (item.is_dir && dirSizes && Object.prototype.hasOwnProperty.call(dirSizes, item.path)) {
+    return dirSizes[item.path];
+  }
+  return item.size_bytes || 0;
+}
+
+export function setMillerSort(sortBy, { toggleReverse = false } = {}) {
+  const tab = activeTab();
+  if (toggleReverse) {
+    tab.sortReverse = !tab.sortReverse;
+  } else if (sortBy) {
+    tab.sortBy = sortBy;
+    tab.sortReverse = sortBy === "size" || sortBy === "mtime";
+  }
+  saveTabs();
+  renderMillerColumns();
+  const dir = tab.sortReverse ? "desc" : "asc";
+  showToast(`Sort: ${tab.sortBy} (${dir})`, { ttl: 1500 });
+}
+
+export async function computeMillerDirSizes() {
+  const tab = activeTab();
+  if (tab.mode !== "files") return;
+  showToast(`Scanning directory sizes for ${tab.path}...`, { ttl: 1800 });
+  try {
+    const res = await apiGet(
+      `/api/system/sizes?path=${encodeURIComponent(tab.path)}&include_hidden=${tab.showHidden}&max_items=200`
+    );
+    const map = {};
+    (res.items || []).forEach((e) => {
+      map[e.path] = e.size_bytes || 0;
+    });
+    tab.dirSizes = { ...(tab.dirSizes || {}), ...map };
+    renderMillerColumns();
+    showToast(`Directory sizes ready (${res.elapsed_ms} ms)`, { variant: "ok", ttl: 2000 });
+  } catch (err) {
+    showToast(`Size scan failed: ${err.message}`, { variant: "err" });
+  }
+}
 
 // ---- 2. Ranger 3-Column Miller View ----
 export async function loadMillerView() {
@@ -38,10 +87,31 @@ export async function loadMillerView() {
 
 export function getFilteredMillerItems() {
   const tab = activeTab();
-  const items = state.listData?.items || [];
-  if (!tab.filter) return items;
-  const q = tab.filter.toLowerCase();
-  return items.filter((e) => e.name.toLowerCase().includes(q));
+  let items = [...(state.listData?.items || [])];
+  if (tab.filter) {
+    const q = tab.filter.toLowerCase();
+    items = items.filter((e) => e.name.toLowerCase().includes(q));
+  }
+  const sortBy = tab.sortBy || "natural";
+  const rev = Boolean(tab.sortReverse);
+  const dirSizes = tab.dirSizes || {};
+  const sign = rev ? -1 : 1;
+
+  items.sort((a, b) => {
+    // Keep directories grouped first (matching Ranger sort_directories_first true)
+    if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
+    let cmp = 0;
+    if (sortBy === "size") {
+      cmp = _effectiveSize(a, dirSizes) - _effectiveSize(b, dirSizes);
+    } else if (sortBy === "mtime") {
+      cmp = (a.mtime || 0) - (b.mtime || 0);
+    } else if (sortBy === "ext") {
+      cmp = _NAT_COLLATOR.compare(_itemExt(a.name), _itemExt(b.name));
+    }
+    if (cmp !== 0) return cmp * sign;
+    return _NAT_COLLATOR.compare(a.name, b.name) * sign;
+  });
+  return items;
 }
 
 
@@ -49,6 +119,14 @@ export function renderMillerColumns() {
   const tab = activeTab();
   const data = state.listData;
   if (!data) return;
+
+  const sortSel = document.getElementById("miller-sort");
+  if (sortSel) sortSel.value = tab.sortBy || "natural";
+  const revBtn = document.getElementById("btn-sort-rev");
+  if (revBtn) {
+    revBtn.textContent = tab.sortReverse ? "↓" : "↑";
+    revBtn.classList.toggle("is-on", Boolean(tab.sortReverse));
+  }
 
   // Column 1: Parent
   const colParent = document.getElementById("col-parent");
@@ -100,12 +178,17 @@ export function renderMillerColumns() {
     }
     row.className = classes.join(" ");
     row.dataset.idx = String(idx);
+    const dirSize = item.is_dir ? (tab.dirSizes || {})[item.path] : undefined;
+    const sizeText = dirSize !== undefined ? fmtBytes(dirSize) : fmtBytes(item.size_bytes);
+    const metaHtml = item.has_git
+      ? `${dirSize !== undefined ? `${fmtBytes(dirSize)} ` : ""}<span class="mini-git-tag">git</span>`
+      : sizeText;
     row.innerHTML = `
       <div class="row-left">
         ${fileIcon(item)}
         <span class="${fileNameClass(item)}">${esc(item.name)}</span>
       </div>
-      <span class="row-meta">${item.has_git ? '<span class="mini-git-tag">git</span>' : fmtBytes(item.size_bytes)}</span>
+      <span class="row-meta">${metaHtml}</span>
     `;
     row.addEventListener("click", () => {
       tab.selectedIndex = idx;
@@ -119,7 +202,11 @@ export function renderMillerColumns() {
   selRow?.scrollIntoView({ block: "nearest" });
 
   const selected = items[tab.selectedIndex];
-  if (selected) loadMillerPreview(selected.path);
+  if (selected) {
+    const jumpLine = tab.pendingJumpLine;
+    tab.pendingJumpLine = null;
+    loadMillerPreview(selected.path, { jumpLine });
+  }
 }
 
 export function openMillerEntry(entry) {
@@ -132,7 +219,7 @@ export function openMillerEntry(entry) {
 }
 
 let previewSeq = 0;
-export async function loadMillerPreview(path) {
+export async function loadMillerPreview(path, { jumpLine = null } = {}) {
   const seq = ++previewSeq;
   const pane = document.getElementById("col-preview");
   stopEmbeddedMedia(pane);
@@ -142,6 +229,13 @@ export async function loadMillerPreview(path) {
     if (seq !== previewSeq) return;
     state.previewData = data;
     await renderMillerPreview(pane, data);
+    if (jumpLine) {
+      const lineEl = pane.querySelector(`.code-line[data-line="${jumpLine}"]`);
+      if (lineEl) {
+        lineEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        lineEl.classList.add("is-flash");
+      }
+    }
   } catch (err) {
     if (seq !== previewSeq) return;
     pane.innerHTML = `<div class="empty-box">Preview unavailable: ${esc(err.message)}</div>`;

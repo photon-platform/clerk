@@ -38,6 +38,10 @@ import {
   openPalette,
   renderPaletteList,
   openJumpModal,
+  openQuickFinder,
+  runQuickFinder,
+  openGrepModal,
+  runGrepSearch,
   openWithModal,
 } from "./js/modals.js";
 import { loadDashboardView } from "./js/views/dashboard.js";
@@ -46,6 +50,8 @@ import {
   getFilteredMillerItems,
   renderMillerColumns,
   renderMillerPreview,
+  setMillerSort,
+  computeMillerDirSizes,
 } from "./js/views/miller.js";
 import {
   loadGalleryView,
@@ -145,6 +151,14 @@ function connectSSE() {
       // Ignore malformed SSE payload
     }
   });
+  es.addEventListener("bookmarks_updated", (ev) => {
+    try {
+      const payload = JSON.parse(ev.data || "{}");
+      if (payload.bookmarks) state.bookmarks = payload.bookmarks;
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
   es.onerror = () => {
     dot.className = "sse-dot is-err";
     dot.title = "SSE reconnecting...";
@@ -180,6 +194,8 @@ function bindListeners() {
   });
   document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
   document.getElementById("btn-focus-pill").addEventListener("click", openJumpModal);
+  document.getElementById("btn-quick-find").addEventListener("click", openQuickFinder);
+  document.getElementById("btn-grep").addEventListener("click", openGrepModal);
   document.getElementById("btn-pin-focus").addEventListener("click", promptPinFocus);
   document.getElementById("btn-palette").addEventListener("click", openPalette);
   document.getElementById("btn-refresh").addEventListener("click", () => loadCurrentView({ refresh: true }));
@@ -202,6 +218,13 @@ function bindListeners() {
     activeTab().flatten = !activeTab().flatten;
     loadMillerView();
   });
+  document.getElementById("miller-sort").addEventListener("change", (e) => {
+    setMillerSort(e.target.value);
+  });
+  document.getElementById("btn-sort-rev").addEventListener("click", () => {
+    setMillerSort(null, { toggleReverse: true });
+  });
+  document.getElementById("btn-dir-sizes").addEventListener("click", computeMillerDirSizes);
   document.getElementById("btn-mkdir").addEventListener("click", promptCreate);
   document.getElementById("btn-rename").addEventListener("click", promptRename);
   document.getElementById("btn-yank").addEventListener("click", () => setClipboard("copy"));
@@ -266,6 +289,20 @@ function bindListeners() {
   document.getElementById("palette-input").addEventListener("input", () => {
     state.paletteIndex = 0;
     renderPaletteList();
+  });
+  let qfTimer = null;
+  document.getElementById("quick-find-input").addEventListener("input", (e) => {
+    clearTimeout(qfTimer);
+    qfTimer = setTimeout(() => runQuickFinder(e.target.value), 120);
+  });
+  let grepTimer = null;
+  document.getElementById("grep-input").addEventListener("input", () => {
+    clearTimeout(grepTimer);
+    grepTimer = setTimeout(() => runGrepSearch(), 180);
+  });
+  document.getElementById("grep-glob").addEventListener("input", () => {
+    clearTimeout(grepTimer);
+    grepTimer = setTimeout(() => runGrepSearch(), 220);
   });
   document.getElementById("input-modal-cancel").addEventListener("click", closeAllModals);
   document.getElementById("input-modal-ok").addEventListener("click", () => {

@@ -18,10 +18,13 @@ __all__ = [
     "default_config_dir",
     "default_projects_dir",
     "default_state_dir",
+    "delete_user_bookmark",
     "load_config",
+    "load_merged_bookmarks",
     "load_openers",
     "load_services",
     "resolve_opener",
+    "save_user_bookmark",
 ]
 
 DEFAULT_IGNORE_DIRS: frozenset[str] = frozenset(
@@ -338,6 +341,11 @@ def load_config(config_dir: Path | None = None) -> ClerkConfig:
     for key, val in bm_sec.items():
         if isinstance(val, str) and val.strip():
             bookmarks[str(key)] = Path(val).expanduser()
+    user_bm_raw = _read_toml(cfg_dir / "bookmarks.toml")
+    user_bm = user_bm_raw.get("bookmarks", {}) if isinstance(user_bm_raw.get("bookmarks"), dict) else {}
+    for key, val in user_bm.items():
+        if isinstance(val, str) and val.strip():
+            bookmarks[str(key)] = Path(val).expanduser()
 
     editor = str(ui_sec.get("editor") or os.environ.get("EDITOR") or "nvim")
     terminal = str(ui_sec.get("terminal") or "gnome-terminal")
@@ -629,3 +637,78 @@ def load_services(config: ClerkConfig | None = None) -> list[ServiceSpec]:
             )
 
     return list(services.values())
+
+
+_RESERVED_G_CHORDS = frozenset({"g", "n", "t", "T", "c"})
+
+
+def _write_bookmarks_toml(cfg_dir: Path, mapping: dict[str, str]) -> None:
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    lines = ["[bookmarks]"]
+    for key in sorted(mapping):
+        val = mapping[key].replace("\\", "\\\\").replace('"', '\\"')
+        k_esc = key.replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'"{k_esc}" = "{val}"')
+    path = cfg_dir / "bookmarks.toml"
+    tmp = path.with_suffix(".toml.tmp")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def load_merged_bookmarks(cfg: ClerkConfig) -> dict[str, str]:
+    """Return merged default + ``config.toml`` + ``bookmarks.toml`` map preserving ``cfg.projects_dir``."""
+    merged = {k: str(v) for k, v in _default_bookmarks(cfg.projects_dir).items()}
+    merged.update({k: str(v) for k, v in cfg.bookmarks.items()})
+    raw = _read_toml(cfg.config_dir / "bookmarks.toml")
+    user_bm = raw.get("bookmarks", {}) if isinstance(raw.get("bookmarks"), dict) else {}
+    for bk, bv in user_bm.items():
+        if isinstance(bv, str) and bv.strip():
+            merged[str(bk)] = str(Path(bv).expanduser())
+    return merged
+
+
+def save_user_bookmark(
+    key: str,
+    target_path: Path | str,
+    *,
+    config: ClerkConfig | None = None,
+) -> dict[str, Any]:
+    """Persist a single-character custom ``g<key>`` bookmark into ``bookmarks.toml``."""
+    cfg = config or load_config()
+    k = key.strip()
+    if len(k) != 1 or k in _RESERVED_G_CHORDS:
+        return {
+            "ok": False,
+            "error": f"Bookmark key must be 1 character and not in {sorted(_RESERVED_G_CHORDS)}",
+        }
+    resolved = str(Path(target_path).expanduser().resolve())
+    raw = _read_toml(cfg.config_dir / "bookmarks.toml")
+    current = {
+        str(bk): str(bv)
+        for bk, bv in (raw.get("bookmarks") or {}).items()
+        if isinstance(bv, str) and bv.strip()
+    }
+    current[k] = resolved
+    _write_bookmarks_toml(cfg.config_dir, current)
+    merged = load_merged_bookmarks(cfg)
+    return {"ok": True, "key": k, "path": resolved, "bookmarks": merged, "custom_keys": sorted(current)}
+
+
+def delete_user_bookmark(
+    key: str,
+    *,
+    config: ClerkConfig | None = None,
+) -> dict[str, Any]:
+    """Remove a custom bookmark from ``bookmarks.toml``."""
+    cfg = config or load_config()
+    k = key.strip()
+    raw = _read_toml(cfg.config_dir / "bookmarks.toml")
+    current = {
+        str(bk): str(bv)
+        for bk, bv in (raw.get("bookmarks") or {}).items()
+        if isinstance(bv, str) and bv.strip()
+    }
+    removed = current.pop(k, None) is not None
+    _write_bookmarks_toml(cfg.config_dir, current)
+    merged = load_merged_bookmarks(cfg)
+    return {"ok": True, "removed": removed, "key": k, "bookmarks": merged, "custom_keys": sorted(current)}
