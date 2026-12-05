@@ -29,7 +29,7 @@
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
       "kicker": "photon-platform • clerk",
-      "description": "Built-In Static Website Serving (/site/<org>/<repo>/): Added zero-port static website routes in clerkd serving <repo>/docs/ (or root index.html fallback) with automatic trailing-slash redirects, .svg/.svgz MIME handling, Cache-Control…",
+      "description": "Chordulator Studio Managed Service: Registered chordulator-studio (harmonic-resonance/chordulator on http://127.0.0.1:7788, org.photon.ChordulatorStudio) in config._builtin_ecosystem_services and service tests.",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -260,6 +260,22 @@
       "facets": {
         "author": "phi",
         "date": "26.337-134000"
+      }
+    },
+    "log/26.339-082500/index": {
+      "id": "log/26.339-082500/index",
+      "docname": "log/26.339-082500/index",
+      "type": "log",
+      "title": "Clerk v0.4.1 — Audio Playback Control & Chordulator Studio Service",
+      "url": "https://photon-platform.github.io/clerk/log/26.339-082500/",
+      "kicker": "photon-platform • clerk",
+      "description": "Maintenance and reliability release:",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Clerk v0.4.1 — Audio Playback Control & Chordulator Studio Service",
+      "facets": {
+        "author": "phi",
+        "date": "26.339-082500"
       }
     },
     "log/index": {
