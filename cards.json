@@ -29,7 +29,7 @@
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
       "kicker": "photon-platform • clerk",
-      "description": "Hierarchical Smart Command Hub (Ctrl+P / :) & Auto-Generated Schema Forms: Upgraded #palette-modal into a split-pane Command Hub with normalized domain tabs (★ Smart, Docs, Git, Code, Media, System, All), health-aware contextual…",
+      "description": "Fixed-Slot Situational Awareness (SA) Annunciator Panel & Inline SVG Symbol Set: Added 25 crisp monochrome inline-SVG annunciator glyphs (SA_ICON_SVGS / saIcon in web/js/icons.js) powering a 22-lamp fixed-position capability matrix across…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -324,6 +324,22 @@
       "facets": {
         "author": "phi",
         "date": "26.340-113800"
+      }
+    },
+    "log/26.340-154100/index": {
+      "id": "log/26.340-154100/index",
+      "docname": "log/26.340-154100/index",
+      "type": "log",
+      "title": "Clerk v0.7.0 — Situational Awareness (SA) Annunciator Cockpit & Fleet LED Rack",
+      "url": "https://photon-platform.github.io/clerk/log/26.340-154100/",
+      "kicker": "photon-platform • clerk",
+      "description": "Decluttered the Repo Cockpit, Org dashboards, and Workspace Attention Radar into a tight, zero-redundancy Situational Awareness instrument console inspired by ~/.photon/.prompt and ~/.photon/tools/git/_main.sh:",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Clerk v0.7.0 — Situational Awareness (SA) Annunciator Cockpit & Fleet LED Rack",
+      "facets": {
+        "author": "phi",
+        "date": "26.340-154100"
       }
     },
     "log/index": {
