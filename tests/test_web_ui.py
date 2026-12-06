@@ -306,12 +306,37 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
                 """(() => ({
                     statusPath: document.getElementById('status-path')?.textContent || ''
                 }))()""",
+                _after_step6,
+            )
+            return False
+
+        def _after_step6(res: Any) -> None:
+            results["sibling"] = res
+            nested = str(repo / "docsrc")
+            _eval(
+                f"""(() => {{
+                    window.location.hash = '#path=' + encodeURIComponent({json.dumps(nested)});
+                    setTimeout(() => document.querySelector('.mode-btn[data-mode="files"]').click(), 200);
+                    setTimeout(() => {{
+                        window.dispatchEvent(new KeyboardEvent('keydown', {{ key: '@', bubbles: true }}));
+                    }}, 550);
+                    return true;
+                }})()""",
+                lambda _: GLib.timeout_add(1150, _step7_check_repo_home),
+            )
+
+        def _step7_check_repo_home() -> bool:
+            _eval(
+                """(() => ({
+                    statusPath: document.getElementById('status-path')?.textContent || '',
+                    isDashboard: document.querySelector('.mode-btn.is-active')?.dataset.mode === 'dashboard'
+                }))()""",
                 _finish,
             )
             return False
 
         def _finish(res: Any) -> None:
-            results["sibling"] = res
+            results["repo_home"] = res
             win.destroy()
             Gtk.main_quit()
 
@@ -357,3 +382,5 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
     assert results["palette"]["paletteVisible"] is True
     assert results["palette"]["actionCount"] >= 1
     assert results["sibling"]["statusPath"].endswith("/kepler_demo")
+    assert results["repo_home"]["statusPath"].endswith("/euclid_demo")
+    assert results["repo_home"]["isDashboard"] is True

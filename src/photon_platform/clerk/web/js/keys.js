@@ -597,6 +597,10 @@ export function handleKeydown(e) {
       e.preventDefault();
       setMode(tab.mode === "files" ? "dashboard" : "files");
       break;
+    case "@":
+      e.preventDefault();
+      navigateToRepoHome();
+      break;
     case "W":
       e.preventDefault();
       launchActiveRepoSite({ alternate: false });
@@ -803,6 +807,38 @@ export function handleKeydown(e) {
     default:
       break;
   }
+}
+
+export async function navigateToRepoHome() {
+  const tab = activeTab();
+  if (state.modalOpen) closeAllModals();
+  let repoRoot = null;
+  if (state.listData?.path === tab.path && state.listData?.context?.project_root) {
+    repoRoot = state.listData.context.project_root;
+  } else if (state.inspectData?.context?.path === tab.path && state.inspectData?.context?.project_root) {
+    repoRoot = state.inspectData.context.project_root;
+  } else if (
+    state.inspectData?.repo?.path &&
+    (tab.path === state.inspectData.repo.path || tab.path.startsWith(`${state.inspectData.repo.path}/`))
+  ) {
+    repoRoot = state.inspectData.repo.path;
+  } else {
+    try {
+      const res = await apiGet(`/api/inspect?path=${encodeURIComponent(tab.path)}`);
+      repoRoot = res?.context?.project_root || res?.repo?.path || null;
+    } catch {
+      repoRoot = null;
+    }
+  }
+  if (!repoRoot) {
+    showToast("Not inside a repository", { ttl: 1800 });
+    return;
+  }
+  if (tab.path === repoRoot && tab.mode === "dashboard") {
+    showToast(`Already at repo home: ${basename(repoRoot)}`, { ttl: 1500 });
+    return;
+  }
+  navigateTo(repoRoot, { mode: "dashboard" });
 }
 
 export async function navigateSibling(delta) {

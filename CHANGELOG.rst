@@ -1,6 +1,14 @@
 changelog
 =========
 
+0.5.1
+-----
+*2026-12-06*
+
+**added**
+
+- **Direct Repo Home Hotkey (``@``)**: Bound ``@`` in ``web/js/keys.js`` (``navigateToRepoHome()``) to always jump directly to the enclosing repository's Repo Cockpit (``dashboard`` mode at ``project_root``) from any view or nested subfolder while recording tab history, added ``@`` to the status-bar hint and ``?`` Help overlay, and verified end-to-end in WebKit2GTK (``tests/test_web_ui.py``).
+
 0.5.0
 -----
 *2026-12-05*
