@@ -29,7 +29,7 @@
       "title": "changelog",
       "url": "https://photon-platform.github.io/clerk/changelog.html",
       "kicker": "photon-platform • clerk",
-      "description": "Global Fuzzy Quick Finder (Ctrl+K) & Ripgrep Content Search (Ctrl+Shift+F): Added search.py (fuzzy_score, search_files_and_repos, grep_content using rg --json with pure-Python fallback), GET /api/search/quick & GET /api/search/grep…",
+      "description": "Direct Repo Home Hotkey (@): Bound @ in web/js/keys.js (navigateToRepoHome()) to always jump directly to the enclosing repository’s Repo Cockpit (dashboard mode at project_root) from any view or nested subfolder while recording tab…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
       "image_alt": "changelog"
@@ -292,6 +292,22 @@
       "facets": {
         "author": "phi",
         "date": "26.339-092000"
+      }
+    },
+    "log/26.340-085500/index": {
+      "id": "log/26.340-085500/index",
+      "docname": "log/26.340-085500/index",
+      "type": "log",
+      "title": "Clerk v0.5.1 — Direct Repo Home Hotkey (@)",
+      "url": "https://photon-platform.github.io/clerk/log/26.340-085500/",
+      "kicker": "photon-platform • clerk",
+      "description": "Quick navigation release:",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/clerk/_static/logo.png",
+      "image_alt": "Clerk v0.5.1 — Direct Repo Home Hotkey (@)",
+      "facets": {
+        "author": "phi",
+        "date": "26.340-085500"
       }
     },
     "log/index": {
