@@ -106,6 +106,15 @@
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.actions.registry.ActionSafety" title="photon_platform.clerk.actions.registry.ActionSafety"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ActionSafety</span></code></a></p></td>
         <td><p></p></td>
         </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.actions.registry.ActionScope" title="photon_platform.clerk.actions.registry.ActionScope"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ActionScope</span></code></a></p></td>
+        <td><p></p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.actions.registry.ActionProminence" title="photon_platform.clerk.actions.registry.ActionProminence"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ActionProminence</span></code></a></p></td>
+        <td><p></p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.actions.registry.ACTION_GROUPS" title="photon_platform.clerk.actions.registry.ACTION_GROUPS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ACTION_GROUPS</span></code></a></p></td>
+        <td><p></p></td>
+        </tr>
         </tbody>
         </table>
         </section>
@@ -129,6 +138,12 @@
         <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
         <table class="autosummary longtable docutils align-default">
         <tbody>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.actions.registry.summarize_action_groups" title="photon_platform.clerk.actions.registry.summarize_action_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summarize_action_groups</span></code></a>(specs) → list[dict[str, Any]]</p></td>
+        <td><p>Return ordered domain group metadata with counts for <code class="docutils literal notranslate"><span class="pre">specs</span></code>.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.clerk.actions.registry.recommend_action_ids" title="photon_platform.clerk.actions.registry.recommend_action_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recommend_action_ids</span></code></a>(ctx, specs, *[, repo_info]) → list[str]</p></td>
+        <td><p>Rank high-value contextual action IDs for the current node &amp; live repo health.</p></td>
+        </tr>
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.clerk.actions.registry.validate_against_schema" title="photon_platform.clerk.actions.registry.validate_against_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_against_schema</span></code></a>(schema, params) → list[str]</p></td>
         <td><p>Validate <code class="docutils literal notranslate"><span class="pre">params</span></code> against a subset of JSON Schema (required, types, enums).</p></td>
         </tr>
@@ -143,6 +158,21 @@
         <dl class="py data">
         <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSafety">
         <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.actions.registry.</span></span><span class="sig-name descname"><span class="pre">ActionSafety</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSafety" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py data">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionScope">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.actions.registry.</span></span><span class="sig-name descname"><span class="pre">ActionScope</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionScope" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py data">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionProminence">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.actions.registry.</span></span><span class="sig-name descname"><span class="pre">ActionProminence</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionProminence" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py data">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ACTION_GROUPS">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.actions.registry.</span></span><span class="sig-name descname"><span class="pre">ACTION_GROUPS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#tuple" title="(in Python v3.13)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ACTION_GROUPS" title="Link to this definition">¶</a></dt>
         <dd></dd></dl>
 
         <dl class="py class">
@@ -252,9 +282,40 @@
         <dd></dd></dl>
 
         <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.group">
+        <span class="sig-name descname"><span class="pre">group</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSpec.group" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.scope">
+        <span class="sig-name descname"><span class="pre">scope</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#photon_platform.clerk.actions.registry.ActionScope" title="photon_platform.clerk.actions.registry.ActionScope"><span class="pre">ActionScope</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'repo'</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSpec.scope" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.danger">
+        <span class="sig-name descname"><span class="pre">danger</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSpec.danger" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.prominence">
+        <span class="sig-name descname"><span class="pre">prominence</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#photon_platform.clerk.actions.registry.ActionProminence" title="photon_platform.clerk.actions.registry.ActionProminence"><span class="pre">ActionProminence</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'secondary'</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSpec.prominence" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.mnemonic">
+        <span class="sig-name descname"><span class="pre">mnemonic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSpec.mnemonic" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
         <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.input_schema">
         <span class="sig-name descname"><span class="pre">input_schema</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSpec.input_schema" title="Link to this definition">¶</a></dt>
         <dd></dd></dl>
+
+        <dl class="py property">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.resolved_group">
+        <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">resolved_group</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.ActionSpec.resolved_group" title="Link to this definition">¶</a></dt>
+        <dd><p>Return normalized UI domain group (<code class="docutils literal notranslate"><span class="pre">docs|git|code|media|system</span></code>).</p>
+        </dd></dl>
 
         <dl class="py method">
         <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.ActionSpec.applies_to">
@@ -268,6 +329,18 @@
         <dd><p>Serialize metadata and JSON Schema (excluding the Python callable).</p>
         </dd></dl>
 
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.summarize_action_groups">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.actions.registry.</span></span><span class="sig-name descname"><span class="pre">summarize_action_groups</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">specs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#photon_platform.clerk.actions.registry.ActionSpec" title="photon_platform.clerk.actions.registry.ActionSpec"><span class="pre">ActionSpec</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.summarize_action_groups" title="Link to this definition">¶</a></dt>
+        <dd><p>Return ordered domain group metadata with counts for <code class="docutils literal notranslate"><span class="pre">specs</span></code>.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.clerk.actions.registry.recommend_action_ids">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.clerk.actions.registry.</span></span><span class="sig-name descname"><span class="pre">recommend_action_ids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ctx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../context/index.html#photon_platform.clerk.context.Context" title="photon_platform.clerk.context.Context"><span class="pre">photon_platform.clerk.context.Context</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">specs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#photon_platform.clerk.actions.registry.ActionSpec" title="photon_platform.clerk.actions.registry.ActionSpec"><span class="pre">ActionSpec</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo_info</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.clerk.actions.registry.recommend_action_ids" title="Link to this definition">¶</a></dt>
+        <dd><p>Rank high-value contextual action IDs for the current node &amp; live repo health.</p>
         </dd></dl>
 
         <dl class="py function">
@@ -385,11 +458,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../../log/26.340-113800/index.html">Clerk v0.6.0 — Smart Hierarchical Command Hub, Schema Forms & Decluttered Cockpits</a></li>
         <li><a href="../../../../../../log/26.340-085500/index.html">Clerk v0.5.1 — Direct Repo Home Hotkey (@)</a></li>
         <li><a href="../../../../../../log/26.339-092000/index.html">Clerk v0.5.0 — Modular ES Cockpit, Search, Git & Todos Workbenches, Resources Explorer</a></li>
         <li><a href="../../../../../../log/26.339-082500/index.html">Clerk v0.4.1 — Audio Playback Control & Chordulator Studio Service</a></li>
         <li><a href="../../../../../../log/26.337-134000/index.html">Clerk v0.4.0 — Built-In Site Serving, Folio Manager, Ranger Keymap, Gallery Stage & Open With</a></li>
-        <li><a href="../../../../../../log/26.335-082300/index.html">Clerk v0.3.7 — Native GTK Printing in photon-app</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -436,7 +509,7 @@
 
   <script src="../../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../../_static/documentation_options.js?v=b9afe91b"></script>
+  <script src="../../../../../../_static/documentation_options.js?v=8fa8b3e9"></script>
   <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../../_static/js/collection_controls.js?v=aec22690"></script>
