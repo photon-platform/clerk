@@ -236,17 +236,12 @@ export function setMode(mode) {
   hooks.loadCurrentView?.();
 }
 
-export function renderChrome(ctx) {
+export function renderChrome(_ctx) {
   const tab = activeTab();
   // Mode buttons
   document.querySelectorAll(".mode-btn").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.mode === tab.mode);
   });
-  // Context badge
-  const badge = document.getElementById("ctx-badge");
-  const level = ctx?.level || "filesystem";
-  const arch = ctx?.archetype ? ` · ${ctx.archetype}` : "";
-  badge.textContent = `${level}${arch}`;
 
   // Breadcrumbs
   const bc = document.getElementById("breadcrumbs");

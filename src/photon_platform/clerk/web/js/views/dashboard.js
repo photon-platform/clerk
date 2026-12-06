@@ -148,9 +148,6 @@ export async function loadDashboardView({ refresh = false } = {}) {
     const sysData = await apiGet(
       `/api/system/dashboard?path=${encodeURIComponent(tab.path)}&refresh=${refresh}`
     );
-    if (sysData.scope === "home" || sysData.scope === "root") {
-      document.getElementById("ctx-badge").textContent = sysData.scope;
-    }
     renderSystemDashboard(container, sysData, { refresh });
   }
 }
