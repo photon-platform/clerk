@@ -353,9 +353,15 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
     )
 
     # ---- Static Web UI ----
+    _NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
+
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
-        return FileResponse(WEB_DIR / "index.html", media_type="text/html; charset=utf-8")
+        return FileResponse(
+            WEB_DIR / "index.html",
+            media_type="text/html; charset=utf-8",
+            headers=_NO_CACHE_HEADERS,
+        )
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> FileResponse:
@@ -370,7 +376,13 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         if not target.is_relative_to(WEB_DIR.resolve()) or not target.is_file():
             raise HTTPException(status_code=404, detail="Static file not found")
         mime, _ = mimetypes.guess_type(str(target))
-        return FileResponse(target, media_type=mime or "application/octet-stream")
+        if target.suffix.lower() in {".js", ".mjs"}:
+            mime = "application/javascript; charset=utf-8"
+        return FileResponse(
+            target,
+            media_type=mime or "application/octet-stream",
+            headers=_NO_CACHE_HEADERS,
+        )
 
     # ---- Built-In Static Website Serving (/site/<org>/<repo>/...) ----
     def _resolve_repo_for_site(org: str, repo: str) -> Path:

@@ -374,7 +374,10 @@ def launch_app_shell(
                 webview.go_forward()
                 return True
             if not ctrl and not alt and key == Gdk.KEY_F5:
-                webview.reload()
+                webview.reload_bypass_cache()
+                return True
+            if ctrl and shift and not alt and key in (Gdk.KEY_r, Gdk.KEY_R):
+                webview.reload_bypass_cache()
                 return True
             if ctrl and not alt and key in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
                 webview.set_zoom_level(min(3.0, webview.get_zoom_level() + 0.1))
