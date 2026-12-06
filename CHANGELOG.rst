@@ -1,6 +1,25 @@
 changelog
 =========
 
+0.6.0
+-----
+*2026-12-06*
+
+**added**
+
+- **Hierarchical Smart Command Hub (``Ctrl+P`` / ``:``) & Auto-Generated Schema Forms**: Upgraded ``#palette-modal`` into a split-pane Command Hub with normalized domain tabs (``★ Smart``, ``Docs``, ``Git``, ``Code``, ``Media``, ``System``, ``All``), health-aware contextual recommendations, persistent recently-run recall (``localStorage``), and a live right-hand inspector that auto-renders typed controls (checkboxes, dropdowns, number inputs, required text fields, comma-separated tag arrays, and smart ``.svg`` → ``.png`` prefill) directly from each action's JSON Schema alongside a collapsible Raw JSON override and pinned **Dry Run** / **Run Action** footer.
+- **Vim/Transient Local-Leader Domain Popups (``,`` Chord)**: Added non-colliding ``,`` leader chords (``,d`` Docs, ``,g`` Git, ``,c`` Code, ``,m`` Media/Studio, ``,s`` System, ``,a`` All, ``,,`` Smart Hub) with single-key mnemonic dispatch (``b`` Build, ``l`` Log Entry, ``e`` EPUB, ``f`` Folio Links, ``t`` Pytest, ``r`` Rollup/Ruff) and ``/`` free-text filter handoff.
+- **Action Registry Hierarchy Metadata & Safety Guards**: Extended ``ActionSpec`` with backward-compatible ``group``, ``scope`` (``repo``/``file``/``workspace``), ``danger``, ``prominence``, ``mnemonic``, and ``has_required_params``; added ``summarize_action_groups()`` and ``recommend_action_ids()`` exposed via ``/api/inspect`` and ``/api/actions``; gated destructive actions (``publish.clean``, ``fs.trash``) with an explicit confirmation checkbox; and removed ``fs.trash`` from ``repo`` level to prevent accidental repository trashing.
+
+**changed**
+
+- **Decluttered Repo, Org & Workspace Cockpits**: Replaced the 5-row flat ``CONTEXT ACTIONS (24)`` chip wall on Repo Cockpits with contextual action footers inside the ``Git State``, ``Docs & Codex``, and ``Code, Studio & Todos`` cards plus a compact 1-row **Suggested / Domains** Smart Action Bar across Repo, Org (with ``+ New Repo``), and Workspace dashboards.
+- **Cleaner Breadcrumb Top Bar**: Removed the redundant ``#ctx-badge`` pill next to ``#breadcrumbs`` to give long paths full horizontal breathing room.
+
+**fixed**
+
+- **Stale ES Module Caching on Reload**: Added ``Cache-Control: no-store, no-cache, must-revalidate`` and explicit ``application/javascript`` MIME headers to ``/`` and ``/static/{filename:path}`` in ``server/app.py``, switched ``F5`` (and ``Ctrl+Shift+R``) in ``shell.py`` to ``webview.reload_bypass_cache()``, and ensured ``closeAllModals()`` blurs hidden modal inputs so subsequent chords work immediately after ``Esc``.
+
 0.5.1
 -----
 *2026-12-06*

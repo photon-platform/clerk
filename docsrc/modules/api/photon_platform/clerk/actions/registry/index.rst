@@ -15,6 +15,9 @@ Attributes
 .. autoapisummary::
 
    photon_platform.clerk.actions.registry.ActionSafety
+   photon_platform.clerk.actions.registry.ActionScope
+   photon_platform.clerk.actions.registry.ActionProminence
+   photon_platform.clerk.actions.registry.ACTION_GROUPS
 
 
 Classes
@@ -32,6 +35,8 @@ Functions
 
 .. autoapisummary::
 
+   photon_platform.clerk.actions.registry.summarize_action_groups
+   photon_platform.clerk.actions.registry.recommend_action_ids
    photon_platform.clerk.actions.registry.validate_against_schema
    photon_platform.clerk.actions.registry.get_default_registry
 
@@ -40,6 +45,13 @@ Module Contents
 ---------------
 
 .. py:data:: ActionSafety
+
+.. py:data:: ActionScope
+
+.. py:data:: ActionProminence
+
+.. py:data:: ACTION_GROUPS
+   :type:  tuple[dict[str, str], ...]
 
 .. py:class:: ActionResult
 
@@ -143,8 +155,45 @@ Module Contents
 
 
 
+   .. py:attribute:: group
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: scope
+      :type:  ActionScope
+      :value: 'repo'
+
+
+
+   .. py:attribute:: danger
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: prominence
+      :type:  ActionProminence
+      :value: 'secondary'
+
+
+
+   .. py:attribute:: mnemonic
+      :type:  str | None
+      :value: None
+
+
+
    .. py:attribute:: input_schema
       :type:  dict[str, Any]
+
+
+   .. py:property:: resolved_group
+      :type: str
+
+
+      Return normalized UI domain group (``docs|git|code|media|system``).
 
 
    .. py:method:: applies_to(ctx: photon_platform.clerk.context.Context) -> bool
@@ -157,6 +206,16 @@ Module Contents
 
       Serialize metadata and JSON Schema (excluding the Python callable).
 
+
+
+.. py:function:: summarize_action_groups(specs: list[ActionSpec]) -> list[dict[str, Any]]
+
+   Return ordered domain group metadata with counts for ``specs``.
+
+
+.. py:function:: recommend_action_ids(ctx: photon_platform.clerk.context.Context, specs: list[ActionSpec], *, repo_info: dict[str, Any] | None = None) -> list[str]
+
+   Rank high-value contextual action IDs for the current node & live repo health.
 
 
 .. py:function:: validate_against_schema(schema: dict[str, Any], params: dict[str, Any]) -> list[str]

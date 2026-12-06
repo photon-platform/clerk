@@ -197,8 +197,45 @@ Package Contents
 
 
 
+   .. py:attribute:: group
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: scope
+      :type:  ActionScope
+      :value: 'repo'
+
+
+
+   .. py:attribute:: danger
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: prominence
+      :type:  ActionProminence
+      :value: 'secondary'
+
+
+
+   .. py:attribute:: mnemonic
+      :type:  str | None
+      :value: None
+
+
+
    .. py:attribute:: input_schema
       :type:  dict[str, Any]
+
+
+   .. py:property:: resolved_group
+      :type: str
+
+
+      Return normalized UI domain group (``docs|git|code|media|system``).
 
 
    .. py:method:: applies_to(ctx: photon_platform.clerk.context.Context) -> bool
