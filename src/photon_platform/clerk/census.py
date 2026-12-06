@@ -1263,12 +1263,21 @@ def inspect_node(
             if include_children:
                 report["children"] = children
 
-    from .actions.registry import get_default_registry
+    from .actions.registry import (
+        get_default_registry,
+        recommend_action_ids,
+        summarize_action_groups,
+    )
 
     reg = get_default_registry()
-    report["available_actions"] = [
-        spec.to_dict() for spec in reg.list_for_context(ctx, include_interactive=include_interactive)
-    ]
+    action_specs = reg.list_for_context(ctx, include_interactive=include_interactive)
+    report["available_actions"] = [spec.to_dict() for spec in action_specs]
+    report["action_groups"] = summarize_action_groups(action_specs)
+    report["recommended_actions"] = recommend_action_ids(
+        ctx,
+        action_specs,
+        repo_info=report.get("repo") if isinstance(report.get("repo"), dict) else None,
+    )
 
     return report
 

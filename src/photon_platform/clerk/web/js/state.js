@@ -2,6 +2,28 @@
 
 export const SVG_THEMES = ["dark", "light", "parchment", "print", "checker"];
 export const STORAGE_KEY = "photon.clerk.tabs.v1";
+export const RECENT_ACTIONS_KEY = "photon.clerk.recent_actions.v1";
+
+function loadRecentActions() {
+  try {
+    const raw = localStorage.getItem(RECENT_ACTIONS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string").slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordRecentAction(actionId) {
+  if (!actionId) return;
+  const next = [actionId, ...(state.recentActions || []).filter((id) => id !== actionId)].slice(0, 8);
+  state.recentActions = next;
+  try {
+    localStorage.setItem(RECENT_ACTIONS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota / sandbox restrictions
+  }
+}
 
 export const state = {
   config: null,
@@ -25,7 +47,13 @@ export const state = {
   todosData: null,
   gitData: null,
   paletteActions: [],
+  paletteGroups: [],
+  paletteRecommendedIds: [],
+  paletteGroup: "smart",
+  paletteMnemonicMode: false,
+  palettePrefill: null,
   paletteIndex: 0,
+  recentActions: loadRecentActions(),
   openWithTarget: "",
   openWithOptions: [],
   openWithIndex: 0,

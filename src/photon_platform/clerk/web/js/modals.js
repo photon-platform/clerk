@@ -12,6 +12,7 @@ import {
   clampIndex,
   isPhotonApp,
   showToast,
+  recordRecentAction,
 } from "./state.js";
 import { fileIcon } from "./icons.js";
 import {
@@ -54,6 +55,10 @@ export function closeAllModals() {
     const el = document.getElementById(id);
     if (el) el.hidden = true;
   });
+  const active = document.activeElement;
+  if (active && active !== document.body && active.closest?.(".modal-backdrop")) {
+    active.blur?.();
+  }
 }
 
 export function promptRename() {
@@ -133,75 +138,547 @@ export function promptPinFocus() {
   });
 }
 
-// ---- Command Palette Modal ----
-export async function openPalette() {
+// ---- Smart Hierarchical Command Hub Modal ----
+const PALETTE_GROUP_LABELS = {
+  smart: "★ Smart",
+  docs: "Docs & Publish",
+  git: "Git & Release",
+  code: "Code & Quality",
+  media: "Media & Studio",
+  system: "System & Files",
+  all: "All",
+};
+
+const PALETTE_GROUP_ORDER = ["smart", "docs", "git", "code", "media", "system", "all"];
+
+const PROMINENCE_RANK = { primary: 0, secondary: 1, palette_only: 2 };
+
+function sortDomainActions(actions) {
+  return [...actions].sort((a, b) => {
+    if (Boolean(a.danger) !== Boolean(b.danger)) return a.danger ? 1 : -1;
+    const pa = PROMINENCE_RANK[a.prominence] ?? 1;
+    const pb = PROMINENCE_RANK[b.prominence] ?? 1;
+    if (pa !== pb) return pa - pb;
+    return a.title.localeCompare(b.title);
+  });
+}
+
+function defaultGroupForAction(a) {
+  return a.group || "system";
+}
+
+export function getAvailablePaletteTabs() {
+  const counts = {};
+  (state.paletteActions || []).forEach((a) => {
+    const g = defaultGroupForAction(a);
+    counts[g] = (counts[g] || 0) + 1;
+  });
+  const tabs = [{ id: "smart", label: "★ Smart", count: null, key: "," }];
+  (state.paletteGroups || []).forEach((g) => {
+    if (g.count > 0) {
+      tabs.push({ id: g.id, label: g.short || g.label, count: g.count, key: g.key || "" });
+    }
+  });
+  if (tabs.length === 1) {
+    ["docs", "git", "code", "media", "system"].forEach((gid) => {
+      if (counts[gid]) tabs.push({ id: gid, label: PALETTE_GROUP_LABELS[gid], count: counts[gid], key: gid[0] });
+    });
+  }
+  tabs.push({ id: "all", label: "All", count: (state.paletteActions || []).length, key: "" });
+  return tabs;
+}
+
+export function setPaletteGroup(group) {
+  state.paletteGroup = group || "smart";
+  state.paletteIndex = 0;
+  renderPaletteTabs();
+  renderPaletteList();
+}
+
+export function cyclePaletteGroup(delta = 1) {
+  const tabs = getAvailablePaletteTabs();
+  if (!tabs.length) return;
+  const idx = Math.max(0, tabs.findIndex((t) => t.id === state.paletteGroup));
+  const next = tabs[(idx + delta + tabs.length) % tabs.length];
+  setPaletteGroup(next.id);
+}
+
+export async function openPalette({
+  group = "smart",
+  actionId = null,
+  prefillParams = null,
+  mnemonicMode = false,
+} = {}) {
   state.modalOpen = "palette";
+  state.paletteGroup = group || "smart";
+  state.paletteMnemonicMode = Boolean(mnemonicMode);
+  state.palettePrefill = prefillParams || null;
+
   const tab = activeTab();
   document.getElementById("palette-modal").hidden = false;
   const input = document.getElementById("palette-input");
   input.value = "";
-  document.getElementById("palette-params").value = "";
+  const ctxPill = document.getElementById("palette-context-pill");
+  if (ctxPill) ctxPill.textContent = `${basename(tab.path)}`;
   input.focus();
 
   const data = await apiGet(`/api/actions?path=${encodeURIComponent(tab.path)}&include_interactive=true`);
   state.paletteActions = data.actions || [];
+  state.paletteGroups = data.groups || [];
+  state.paletteRecommendedIds = data.recommended_ids || [];
+  if (ctxPill) {
+    ctxPill.textContent = `${basename(data.path || tab.path)} · ${data.level || "context"}${data.archetype ? ` (${data.archetype})` : ""}`;
+  }
+
+  if (actionId) {
+    const target = state.paletteActions.find((a) => a.id === actionId);
+    if (target) {
+      state.paletteGroup = defaultGroupForAction(target);
+      renderPaletteTabs();
+      const items = getFilteredPalette();
+      const idx = items.findIndex((a) => a.id === actionId);
+      state.paletteIndex = idx >= 0 ? idx : 0;
+      renderPaletteList();
+      // Immediately focus first required or editable parameter field
+      const firstField = document.querySelector("#palette-form [data-required='1'], #palette-form input, #palette-form select");
+      if (firstField) {
+        firstField.focus();
+        firstField.select?.();
+      }
+      return;
+    }
+  }
+
+  // Fallback to "all" if requested group has no actions in this context
+  if (state.paletteGroup !== "smart" && state.paletteGroup !== "all") {
+    const hasGroup = state.paletteActions.some((a) => defaultGroupForAction(a) === state.paletteGroup);
+    if (!hasGroup) state.paletteGroup = "smart";
+  }
+
   state.paletteIndex = 0;
+  renderPaletteTabs();
   renderPaletteList();
 }
 
+export function getPaletteSections() {
+  const input = document.getElementById("palette-input");
+  const q = (input?.value || "").trim().toLowerCase();
+  const actions = state.paletteActions || [];
+
+  // Live search always spans all available actions, ranked by match quality
+  if (q) {
+    const matches = actions
+      .map((a) => {
+        const idL = a.id.toLowerCase();
+        const titleL = a.title.toLowerCase();
+        const descL = (a.description || "").toLowerCase();
+        const grpL = defaultGroupForAction(a).toLowerCase();
+        const catL = (a.category || "").toLowerCase();
+        let score = 0;
+        if (titleL.startsWith(q) || idL.startsWith(q)) score = 100;
+        else if (titleL.includes(q) || idL.includes(q)) score = 70;
+        else if (grpL.includes(q) || catL.includes(q)) score = 50;
+        else if (descL.includes(q)) score = 30;
+        return score > 0 ? { action: a, score } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score || a.action.title.localeCompare(b.action.title))
+      .map((x) => x.action);
+    return matches.length ? [{ title: `Matches (${matches.length})`, items: matches }] : [];
+  }
+
+  const group = state.paletteGroup || "smart";
+  const byId = new Map(actions.map((a) => [a.id, a]));
+
+  if (group === "smart") {
+    const sections = [];
+    const seen = new Set();
+    const recItems = (state.paletteRecommendedIds || [])
+      .map((id) => byId.get(id))
+      .filter((a) => a && !seen.has(a.id));
+    recItems.forEach((a) => seen.add(a.id));
+    if (recItems.length) {
+      sections.push({ title: "Recommended for this context", items: recItems });
+    }
+
+    const recentItems = (state.recentActions || [])
+      .map((id) => byId.get(id))
+      .filter((a) => a && !seen.has(a.id));
+    recentItems.forEach((a) => seen.add(a.id));
+    if (recentItems.length) {
+      sections.push({ title: "Recently Run", items: recentItems });
+    }
+
+    const morePrimary = sortDomainActions(
+      actions.filter((a) => !seen.has(a.id) && a.prominence !== "palette_only" && !a.danger)
+    ).slice(0, 6);
+    if (morePrimary.length) {
+      sections.push({ title: "More Actions", items: morePrimary });
+    }
+    return sections.length ? sections : [{ title: "Actions", items: sortDomainActions(actions) }];
+  }
+
+  if (group === "all") {
+    const sections = [];
+    PALETTE_GROUP_ORDER.filter((g) => g !== "smart" && g !== "all").forEach((gid) => {
+      const grpItems = sortDomainActions(actions.filter((a) => defaultGroupForAction(a) === gid));
+      if (grpItems.length) {
+        sections.push({ title: `${PALETTE_GROUP_LABELS[gid]} (${grpItems.length})`, items: grpItems });
+      }
+    });
+    return sections;
+  }
+
+  const domainItems = sortDomainActions(actions.filter((a) => defaultGroupForAction(a) === group));
+  if (!domainItems.length) return [];
+  return [
+    {
+      title: `${PALETTE_GROUP_LABELS[group] || group}${state.paletteMnemonicMode ? " · press keycap to run" : ""}`,
+      items: domainItems,
+    },
+  ];
+}
+
 export function getFilteredPalette() {
-  const q = document.getElementById("palette-input").value.trim().toLowerCase();
-  if (!q) return state.paletteActions;
-  return state.paletteActions.filter(
-    (a) =>
-      a.id.toLowerCase().includes(q) ||
-      a.title.toLowerCase().includes(q) ||
-      a.category.toLowerCase().includes(q) ||
-      (a.description || "").toLowerCase().includes(q)
+  return getPaletteSections().flatMap((sec) => sec.items);
+}
+
+export function renderPaletteTabs() {
+  const bar = document.getElementById("palette-tabs");
+  if (!bar) return;
+  const tabs = getAvailablePaletteTabs();
+  bar.innerHTML = tabs
+    .map(
+      (t) => `
+      <button type="button" class="palette-tab ${t.id === state.paletteGroup ? "is-active" : ""}" data-group="${esc(t.id)}">
+        <span>${esc(t.label)}</span>
+        ${t.count !== null ? `<span class="palette-tab-cnt">${t.count}</span>` : ""}
+      </button>`
+    )
+    .join("");
+  bar.querySelectorAll(".palette-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setPaletteGroup(btn.dataset.group);
+      document.getElementById("palette-input")?.focus();
+    });
+  });
+}
+
+function smartPrefillForAction(action) {
+  const pre = { ...(state.palettePrefill || {}) };
+  if (action.id === "media.svg.render") {
+    const sel = getSelectedPathsForOp()[0] || activeTab().path;
+    if (sel && /\.(svg|svgz)$/i.test(sel)) {
+      if (!pre.svg_path) pre.svg_path = sel;
+      if (!pre.output) pre.output = sel.replace(/\.(svg|svgz)$/i, ".png");
+    }
+  }
+  return pre;
+}
+
+export function renderPaletteInspector(action) {
+  const pane = document.getElementById("palette-inspector");
+  if (!pane) return;
+  if (!action) {
+    pane.innerHTML = '<div class="empty-box">No action selected.</div>';
+    return;
+  }
+
+  const schema = action.input_schema || {};
+  const props = schema.properties || {};
+  const requiredSet = new Set(schema.required || []);
+  const propEntries = Object.entries(props);
+  const prefill = smartPrefillForAction(action);
+
+  const safetyCls = action.danger
+    ? "danger"
+    : action.safety === "write"
+      ? "warn"
+      : action.safety === "interactive"
+        ? "info"
+        : "ok";
+  const safetyLabel = action.danger ? "⚠ danger" : action.safety || "read";
+
+  const fieldsHtml = propEntries.length
+    ? propEntries
+        .map(([key, prop]) => {
+          const isReq = requiredSet.has(key);
+          const pType = prop.type || "string";
+          const val = prefill[key] !== undefined ? prefill[key] : prop.default;
+          const desc = prop.description || "";
+          const reqMark = isReq ? '<span class="req-star" title="Required">*</span>' : "";
+
+          if (pType === "boolean") {
+            return `
+              <label class="schema-field schema-check">
+                <input type="checkbox" data-param="${esc(key)}" data-type="boolean" ${val ? "checked" : ""} />
+                <span><strong>${esc(key)}</strong>${desc ? ` <span class="muted">— ${esc(desc)}</span>` : ""}</span>
+              </label>`;
+          }
+          if (Array.isArray(prop.enum) && prop.enum.length) {
+            return `
+              <div class="schema-field">
+                <label class="schema-label">${esc(key)}${reqMark}${desc ? ` <span class="muted">${esc(desc)}</span>` : ""}</label>
+                <select class="schema-input" data-param="${esc(key)}" data-type="string" data-required="${isReq ? "1" : "0"}">
+                  ${prop.enum
+                    .map((opt) => `<option value="${esc(opt)}" ${String(val ?? "") === String(opt) ? "selected" : ""}>${esc(opt)}</option>`)
+                    .join("")}
+                </select>
+              </div>`;
+          }
+          if (pType === "integer" || pType === "number") {
+            return `
+              <div class="schema-field">
+                <label class="schema-label">${esc(key)}${reqMark}${desc ? ` <span class="muted">${esc(desc)}</span>` : ""}</label>
+                <input class="schema-input" type="number" data-param="${esc(key)}" data-type="${esc(pType)}" data-required="${isReq ? "1" : "0"}" value="${val !== undefined && val !== null ? esc(val) : ""}" placeholder="${prop.default !== undefined ? `default: ${esc(prop.default)}` : ""}" />
+              </div>`;
+          }
+          const strVal = Array.isArray(val) ? val.join(", ") : val ?? "";
+          const ph =
+            pType === "array"
+              ? desc || "Comma-separated values..."
+              : desc || (isReq ? `Required: ${key}...` : `Optional ${key}...`);
+          return `
+            <div class="schema-field">
+              <label class="schema-label">${esc(key)}${reqMark}${pType === "array" ? ' <span class="muted">(comma-separated)</span>' : ""}</label>
+              <input class="schema-input" type="text" data-param="${esc(key)}" data-type="${esc(pType)}" data-required="${isReq ? "1" : "0"}" value="${esc(strVal)}" placeholder="${esc(ph)}" />
+            </div>`;
+        })
+        .join("")
+    : '<div class="muted" style="font-size:11.5px;">No parameters required — press <kbd>Enter</kbd> to run immediately.</div>';
+
+  const dangerHtml = action.danger
+    ? `
+      <label class="palette-danger-box">
+        <input id="palette-danger-confirm" type="checkbox" />
+        <span><strong>Destructive action</strong> — confirm before running (dry-run is always safe).</span>
+      </label>`
+    : "";
+
+  pane.innerHTML = `
+    <div class="palette-insp-scroll">
+      <div class="palette-insp-head">
+        <div class="palette-insp-title">${esc(action.title)}</div>
+        <div class="pill-row" style="margin-top:4px;">
+          <span class="pill ${safetyCls}">${safetyLabel}</span>
+          <span class="pill">${esc(action.scope || "repo")}</span>
+          <span class="pill accent">${esc(action.id)}</span>
+          ${action.mnemonic ? `<span class="pill" title="Domain popup hotkey">key: ${esc(action.mnemonic)}</span>` : ""}
+        </div>
+        <p class="palette-insp-desc">${esc(action.description || "")}</p>
+      </div>
+
+      <div id="palette-form" class="schema-form">
+        ${fieldsHtml}
+      </div>
+
+      ${dangerHtml}
+
+      <details class="palette-raw-json">
+        <summary class="muted">Raw JSON params override</summary>
+        <input id="palette-params" type="text" placeholder='Optional JSON override (e.g. {"jobs": 4})' />
+      </details>
+    </div>
+
+    <div class="palette-insp-actions">
+      <button type="button" id="palette-dry-btn" class="pill-btn" title="Plan without mutating disk (Alt+Enter)">Dry Run</button>
+      <button type="button" id="palette-run-btn" class="pill-btn ${action.danger ? "danger" : "accent"}" title="Execute action (Enter / Ctrl+Enter)">▶ Run Action</button>
+    </div>
+  `;
+
+  document.getElementById("palette-run-btn")?.addEventListener("click", () =>
+    executePaletteSelection(action, { forceDryRun: false, fromForm: true })
+  );
+  document.getElementById("palette-dry-btn")?.addEventListener("click", () =>
+    executePaletteSelection(action, { forceDryRun: true, fromForm: true })
   );
 }
 
 export function renderPaletteList() {
   const list = document.getElementById("palette-list");
-  const items = getFilteredPalette();
+  const sections = getPaletteSections();
+  const items = sections.flatMap((s) => s.items);
   state.paletteIndex = Math.min(state.paletteIndex, Math.max(0, items.length - 1));
   list.innerHTML = "";
 
   if (items.length === 0) {
     list.innerHTML = '<div class="empty-box">No actions match for this context.</div>';
+    renderPaletteInspector(null);
     return;
   }
 
-  items.forEach((a, idx) => {
-    const row = document.createElement("div");
-    row.className = `palette-row ${idx === state.paletteIndex ? "is-selected" : ""}`;
-    row.innerHTML = `
-      <div>
-        <div class="palette-row-title">${esc(a.title)} <span class="muted">(${esc(a.id)})</span></div>
-        <div class="palette-row-desc">${esc(a.description || "")}</div>
-      </div>
-      <span class="pill">${esc(a.category)}</span>
-    `;
-    row.addEventListener("click", () => executePaletteSelection(a));
-    list.appendChild(row);
+  let flatIdx = 0;
+  const showMnemonics = state.paletteGroup !== "smart" && state.paletteGroup !== "all" && !(document.getElementById("palette-input")?.value || "").trim();
+
+  sections.forEach((sec) => {
+    const hdr = document.createElement("div");
+    hdr.className = "palette-group-hdr";
+    hdr.textContent = sec.title;
+    list.appendChild(hdr);
+
+    sec.items.forEach((a) => {
+      const idx = flatIdx++;
+      const row = document.createElement("div");
+      row.className = `palette-row ${idx === state.paletteIndex ? "is-selected" : ""} ${a.danger ? "is-danger" : ""}`;
+      row.dataset.idx = String(idx);
+      const mnemonicBadge =
+        showMnemonics && a.mnemonic
+          ? `<kbd class="mnemonic-key">${esc(a.mnemonic)}</kbd>`
+          : "";
+      const scopeBadge =
+        a.scope === "workspace"
+          ? '<span class="mini-badge fn" title="Workspace-global action">ws</span>'
+          : a.scope === "file"
+            ? '<span class="mini-badge cls" title="File-level action">file</span>'
+            : "";
+      const reqBadge = a.has_required_params
+        ? '<span class="mini-badge cls" title="Requires input parameters">form</span>'
+        : "";
+      const dangerBadge = a.danger ? '<span class="mini-badge err">⚠</span>' : "";
+
+      row.innerHTML = `
+        <div class="palette-row-main">
+          ${mnemonicBadge}
+          <div class="palette-row-text">
+            <div class="palette-row-title">${esc(a.title)}</div>
+            <div class="palette-row-desc">${esc(a.id)}</div>
+          </div>
+        </div>
+        <div class="nav-item-badges">
+          ${dangerBadge}${reqBadge}${scopeBadge}
+          <span class="pill">${esc(defaultGroupForAction(a))}</span>
+        </div>
+      `;
+      row.addEventListener("click", () => {
+        if (state.paletteIndex === idx) {
+          executePaletteSelection(a, { fromForm: false });
+        } else {
+          state.paletteIndex = idx;
+          renderPaletteList();
+        }
+      });
+      row.addEventListener("dblclick", () => executePaletteSelection(a, { fromForm: false }));
+      list.appendChild(row);
+    });
   });
+
+  const activeRow = list.querySelector(".palette-row.is-selected");
+  activeRow?.scrollIntoView({ block: "nearest" });
+  renderPaletteInspector(items[state.paletteIndex]);
 }
 
-export async function executePaletteSelection(action) {
-  if (!action) return;
-  const dryRun = document.getElementById("palette-dry-run").checked;
-  const rawParams = document.getElementById("palette-params").value.trim();
-  let params = {};
+function collectPaletteParams(action) {
+  const params = {};
+  const form = document.getElementById("palette-form");
+  const schema = action.input_schema || {};
+  const props = schema.properties || {};
+  const required = schema.required || [];
+  let missingEl = null;
+
+  if (form) {
+    form.querySelectorAll("[data-param]").forEach((el) => {
+      const key = el.dataset.param;
+      const pType = el.dataset.type || "string";
+      const prop = props[key] || {};
+      if (pType === "boolean") {
+        if (el.checked !== Boolean(prop.default)) {
+          params[key] = el.checked;
+        }
+      } else if (pType === "integer" || pType === "number") {
+        const raw = el.value.trim();
+        if (raw !== "") {
+          const num = pType === "integer" ? parseInt(raw, 10) : parseFloat(raw);
+          if (!Number.isNaN(num)) params[key] = num;
+        }
+      } else if (pType === "array") {
+        const raw = el.value.trim();
+        if (raw) {
+          params[key] = raw.split(",").map((s) => s.trim()).filter(Boolean);
+        }
+      } else {
+        const raw = el.value.trim();
+        if (raw !== "") {
+          params[key] = raw;
+        }
+      }
+      if (required.includes(key) && (params[key] === undefined || params[key] === "")) {
+        if (!missingEl) missingEl = el;
+      }
+    });
+  }
+
+  const rawJsonEl = document.getElementById("palette-params");
+  const rawParams = (rawJsonEl?.value || "").trim();
   if (rawParams) {
     try {
-      params = JSON.parse(rawParams);
+      Object.assign(params, JSON.parse(rawParams));
     } catch {
-      showToast("Invalid JSON in params field", { variant: "err" });
+      showToast("Invalid JSON in params override", { variant: "err" });
+      return { error: "invalid_json" };
+    }
+  }
+
+  // Re-check required after raw JSON merge
+  const missingKey = required.find((k) => params[k] === undefined || params[k] === "");
+  if (missingKey) {
+    return { missingKey, missingEl };
+  }
+  return { params };
+}
+
+export async function executePaletteSelection(action, { forceDryRun = null, fromForm = false } = {}) {
+  if (!action) return;
+  const dryRun = forceDryRun !== null ? forceDryRun : Boolean(document.getElementById("palette-dry-run")?.checked);
+  const collected = collectPaletteParams(action);
+  if (collected.error) return;
+
+  if (collected.missingKey) {
+    if (collected.missingEl) {
+      collected.missingEl.focus();
+      collected.missingEl.select?.();
+    }
+    showToast(`Enter required parameter: ${collected.missingKey}`, { variant: "warn", ttl: 2200 });
+    return;
+  }
+
+  if (action.danger && !dryRun) {
+    const confirmBox = document.getElementById("palette-danger-confirm");
+    if (!confirmBox || !confirmBox.checked) {
+      confirmBox?.focus();
+      showToast("Check the confirmation box before running a destructive action (or use Dry Run)", {
+        variant: "err",
+        ttl: 3000,
+      });
       return;
     }
   }
+
+  recordRecentAction(action.id);
   closeAllModals();
-  await runRegisteredAction(action.id, params, dryRun);
+  await runRegisteredAction(action.id, collected.params || {}, dryRun);
+  if (!dryRun && action.safety === "write") {
+    hooks.loadCurrentView?.({ refresh: true });
+  }
+}
+
+/** Smart action launcher for Cockpit cards & Smart Bar: runs safe 0-param actions directly, opens form for parameterized/danger actions. */
+export async function triggerSmartAction(actionSpecOrId, { prefillParams = null } = {}) {
+  const spec =
+    typeof actionSpecOrId === "string"
+      ? (state.inspectData?.available_actions || state.paletteActions || []).find((a) => a.id === actionSpecOrId)
+      : actionSpecOrId;
+  const actionId = typeof actionSpecOrId === "string" ? actionSpecOrId : spec?.id;
+  if (!actionId) return;
+
+  if (spec && (spec.has_required_params || spec.danger)) {
+    await openPalette({ actionId, prefillParams });
+    return;
+  }
+  recordRecentAction(actionId);
+  await runRegisteredAction(actionId, prefillParams || {}, false);
+  if (spec?.safety === "write") {
+    hooks.loadCurrentView?.({ refresh: true });
+  }
 }
 
 // ---- Quick-Jump Bookmarks & Focus Modal ----

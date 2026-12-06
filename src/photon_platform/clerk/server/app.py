@@ -29,8 +29,12 @@ from fastapi.responses import (
 )
 
 from .. import __version__
-from ..actions.registry import get_default_registry
-from ..census import inspect_node, sweep_workspace
+from ..actions.registry import (
+    get_default_registry,
+    recommend_action_ids,
+    summarize_action_groups,
+)
+from ..census import inspect_node, scan_repo, sweep_workspace
 from ..config import (
     ClerkConfig,
     delete_user_bookmark,
@@ -349,9 +353,15 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
     )
 
     # ---- Static Web UI ----
+    _NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
+
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
-        return FileResponse(WEB_DIR / "index.html", media_type="text/html; charset=utf-8")
+        return FileResponse(
+            WEB_DIR / "index.html",
+            media_type="text/html; charset=utf-8",
+            headers=_NO_CACHE_HEADERS,
+        )
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> FileResponse:
@@ -366,7 +376,13 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         if not target.is_relative_to(WEB_DIR.resolve()) or not target.is_file():
             raise HTTPException(status_code=404, detail="Static file not found")
         mime, _ = mimetypes.guess_type(str(target))
-        return FileResponse(target, media_type=mime or "application/octet-stream")
+        if target.suffix.lower() in {".js", ".mjs"}:
+            mime = "application/javascript; charset=utf-8"
+        return FileResponse(
+            target,
+            media_type=mime or "application/octet-stream",
+            headers=_NO_CACHE_HEADERS,
+        )
 
     # ---- Built-In Static Website Serving (/site/<org>/<repo>/...) ----
     def _resolve_repo_for_site(org: str, repo: str) -> Path:
@@ -881,11 +897,16 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         ctx = determine_context(target)
         reg = get_default_registry()
         specs = reg.list_for_context(ctx, include_interactive=include_interactive)
+        repo_info: dict[str, Any] | None = None
+        if ctx.project_root is not None:
+            repo_info = scan_repo(ctx.project_root, org_name=ctx.org_name).to_dict()
         return {
             "path": str(ctx.path),
             "level": ctx.level,
             "archetype": ctx.archetype,
             "count": len(specs),
+            "groups": summarize_action_groups(specs),
+            "recommended_ids": recommend_action_ids(ctx, specs, repo_info=repo_info),
             "actions": [s.to_dict() for s in specs],
         }
 

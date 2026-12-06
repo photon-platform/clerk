@@ -217,7 +217,7 @@ function bindListeners() {
   document.getElementById("btn-quick-find").addEventListener("click", openQuickFinder);
   document.getElementById("btn-grep").addEventListener("click", openGrepModal);
   document.getElementById("btn-pin-focus").addEventListener("click", promptPinFocus);
-  document.getElementById("btn-palette").addEventListener("click", openPalette);
+  document.getElementById("btn-palette").addEventListener("click", () => openPalette());
   document.getElementById("btn-refresh").addEventListener("click", () => loadCurrentView({ refresh: true }));
   document.getElementById("btn-help").addEventListener("click", () => {
     state.modalOpen = "help";

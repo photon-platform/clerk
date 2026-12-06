@@ -30,6 +30,7 @@ def _build_fixture_ws(tmp_path: Path) -> tuple[ClerkConfig, Path]:
         '[project]\nname = "euclid-demo"\nversion = "0.2.0"\ndescription = "Demo"\n',
         encoding="utf-8",
     )
+    (repo / "docsrc" / "conf.py").write_text("project = 'Euclid Demo'\n", encoding="utf-8")
     (repo / "docsrc" / "index.rst").write_text(
         ":layout: book\n:book_title: Euclid Demo\n\nEuclid Demo\n===========\n",
         encoding="utf-8",
@@ -278,10 +279,15 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
                 """(() => {
                     const out = {
                         paletteVisible: !document.getElementById('palette-modal').hidden,
-                        actionCount: document.querySelectorAll('.palette-row').length
+                        actionCount: document.querySelectorAll('.palette-row').length,
+                        tabCount: document.querySelectorAll('.palette-tab').length,
+                        hasInspector: Boolean(document.querySelector('#palette-inspector .palette-insp-title')),
                     };
-                    // Close palette, navigate to euclid_demo, and test ']' sibling navigation
-                    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                    // Close palette, then open Docs domain popup via ',d' chord
+                    const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                    press('Escape');
+                    press(',');
+                    press('d');
                     return out;
                 })()""",
                 _after_step5,
@@ -290,6 +296,34 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
 
         def _after_step5(res: Any) -> None:
             results["palette"] = res
+            GLib.timeout_add(450, _step5b_check_domain_popup)
+
+        def _step5b_check_domain_popup() -> bool:
+            _eval(
+                """(() => {
+                    const activeTab = document.querySelector('.palette-tab.is-active')?.dataset.group || '';
+                    const mnemonics = document.querySelectorAll('.palette-row .mnemonic-key').length;
+                    // Select clerk.log row to verify auto-generated schema form renders 'title' input
+                    const logRow = Array.from(document.querySelectorAll('.palette-row')).find(
+                        (r) => r.textContent.includes('clerk.log')
+                    );
+                    if (logRow) logRow.click();
+                    const hasTitleField = Boolean(document.querySelector('#palette-form [data-param="title"]'));
+                    // Select publish.clean row to verify danger confirmation guard renders
+                    const cleanRow = Array.from(document.querySelectorAll('.palette-row')).find(
+                        (r) => r.textContent.includes('publish.clean')
+                    );
+                    if (cleanRow) cleanRow.click();
+                    const hasDangerGuard = Boolean(document.getElementById('palette-danger-confirm'));
+                    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                    return { activeTab, mnemonics, hasTitleField, hasDangerGuard };
+                })()""",
+                _after_step5b,
+            )
+            return False
+
+        def _after_step5b(res: Any) -> None:
+            results["domain_popup"] = res
             _eval(
                 f"""(() => {{
                     window.location.hash = '#path=' + encodeURIComponent({json.dumps(str(repo))});
@@ -329,7 +363,10 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
             _eval(
                 """(() => ({
                     statusPath: document.getElementById('status-path')?.textContent || '',
-                    isDashboard: document.querySelector('.mode-btn.is-active')?.dataset.mode === 'dashboard'
+                    isDashboard: document.querySelector('.mode-btn.is-active')?.dataset.mode === 'dashboard',
+                    hasSmartBar: Boolean(document.querySelector('.smart-action-bar')),
+                    legacyWallCount: document.querySelectorAll('.action-chip').length,
+                    cardActionRows: document.querySelectorAll('.cockpit-card .card-launch-row').length
                 }))()""",
                 _finish,
             )
@@ -381,6 +418,15 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
     assert results["gallery"]["backToGrid"] is True
     assert results["palette"]["paletteVisible"] is True
     assert results["palette"]["actionCount"] >= 1
+    assert results["palette"]["tabCount"] >= 3
+    assert results["palette"]["hasInspector"] is True
+    assert results["domain_popup"]["activeTab"] == "docs"
+    assert results["domain_popup"]["mnemonics"] >= 1
+    assert results["domain_popup"]["hasTitleField"] is True
+    assert results["domain_popup"]["hasDangerGuard"] is True
     assert results["sibling"]["statusPath"].endswith("/kepler_demo")
     assert results["repo_home"]["statusPath"].endswith("/euclid_demo")
     assert results["repo_home"]["isDashboard"] is True
+    assert results["repo_home"]["hasSmartBar"] is True
+    assert results["repo_home"]["legacyWallCount"] == 0
+    assert results["repo_home"]["cardActionRows"] >= 2
