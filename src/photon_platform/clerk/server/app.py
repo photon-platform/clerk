@@ -353,12 +353,31 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
     )
 
     # ---- Static Web UI ----
-    _NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate"}
+    _NO_CACHE_HEADERS = {
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+        "Pragma": "no-cache",
+        "Expires": "0",
+    }
+
+    def _web_asset_stamp() -> str:
+        """Compute a fast cache-busting stamp from the newest file under ``WEB_DIR``."""
+        newest = 0
+        try:
+            for item in WEB_DIR.rglob("*"):
+                if item.is_file():
+                    newest = max(newest, item.stat().st_mtime_ns)
+        except OSError:
+            pass
+        return f"{__version__}-{newest}"
 
     @app.get("/", include_in_schema=False)
-    def index() -> FileResponse:
-        return FileResponse(
-            WEB_DIR / "index.html",
+    def index() -> Response:
+        stamp = _web_asset_stamp()
+        html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+        html = html.replace('href="/static/clerk.css"', f'href="/static/v/{stamp}/clerk.css"')
+        html = html.replace('src="/static/clerk.js"', f'src="/static/v/{stamp}/clerk.js"')
+        return Response(
+            content=html,
             media_type="text/html; charset=utf-8",
             headers=_NO_CACHE_HEADERS,
         )
@@ -370,8 +389,7 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Favicon not found")
         return FileResponse(logo, media_type="image/png")
 
-    @app.get("/static/{filename:path}", include_in_schema=False)
-    def web_static(filename: str) -> FileResponse:
+    def _serve_web_static(filename: str) -> FileResponse:
         target = (WEB_DIR / filename).resolve()
         if not target.is_relative_to(WEB_DIR.resolve()) or not target.is_file():
             raise HTTPException(status_code=404, detail="Static file not found")
@@ -383,6 +401,15 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
             media_type=mime or "application/octet-stream",
             headers=_NO_CACHE_HEADERS,
         )
+
+    @app.get("/static/v/{stamp}/{filename:path}", include_in_schema=False)
+    def web_static_versioned(stamp: str, filename: str) -> FileResponse:
+        _ = stamp
+        return _serve_web_static(filename)
+
+    @app.get("/static/{filename:path}", include_in_schema=False)
+    def web_static(filename: str) -> FileResponse:
+        return _serve_web_static(filename)
 
     # ---- Built-In Static Website Serving (/site/<org>/<repo>/...) ----
     def _resolve_repo_for_site(org: str, repo: str) -> Path:
