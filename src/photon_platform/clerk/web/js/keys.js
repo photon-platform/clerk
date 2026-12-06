@@ -44,6 +44,7 @@ import {
   promptPinFocus,
   promptAddBookmark,
   openPalette,
+  cyclePaletteGroup,
   getFilteredPalette,
   renderPaletteList,
   executePaletteSelection,
@@ -85,6 +86,7 @@ import { renderTodosList } from "./views/todos.js";
 
 // ---- Keyboard Dispatcher (Ranger-Aligned + Clerk Leader Chords) ----
 export const CHORD_HINTS = {
+  ",": ", → d:Docs · g:Git · c:Code · m:Media/Studio · s:System · ,:Smart Hub",
   w: "w → d:Dashboard · f:Files · i:Gallery · g:Git · t:Todos · w:Website · v:Folio · n:New Window",
   g: "g → g:Top · n:New Tab · t/T:Tab · c:Close · h:~ · p:PROJECTS · /:Root · .:.photon · G/P/H/W/A:Orgs",
   o: "o → n:Name · s:Size · m:Mtime · e:Ext · r:Reverse · f:Facsimile",
@@ -182,6 +184,20 @@ export function handleChordSecondKey(prefix, e) {
   const tab = activeTab();
   clearChord();
   e.preventDefault();
+
+  if (prefix === ",") {
+    const map = { d: "docs", g: "git", c: "code", m: "media", s: "system" };
+    if (e.key === ",") {
+      openPalette({ group: "smart", mnemonicMode: false });
+    } else if (map[e.key]) {
+      openPalette({ group: map[e.key], mnemonicMode: true });
+    } else if (e.key === "a") {
+      openPalette({ group: "all", mnemonicMode: false });
+    } else {
+      showToast(`Unknown action popup: ,${e.key} (d/g/c/m/s/a/,)`, { ttl: 1800 });
+    }
+    return;
+  }
 
   if (prefix === "w") {
     if (e.key === "d") setMode("dashboard");
@@ -286,8 +302,11 @@ export function handleChordSecondKey(prefix, e) {
 }
 
 export function handleKeydown(e) {
-  const tag = document.activeElement?.tagName;
-  const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  const activeEl = document.activeElement;
+  const tag = activeEl?.tagName;
+  const inInput =
+    (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") &&
+    !activeEl.closest?.("[hidden]");
 
   // Ignore bare modifier presses so Shift (for G, D, T, W, V, etc.) doesn't cancel an active chord
   if (e.key === "Shift" || e.key === "Control" || e.key === "Alt" || e.key === "Meta") {
@@ -359,17 +378,63 @@ export function handleKeydown(e) {
   // Modal-specific keys
   if (state.modalOpen === "palette") {
     const items = getFilteredPalette();
-    if (e.key === "ArrowDown") {
+    const activeEl = document.activeElement;
+    const inInspector = Boolean(activeEl?.closest?.("#palette-inspector"));
+    const searchEl = document.getElementById("palette-input");
+    const searchEmpty = !(searchEl?.value || "").trim();
+
+    if (e.key === "Tab" && !inInspector) {
       e.preventDefault();
-      state.paletteIndex = Math.min(state.paletteIndex + 1, Math.max(0, items.length - 1));
+      state.paletteMnemonicMode = false;
+      cyclePaletteGroup(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (e.key === "ArrowDown" || (e.ctrlKey && e.key.toLowerCase() === "n")) {
+      e.preventDefault();
+      state.paletteIndex = clampIndex(state.paletteIndex + 1, items.length);
       renderPaletteList();
-    } else if (e.key === "ArrowUp") {
+      return;
+    }
+    if (e.key === "ArrowUp" || (e.ctrlKey && e.key.toLowerCase() === "p")) {
       e.preventDefault();
-      state.paletteIndex = Math.max(state.paletteIndex - 1, 0);
+      state.paletteIndex = clampIndex(state.paletteIndex - 1, items.length);
       renderPaletteList();
-    } else if (e.key === "Enter" && document.activeElement?.id !== "palette-params") {
+      return;
+    }
+    if (e.key === "Enter" && (e.altKey || e.ctrlKey || activeEl?.tagName !== "TEXTAREA")) {
       e.preventDefault();
-      executePaletteSelection(items[state.paletteIndex]);
+      executePaletteSelection(items[state.paletteIndex], {
+        forceDryRun: e.altKey ? true : null,
+        fromForm: inInspector || e.ctrlKey,
+      });
+      return;
+    }
+    if (
+      state.paletteMnemonicMode &&
+      activeEl === searchEl &&
+      searchEmpty &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      e.key.length === 1
+    ) {
+      if (e.key === "/") {
+        e.preventDefault();
+        state.paletteMnemonicMode = false;
+        renderPaletteList();
+        return;
+      }
+      const matchIdx = items.findIndex((a) => a.mnemonic === e.key);
+      if (matchIdx >= 0) {
+        e.preventDefault();
+        state.paletteIndex = matchIdx;
+        state.paletteMnemonicMode = false;
+        renderPaletteList();
+        executePaletteSelection(items[matchIdx], { fromForm: false });
+        return;
+      }
+      // Fall through to normal typing in search box
+      state.paletteMnemonicMode = false;
     }
     return;
   }

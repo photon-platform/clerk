@@ -28,11 +28,89 @@ import {
   stopRepoFolio,
   openExternal,
 } from "../actions.js";
+import { openPalette, triggerSmartAction } from "../modals.js";
 import {
   renderSrcDashboard,
   renderDocsrcDashboard,
   renderResourcesDashboard,
 } from "./explorers.js";
+
+function renderSmartActionBarHtml(data) {
+  const actions = data.available_actions || [];
+  if (!actions.length) return "";
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  const recIds = data.recommended_actions || [];
+  const groups = data.action_groups || [];
+
+  const suggested = [];
+  const seen = new Set();
+  for (const id of recIds) {
+    const spec = byId.get(id);
+    if (spec && !spec.danger && !seen.has(id)) {
+      suggested.push(spec);
+      seen.add(id);
+    }
+    if (suggested.length >= 4) break;
+  }
+  for (const id of state.recentActions || []) {
+    if (suggested.length >= 4) break;
+    const spec = byId.get(id);
+    if (spec && !spec.danger && !seen.has(id)) {
+      suggested.push(spec);
+      seen.add(id);
+    }
+  }
+
+  const suggestedHtml = suggested
+    .map(
+      (a) =>
+        `<button type="button" class="tool-btn smart-run-btn ${a.prominence === "primary" ? "accent" : ""}" data-action="${esc(a.id)}" title="${esc(a.description)}">${esc(a.title.replace(/\s*\(publish\)$/i, ""))}${a.has_required_params ? "…" : ""}</button>`
+    )
+    .join("");
+
+  const domainBtnsHtml = groups
+    .map(
+      (g) =>
+        `<button type="button" class="domain-pill-btn" data-group="${esc(g.id)}" title="Open ${esc(g.label)} actions (,${esc(g.key || "")})">
+          <span>${esc(g.short || g.label)}</span>
+          <span class="muted">${g.count}</span>
+          ${g.key ? `<kbd>,${esc(g.key)}</kbd>` : ""}
+        </button>`
+    )
+    .join("");
+
+  return `
+    <div class="smart-action-bar">
+      <div class="smart-action-group">
+        <span class="smart-bar-label">Suggested</span>
+        ${suggestedHtml}
+      </div>
+      <div class="smart-action-group">
+        <span class="smart-bar-label">Domains</span>
+        ${domainBtnsHtml}
+        <button type="button" class="domain-pill-btn smart-open-all" title="Open Smart Command Hub (Ctrl+P / :)">
+          <span>Hub</span>
+          <span class="muted">${actions.length}</span>
+          <kbd>Ctrl+P</kbd>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function bindSmartActionBar(container, data) {
+  const byId = new Map((data.available_actions || []).map((a) => [a.id, a]));
+  container.querySelectorAll(".smart-run-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.action;
+      triggerSmartAction(byId.get(id) || id);
+    });
+  });
+  container.querySelectorAll(".domain-pill-btn[data-group]").forEach((btn) => {
+    btn.addEventListener("click", () => openPalette({ group: btn.dataset.group, mnemonicMode: true }));
+  });
+  container.querySelector(".smart-open-all")?.addEventListener("click", () => openPalette({ group: "smart" }));
+}
 
 // ---- 1. Adaptive Dashboard View ----
 export async function loadDashboardView({ refresh = false } = {}) {
@@ -808,8 +886,10 @@ export function renderWorkspaceDashboard(container, data) {
       </table>`
         : ""
     }
+    ${renderSmartActionBarHtml(data)}
   `;
 
+  bindSmartActionBar(container, data);
   document.getElementById("ws-refresh-btn")?.addEventListener("click", () => hooks.loadCurrentView?.({ refresh: true }));
   document.getElementById("ws-files-btn")?.addEventListener("click", () => setMode("files"));
 
@@ -969,6 +1049,7 @@ export function renderOrgDashboard(container, data) {
         </div>
       </div>
       <div class="toolbar-group">
+        <button id="org-new-project" class="pill-btn accent" title="Scaffold a new repository in this org (clerk.init)">+ New Repo</button>
         <button id="org-toggle-cards" class="pill-btn">${tab.orgCardView ? "Table View" : "Card View"}</button>
         <button id="org-files-btn" class="pill-btn">Files (wf)</button>
       </div>
@@ -995,7 +1076,13 @@ export function renderOrgDashboard(container, data) {
       </div>
     </div>
     ${bodyHtml || '<div class="empty-box">No repositories match this filter.</div>'}
+    ${renderSmartActionBarHtml(data)}
   `;
+
+  bindSmartActionBar(container, data);
+  document.getElementById("org-new-project")?.addEventListener("click", () =>
+    openPalette({ actionId: "clerk.init", prefillParams: { org: org.org } })
+  );
 
   container.querySelectorAll(".org-preset").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1041,6 +1128,11 @@ export function renderRepoDashboard(container, data) {
   const caps = r.capabilities || [];
   const hasFolio = caps.includes("folio_scans") || caps.includes("folio_review");
   const hasSphinx = caps.includes("sphinx_docs");
+  const hasGit = caps.includes("git") || Boolean(r.branch);
+  const hasTests = caps.includes("has_tests");
+  const hasPython = caps.includes("python_pkg");
+  const hasStudio = caps.includes("studio_video");
+  const actionById = new Map(actions.map((a) => [a.id, a]));
   const folioSess = data.folio_session || null;
   const reviewStr = Object.entries(r.folio_review_stats || {})
     .map(([k, v]) => `${k}:${v}`)
@@ -1128,6 +1220,17 @@ export function renderRepoDashboard(container, data) {
           <span class="k">Latest Tag</span><span class="v">${esc(r.latest_tag || "—")}</span>
           <span class="k">Last Commit</span><span class="v">${esc(r.last_commit_subject || "—")}</span>
         </div>
+        ${
+          hasGit
+            ? `
+          <div class="card-launch-row">
+            <button class="tool-btn accent" id="card-git-workbench" title="Open interactive split-pane Git Workbench (wg)">Workbench</button>
+            ${actionById.has("curate.rollup_check") ? `<button class="tool-btn" id="card-git-rollup" title="Verify branch, working tree, docs freshness, and CHANGELOG parity">Rollup Audit</button>` : ""}
+            ${actionById.has("git.large_files") ? `<button class="tool-btn" id="card-git-large" title="Scan for oversized files (>50 MiB)">Large Files</button>` : ""}
+            <button class="tool-btn" id="card-git-more" title="All Git & Release actions (,g)">Git ▾</button>
+          </div>`
+            : ""
+        }
       </div>
 
       <div class="cockpit-card">
@@ -1146,10 +1249,11 @@ export function renderRepoDashboard(container, data) {
           hasSite || hasSphinx || hasFolio
             ? `
           <div class="card-launch-row">
+            ${hasSphinx ? `<button class="tool-btn ${r.docs_status !== "fresh" ? "accent" : ""}" id="card-build-docs" title="Build Sphinx HTML docs (publish.build)">Build Docs</button>` : ""}
             ${hasSite ? `<button class="tool-btn ok" id="card-site-app" title="Open built website in a standalone photon-app window">Site Window</button><button class="tool-btn" id="card-site-browser" title="Open built website in browser">Browser ↗</button>` : ""}
-            ${hasSphinx && !hasSite ? `<button class="tool-btn accent" id="card-build-docs">Build Docs</button>` : ""}
-            ${hasFolio ? `<button class="tool-btn info" id="card-folio-app" title="Open Folio Review in a standalone photon-app window">${folioSess ? `Folio Window (:${esc(folioSess.port)})` : "Folio Window"}</button><button class="tool-btn" id="card-folio-browser" title="Open Folio Review in browser">Folio Tab ↗</button>` : ""}
-            ${folioSess ? `<button class="tool-btn danger" id="card-folio-stop" title="Stop running Folio Review server on port ${esc(folioSess.port)}">Stop :${esc(folioSess.port)}</button>` : ""}
+            ${hasFolio ? `<button class="tool-btn info" id="card-folio-app" title="Open Folio Review in a standalone photon-app window">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Window"}</button><button class="tool-btn" id="card-folio-browser" title="Open Folio Review in browser">Tab ↗</button>` : ""}
+            ${folioSess ? `<button class="tool-btn danger" id="card-folio-stop" title="Stop running Folio Review server on port ${esc(folioSess.port)}">Stop</button>` : ""}
+            ${hasSphinx || hasFolio ? `<button class="tool-btn" id="card-docs-more" title="All Docs & Publish actions (,d)">Publish ▾</button>` : ""}
           </div>`
             : ""
         }
@@ -1157,7 +1261,7 @@ export function renderRepoDashboard(container, data) {
 
       <div class="cockpit-card">
         <div class="card-top">
-          <span class="card-title">Studio, Todos &amp; AI Routing</span>
+          <span class="card-title">Code, Studio &amp; Todos</span>
           <span class="pill">${r.todo_count} todos</span>
         </div>
         <div class="kv-grid">
@@ -1167,25 +1271,51 @@ export function renderRepoDashboard(container, data) {
           <span class="k">MCP Servers</span><span class="v">${(r.companion_mcp_servers || []).join(", ") || "—"}</span>
           <span class="k">Health Flags</span><span class="v">${(r.health_flags || []).join(", ") || "none"}</span>
         </div>
+        <div class="card-launch-row">
+          ${hasTests ? `<button class="tool-btn" id="card-dev-pytest" title="Run pytest suite (,c t)">Pytest</button>` : ""}
+          ${hasPython ? `<button class="tool-btn" id="card-dev-ruff" title="Run ruff lint check (,c r)">Ruff</button>` : ""}
+          ${hasSphinx ? `<button class="tool-btn" id="card-new-log" title="Create timestamped journal log entry (opens form)">+ Log Entry</button>` : ""}
+          ${hasStudio ? `<button class="tool-btn" id="card-studio-more" title="Studio & Media actions (,m)">Studio ▾</button>` : ""}
+          <button class="tool-btn" id="card-todos-btn" title="Open Ordered Todos Workbench (wt)">Todos</button>
+          <button class="tool-btn" id="card-tools-more" title="Workspace & System actions (,s)">Tools ▾</button>
+        </div>
       </div>
     </div>
 
-    <div class="section-heading">
-      <span>Context Actions (${actions.length})</span>
-      <span class="muted">Click to execute · Ctrl+P for params &amp; dry-run</span>
-    </div>
-    <div class="action-chips">
-      ${actions
-        .map(
-          (a) =>
-            `<button class="action-chip" data-action="${esc(a.id)}" title="${esc(a.description)}">
-              <span>${esc(a.title)}</span>
-              <span class="cat">${esc(a.category)}</span>
-            </button>`
-        )
-        .join("")}
-    </div>
+    ${renderSmartActionBarHtml(data)}
   `;
+
+  bindSmartActionBar(container, data);
+
+  document.getElementById("card-git-workbench")?.addEventListener("click", () => setMode("git"));
+  document.getElementById("card-git-rollup")?.addEventListener("click", () =>
+    triggerSmartAction(actionById.get("curate.rollup_check") || "curate.rollup_check")
+  );
+  document.getElementById("card-git-large")?.addEventListener("click", () =>
+    triggerSmartAction(actionById.get("git.large_files") || "git.large_files")
+  );
+  document.getElementById("card-git-more")?.addEventListener("click", () =>
+    openPalette({ group: "git", mnemonicMode: true })
+  );
+  document.getElementById("card-docs-more")?.addEventListener("click", () =>
+    openPalette({ group: "docs", mnemonicMode: true })
+  );
+  document.getElementById("card-dev-pytest")?.addEventListener("click", () =>
+    triggerSmartAction(actionById.get("dev.pytest") || "dev.pytest")
+  );
+  document.getElementById("card-dev-ruff")?.addEventListener("click", () =>
+    triggerSmartAction(actionById.get("dev.ruff") || "dev.ruff")
+  );
+  document.getElementById("card-new-log")?.addEventListener("click", () =>
+    openPalette({ actionId: "clerk.log" })
+  );
+  document.getElementById("card-studio-more")?.addEventListener("click", () =>
+    openPalette({ group: "media", mnemonicMode: true })
+  );
+  document.getElementById("card-todos-btn")?.addEventListener("click", () => setMode("todos"));
+  document.getElementById("card-tools-more")?.addEventListener("click", () =>
+    openPalette({ group: "system", mnemonicMode: true })
+  );
 
   document.getElementById("repo-site-btn")?.addEventListener("click", (e) => {
     const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
@@ -1202,8 +1332,7 @@ export function renderRepoDashboard(container, data) {
     launchRepoSite(r.path, { target: isPhotonApp() ? "browser" : "tab", relUrl: siteInfo.url })
   );
   document.getElementById("card-build-docs")?.addEventListener("click", async () => {
-    await runRegisteredAction("publish.build", {}, false);
-    hooks.loadCurrentView?.({ refresh: true });
+    await triggerSmartAction(actionById.get("publish.build") || "publish.build");
   });
   document.getElementById("card-folio-app")?.addEventListener("click", () =>
     launchRepoFolio(r.path, { target: "app" })
@@ -1220,10 +1349,6 @@ export function renderRepoDashboard(container, data) {
   document.getElementById("repo-git-btn")?.addEventListener("click", () => setMode("git"));
   document.getElementById("repo-svxiv-btn")?.addEventListener("click", () => openExternal(r.path, "svxiv"));
   document.getElementById("repo-term-btn")?.addEventListener("click", () => openExternal(r.path, "terminal"));
-
-  container.querySelectorAll(".action-chip").forEach((btn) => {
-    btn.addEventListener("click", () => runRegisteredAction(btn.dataset.action, {}, false));
-  });
 
   container.querySelectorAll(".subtree-action").forEach((el) => {
     el.addEventListener("click", (e) => {

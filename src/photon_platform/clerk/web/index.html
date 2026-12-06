@@ -175,25 +175,36 @@
     </div>
     <div class="bar-right">
       <span id="status-info" class="pill">Ready</span>
-      <span id="status-hint" class="muted"><kbd>@</kbd> Repo · <kbd>w</kbd> Views/Apps · <kbd>g</kbd> Go · <kbd>`</kbd> Bookmarks · <kbd>Ctrl+P</kbd> Actions · <kbd>?</kbd> Help</span>
+      <span id="status-hint" class="muted"><kbd>@</kbd> Repo · <kbd>,</kbd> Actions · <kbd>w</kbd> Views/Apps · <kbd>g</kbd> Go · <kbd>`</kbd> Bookmarks · <kbd>Ctrl+P</kbd> Hub · <kbd>?</kbd> Help</span>
     </div>
   </footer>
 
-  <!-- Command Palette Modal (Ctrl+P / :) -->
+  <!-- Smart Hierarchical Command Hub Modal (Ctrl+P / : / ,<domain>) -->
   <div id="palette-modal" class="modal-backdrop" hidden>
     <div class="modal-card palette-card">
       <div class="modal-header">
-        <strong>Command Palette — Context Actions</strong>
-        <label class="dry-run-toggle">
-          <input id="palette-dry-run" type="checkbox" />
-          <span>Dry run</span>
-        </label>
+        <div class="preview-title-group">
+          <strong>Command Hub</strong>
+          <span id="palette-context-pill" class="pill info"></span>
+        </div>
+        <div class="toolbar-group">
+          <label class="dry-run-toggle">
+            <input id="palette-dry-run" type="checkbox" />
+            <span>Dry run</span>
+          </label>
+          <button class="icon-btn modal-close" data-close="palette-modal">×</button>
+        </div>
       </div>
-      <input id="palette-input" type="text" placeholder="Type action id, category, or keyword..." autocomplete="off" />
-      <div id="palette-list" class="modal-list"></div>
+      <input id="palette-input" type="text" placeholder="Search actions by name, domain, or keyword (Tab cycles domains)..." autocomplete="off" />
+      <div id="palette-tabs" class="palette-tabs"></div>
+      <div class="palette-body">
+        <div id="palette-list" class="modal-list palette-list-pane"></div>
+        <div id="palette-inspector" class="palette-inspector">
+          <div class="empty-box">Select an action to inspect options and run.</div>
+        </div>
+      </div>
       <div class="modal-footer">
-        <input id="palette-params" type="text" placeholder='Optional JSON params (e.g. {"message": "note"})' />
-        <span class="muted"><kbd>↑/↓</kbd> select · <kbd>Enter</kbd> run · <kbd>Esc</kbd> close</span>
+        <span class="muted"><kbd>↑/↓</kbd> select · <kbd>Tab</kbd> domain · <kbd>Enter</kbd> run / focus form · <kbd>Alt+Enter</kbd> dry-run · <kbd>Ctrl+Enter</kbd> run form · <kbd>Esc</kbd> close</span>
       </div>
     </div>
   </div>
@@ -306,6 +317,7 @@
         <div><kbd>yp</kbd> / <kbd>yd</kbd> / <kbd>yn</kbd> Copy full path / dir / filename to clipboard</div>
         <div><kbd>dD</kbd> / <kbd>Del</kbd> / <kbd>F8</kbd> Trash · <kbd>cw</kbd>/<kbd>a</kbd>/<kbd>F2</kbd> Rename · <kbd>mk</kbd>/<kbd>F7</kbd>/<kbd>Ins</kbd> New</div>
         <div><kbd>zh</kbd> / <kbd>.</kbd> / <kbd>Ctrl+H</kbd> Hidden · <kbd>z_</kbd>/<kbd>z0</kbd> Flatten · <kbd>on/os/om/oe/or</kbd> Sort · <kbd>dc</kbd> Dir sizes</div>
+        <div><kbd>Ctrl+P</kbd> / <kbd>:</kbd> Smart Command Hub · <kbd>,d</kbd>/<kbd>,g</kbd>/<kbd>,c</kbd>/<kbd>,m</kbd>/<kbd>,s</kbd> Domain Action Popups</div>
         <div><kbd>Ctrl+K</kbd> Global Repo/File Finder · <kbd>Ctrl+Shift+F</kbd> Ripgrep Search · <kbd>mb</kbd> Save Bookmark</div>
         <div><kbd>/</kbd> / <kbd>f</kbd> Live filter · <kbd>n</kbd>/<kbd>N</kbd> Next/prev · <kbd>R</kbd>/<kbd>Ctrl+R</kbd> Reload</div>
         <div><kbd>e</kbd>/<kbd>E</kbd> nvim · <kbd>S</kbd> Terminal · <kbd>O</kbd> svxiv · <kbd>r</kbd> Open With… (0–9 or custom cmd)</div>

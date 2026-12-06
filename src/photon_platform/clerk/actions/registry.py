@@ -10,15 +10,43 @@ from typing import Any, Literal
 from ..context import Context
 
 __all__ = [
+    "ACTION_GROUPS",
+    "ActionProminence",
     "ActionRegistry",
     "ActionResult",
     "ActionSafety",
+    "ActionScope",
     "ActionSpec",
     "get_default_registry",
+    "recommend_action_ids",
+    "summarize_action_groups",
     "validate_against_schema",
 ]
 
 ActionSafety = Literal["read", "write", "interactive"]
+ActionScope = Literal["repo", "file", "workspace"]
+ActionProminence = Literal["primary", "secondary", "palette_only"]
+
+ACTION_GROUPS: tuple[dict[str, str], ...] = (
+    {"id": "docs", "label": "Docs & Publish", "short": "Docs", "key": "d"},
+    {"id": "git", "label": "Git & Release", "short": "Git", "key": "g"},
+    {"id": "code", "label": "Code & Quality", "short": "Code", "key": "c"},
+    {"id": "media", "label": "Media & Studio", "short": "Media", "key": "m"},
+    {"id": "system", "label": "System & Files", "short": "System", "key": "s"},
+)
+
+_CATEGORY_TO_GROUP: dict[str, str] = {
+    "docs": "docs",
+    "git": "git",
+    "code": "code",
+    "media": "media",
+    "studio": "media",
+    "agent": "system",
+    "clerk": "system",
+    "fs": "system",
+    "inspect": "system",
+    "open": "system",
+}
 
 _TYPE_CHECKERS: dict[str, tuple[type, ...]] = {
     "string": (str,),
@@ -74,9 +102,21 @@ class ActionSpec:
     requires: frozenset[str] = frozenset()
     archetypes: frozenset[str] | None = None
     safety: ActionSafety = "read"
+    group: str = ""
+    scope: ActionScope = "repo"
+    danger: bool = False
+    prominence: ActionProminence = "secondary"
+    mnemonic: str | None = None
     input_schema: dict[str, Any] = field(
         default_factory=lambda: {"type": "object", "properties": {}}
     )
+
+    @property
+    def resolved_group(self) -> str:
+        """Return normalized UI domain group (``docs|git|code|media|system``)."""
+        if self.group:
+            return self.group
+        return _CATEGORY_TO_GROUP.get(self.category, "system")
 
     def applies_to(self, ctx: Context) -> bool:
         """Return whether this action is valid for the given :class:`Context`."""
@@ -88,11 +128,18 @@ class ActionSpec:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize metadata and JSON Schema (excluding the Python callable)."""
+        required_fields = self.input_schema.get("required") or []
         return {
             "id": self.id,
             "title": self.title,
             "description": self.description,
             "category": self.category,
+            "group": self.resolved_group,
+            "scope": self.scope,
+            "danger": self.danger,
+            "prominence": self.prominence,
+            "mnemonic": self.mnemonic,
+            "has_required_params": bool(required_fields),
             "key": self.key,
             "levels": sorted(self.levels),
             "requires": sorted(self.requires),
@@ -100,6 +147,81 @@ class ActionSpec:
             "safety": self.safety,
             "input_schema": self.input_schema,
         }
+
+
+def summarize_action_groups(specs: list[ActionSpec]) -> list[dict[str, Any]]:
+    """Return ordered domain group metadata with counts for ``specs``."""
+    counts: dict[str, int] = {}
+    for spec in specs:
+        g = spec.resolved_group
+        counts[g] = counts.get(g, 0) + 1
+    out: list[dict[str, Any]] = []
+    for meta in ACTION_GROUPS:
+        gid = meta["id"]
+        cnt = counts.get(gid, 0)
+        if cnt > 0:
+            out.append({**meta, "count": cnt})
+    return out
+
+
+def recommend_action_ids(
+    ctx: Context,
+    specs: list[ActionSpec],
+    *,
+    repo_info: dict[str, Any] | None = None,
+) -> list[str]:
+    """Rank high-value contextual action IDs for the current node & live repo health."""
+    available = {s.id for s in specs}
+    picks: list[str] = []
+
+    def _add(aid: str) -> None:
+        if aid in available and aid not in picks:
+            picks.append(aid)
+
+    if ctx.level in {"workspace", "org"}:
+        _add("clerk.init")
+        _add("clerk.doctor")
+        _add("clerk.agents_status")
+        _add("clerk.track")
+    elif ctx.level == "file":
+        if ctx.path.suffix.lower() in {".svg", ".svgz"}:
+            _add("media.svg.render")
+        _add("open.editor")
+        _add("open.default")
+        _add("fs.trash")
+    else:
+        # Repo / subtree health-aware ranking
+        docs_status = str((repo_info or {}).get("docs_status") or "")
+        is_dirty = bool((repo_info or {}).get("is_dirty"))
+        if docs_status in {"stale", "missing"}:
+            _add("publish.build")
+        if is_dirty:
+            _add("curate.rollup_check")
+            _add("git.large_files")
+        if "folio_scans" in ctx.capabilities:
+            _add("publish.folio_links")
+        if "has_tests" in ctx.capabilities:
+            _add("dev.pytest")
+        if "python_pkg" in ctx.capabilities:
+            _add("dev.ruff")
+        if "sphinx_docs" in ctx.capabilities:
+            _add("publish.build")
+            _add("clerk.log")
+        if "book_codex" in ctx.capabilities:
+            _add("publish.epub")
+        if "studio_video" in ctx.capabilities:
+            _add("studio.archive_scan")
+        _add("curate.rollup_check")
+        _add("git.status_diff")
+
+    # Fill up to 6 with remaining non-danger primary actions
+    for spec in specs:
+        if len(picks) >= 6:
+            break
+        if spec.prominence == "primary" and not spec.danger and spec.scope == "repo":
+            _add(spec.id)
+
+    return picks[:6]
 
 
 def validate_against_schema(schema: dict[str, Any], params: dict[str, Any]) -> list[str]:

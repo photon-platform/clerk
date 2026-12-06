@@ -176,3 +176,51 @@ def test_cli_actions_and_do_json(tmp_path: Path) -> None:
     assert res_do.exit_code == 0, res_do.output
     do_data = json.loads(res_do.output)
     assert do_data["ok"] is True and do_data["dry_run"] is True
+
+
+def test_action_hierarchy_metadata_safety_and_recommendations(tmp_path: Path) -> None:
+    """Verify normalized domain groups, repo-level trash guard, and /api/actions recommendations."""
+    from fastapi.testclient import TestClient
+    from photon_platform.clerk.config import ClerkConfig
+    from photon_platform.clerk.server.app import create_app
+
+    repo = _make_codex_repo(tmp_path)
+    reg = get_default_registry()
+    valid_groups = {"docs", "git", "code", "media", "system"}
+
+    for spec in reg.list_all():
+        d = spec.to_dict()
+        assert d["group"] in valid_groups, f"Invalid group on {spec.id}: {d['group']}"
+        assert d["scope"] in {"repo", "file", "workspace"}
+        assert d["prominence"] in {"primary", "secondary", "palette_only"}
+
+    # fs.trash must NOT appear on repo root (prevents accidental repo trashing), but MUST on files
+    ctx_repo = determine_context(repo)
+    repo_ids = {s.id for s in reg.list_for_context(ctx_repo, include_interactive=True)}
+    assert "fs.trash" not in repo_ids
+
+    ctx_file = determine_context(repo / "pyproject.toml")
+    file_specs = {s.id: s for s in reg.list_for_context(ctx_file, include_interactive=True)}
+    assert "fs.trash" in file_specs
+    assert file_specs["fs.trash"].danger is True
+    assert reg.get("publish.clean").danger is True
+
+    # Make working tree dirty to verify health-aware recommendations in /api/actions
+    (repo / "CHANGELOG.rst").write_text("dirty\n", encoding="utf-8")
+    cfg = ClerkConfig(
+        projects_dir=tmp_path / "PROJECTS",
+        config_dir=tmp_path / "config",
+        cache_dir=tmp_path / "cache",
+        state_dir=tmp_path / "state",
+    )
+    app = create_app(cfg)
+    with TestClient(app) as client:
+        resp = client.get("/api/actions", params={"path": str(repo)}).json()
+        assert resp["groups"]
+        group_ids = {g["id"] for g in resp["groups"]}
+        assert {"docs", "git", "code", "system"}.issubset(group_ids)
+        assert "publish.build" in resp["recommended_ids"]
+        assert "curate.rollup_check" in resp["recommended_ids"]
+        log_action = next(a for a in resp["actions"] if a["id"] == "clerk.log")
+        assert log_action["has_required_params"] is True
+        assert log_action["mnemonic"] == "l"

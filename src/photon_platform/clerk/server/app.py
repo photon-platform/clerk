@@ -29,8 +29,12 @@ from fastapi.responses import (
 )
 
 from .. import __version__
-from ..actions.registry import get_default_registry
-from ..census import inspect_node, sweep_workspace
+from ..actions.registry import (
+    get_default_registry,
+    recommend_action_ids,
+    summarize_action_groups,
+)
+from ..census import inspect_node, scan_repo, sweep_workspace
 from ..config import (
     ClerkConfig,
     delete_user_bookmark,
@@ -881,11 +885,16 @@ def create_app(config: ClerkConfig | None = None) -> FastAPI:
         ctx = determine_context(target)
         reg = get_default_registry()
         specs = reg.list_for_context(ctx, include_interactive=include_interactive)
+        repo_info: dict[str, Any] | None = None
+        if ctx.project_root is not None:
+            repo_info = scan_repo(ctx.project_root, org_name=ctx.org_name).to_dict()
         return {
             "path": str(ctx.path),
             "level": ctx.level,
             "archetype": ctx.archetype,
             "count": len(specs),
+            "groups": summarize_action_groups(specs),
+            "recommended_ids": recommend_action_ids(ctx, specs, repo_info=repo_info),
             "actions": [s.to_dict() for s in specs],
         }
 
