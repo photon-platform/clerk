@@ -12,7 +12,7 @@ import {
   showToast,
   showConsoleOutput,
 } from "../state.js";
-import { fileIcon, fileNameClass } from "../icons.js";
+import { fileIcon, fileNameClass, saIcon } from "../icons.js";
 import {
   activeTab,
   saveTabs,
@@ -35,38 +35,47 @@ import {
   renderResourcesDashboard,
 } from "./explorers.js";
 
-function renderSmartActionBarHtml(data) {
+function renderSmartActionBarHtml(data, { showSuggested = true } = {}) {
   const actions = data.available_actions || [];
   if (!actions.length) return "";
   const byId = new Map(actions.map((a) => [a.id, a]));
   const recIds = data.recommended_actions || [];
   const groups = data.action_groups || [];
 
-  const suggested = [];
-  const seen = new Set();
-  for (const id of recIds) {
-    const spec = byId.get(id);
-    if (spec && !spec.danger && !seen.has(id)) {
-      suggested.push(spec);
-      seen.add(id);
+  let suggestedSection = "";
+  if (showSuggested) {
+    const suggested = [];
+    const seen = new Set();
+    for (const id of recIds) {
+      const spec = byId.get(id);
+      if (spec && !spec.danger && !seen.has(id)) {
+        suggested.push(spec);
+        seen.add(id);
+      }
+      if (suggested.length >= 4) break;
     }
-    if (suggested.length >= 4) break;
-  }
-  for (const id of state.recentActions || []) {
-    if (suggested.length >= 4) break;
-    const spec = byId.get(id);
-    if (spec && !spec.danger && !seen.has(id)) {
-      suggested.push(spec);
-      seen.add(id);
+    for (const id of state.recentActions || []) {
+      if (suggested.length >= 4) break;
+      const spec = byId.get(id);
+      if (spec && !spec.danger && !seen.has(id)) {
+        suggested.push(spec);
+        seen.add(id);
+      }
+    }
+    const suggestedHtml = suggested
+      .map(
+        (a) =>
+          `<button type="button" class="tool-btn smart-run-btn ${a.prominence === "primary" ? "accent" : ""}" data-action="${esc(a.id)}" title="${esc(a.description)}">${esc(a.title.replace(/\s*\(publish\)$/i, ""))}${a.has_required_params ? "…" : ""}</button>`
+      )
+      .join("");
+    if (suggestedHtml) {
+      suggestedSection = `
+      <div class="smart-action-group">
+        <span class="smart-bar-label">Suggested</span>
+        ${suggestedHtml}
+      </div>`;
     }
   }
-
-  const suggestedHtml = suggested
-    .map(
-      (a) =>
-        `<button type="button" class="tool-btn smart-run-btn ${a.prominence === "primary" ? "accent" : ""}" data-action="${esc(a.id)}" title="${esc(a.description)}">${esc(a.title.replace(/\s*\(publish\)$/i, ""))}${a.has_required_params ? "…" : ""}</button>`
-    )
-    .join("");
 
   const domainBtnsHtml = groups
     .map(
@@ -80,13 +89,10 @@ function renderSmartActionBarHtml(data) {
     .join("");
 
   return `
-    <div class="smart-action-bar">
+    <div class="smart-action-bar ${showSuggested ? "" : "is-compact"}">
+      ${suggestedSection}
       <div class="smart-action-group">
-        <span class="smart-bar-label">Suggested</span>
-        ${suggestedHtml}
-      </div>
-      <div class="smart-action-group">
-        <span class="smart-bar-label">Domains</span>
+        <span class="smart-bar-label">Actions</span>
         ${domainBtnsHtml}
         <button type="button" class="domain-pill-btn smart-open-all" title="Open Smart Command Hub (Ctrl+P / :)">
           <span>Hub</span>
@@ -96,6 +102,103 @@ function renderSmartActionBarHtml(data) {
       </div>
     </div>
   `;
+}
+
+// ---- Shared Situational Awareness (SA) Prompt & Annunciator Renderers ----
+
+function renderGitFlagsHtml(r, { compact = false } = {}) {
+  const hasGit = Boolean(r.has_git || r.branch || (r.capabilities || []).includes("git"));
+  if (!hasGit) {
+    return `<span class="sa-git-flags is-nogit" title="Not a Git repository"><span class="sa-gflag is-off">—</span></span>`;
+  }
+  const staged = Number(r.staged_count || 0);
+  const unstaged = Number(r.unstaged_count || 0);
+  const untracked = Number(r.untracked_count || 0);
+  const stash = Number(r.stash_count || 0);
+  const ahead = Number(r.ahead || 0);
+  const behind = Number(r.behind || 0);
+  const isClean = !r.is_dirty && staged === 0 && unstaged === 0 && untracked === 0;
+
+  const slot = (sym, val, cls, label) => {
+    const active = val > 0;
+    const text = active ? `${sym}${val}` : sym;
+    return `<span class="sa-gflag ${active ? `is-on ${cls}` : "is-off"}" title="${esc(label)}: ${val}">${esc(text)}</span>`;
+  };
+
+  const cleanGlyph = `<span class="sa-gflag ${isClean ? "is-on sa-g-clean" : "is-off"}" title="${isClean ? "Working tree clean" : `Working tree dirty (${r.dirty_count || unstaged + staged + untracked})`}">✓</span>`;
+
+  const items = compact
+    ? [
+        cleanGlyph,
+        slot("+", staged, "sa-g-staged", "Staged"),
+        slot("!", unstaged, "sa-g-unstaged", "Unstaged"),
+        slot("?", untracked, "sa-g-untracked", "Untracked"),
+        slot("↑", ahead, "sa-g-ahead", "Ahead of upstream"),
+        slot("↓", behind, "sa-g-behind", "Behind upstream"),
+      ]
+    : [
+        cleanGlyph,
+        slot("+", staged, "sa-g-staged", "Staged"),
+        slot("!", unstaged, "sa-g-unstaged", "Unstaged"),
+        slot("?", untracked, "sa-g-untracked", "Untracked"),
+        slot("$", stash, "sa-g-stash", "Stashed"),
+        slot("↑", ahead, "sa-g-ahead", "Ahead of upstream"),
+        slot("↓", behind, "sa-g-behind", "Behind upstream"),
+      ];
+
+  return `<span class="sa-git-flags ${compact ? "is-compact" : ""}">${items.join("")}</span>`;
+}
+
+function renderMiniSaRackHtml(r) {
+  const caps = r.capabilities || [];
+  const hasPkg = caps.includes("python_pkg") || (r.py_file_count || 0) > 0;
+  const hasTests = caps.includes("has_tests") || (r.test_file_count || 0) > 0;
+  const hasRst = caps.includes("sphinx_docs") || r.has_docsrc;
+  const docsSt = r.docs_status || "none";
+  const hasSite = caps.includes("has_site") || r.has_docs;
+  const hasLogs = caps.includes("has_logs") || Boolean(r.latest_log_date);
+  const hasMed = caps.includes("has_medallion") || Boolean(r.medallion_path);
+  const hasBnr = caps.includes("has_social_banners");
+  const hasCodex = caps.includes("book_codex") || caps.includes("folio_scans") || (r.book_subtrees || []).length > 0;
+  const hasStudio = caps.includes("studio_video") || (r.video_package_count || 0) > 0;
+  const todos = Number(r.todo_count || 0);
+
+  const siteState =
+    docsSt === "fresh"
+      ? "is-on tone-ok"
+      : docsSt === "stale"
+        ? "is-warn tone-warn"
+        : docsSt === "missing"
+          ? "is-warn tone-danger"
+          : hasSite
+            ? "is-on tone-ok"
+            : "is-off";
+  const siteTitle =
+    docsSt === "fresh"
+      ? "Site: built & fresh"
+      : docsSt === "stale"
+        ? "Site: stale (rebuild needed)"
+        : docsSt === "missing"
+          ? "Site: MISSING build (docsrc present)"
+          : hasSite
+            ? "Site: available"
+            : "Site: none";
+
+  const led = (icon, cls, title) =>
+    `<span class="sa-led ${cls}" title="${esc(title)}">${saIcon(icon)}</span>`;
+
+  return `<div class="sa-mini-rack" aria-label="Repo SA instruments">
+    ${led("pkg", hasPkg ? "is-on tone-blue" : "is-off", hasPkg ? `Python pkg (${r.py_file_count || 0} .py)` : "Missing: Python package")}
+    ${led("tests", hasTests ? "is-on tone-ok" : "is-off", hasTests ? `Tests (${r.test_file_count || 0} files)` : "Missing: tests/")}
+    ${led("rst", hasRst ? "is-on tone-accent" : "is-off", hasRst ? `Sphinx docsrc (${r.docsrc_rst_count || 0} RST)` : "Missing: docsrc/")}
+    ${led("site", siteState, siteTitle)}
+    ${led("log", hasLogs ? "is-on tone-cyan" : "is-off", hasLogs ? `Logs (${r.latest_log_date || "present"})` : "Missing: docsrc/log/")}
+    ${led("med", hasMed ? "is-on tone-accent" : "is-off", hasMed ? "Medallion present" : "Missing: medallion.svg")}
+    ${led("bnr", hasBnr ? "is-on tone-pink" : "is-off", hasBnr ? "Social banners present" : "Missing: social banner")}
+    ${led("book", hasCodex ? "is-on tone-accent" : "is-off", hasCodex ? `Codex (${r.folio_png_count || 0} scans · ${r.folio_rst_count || 0} folios)` : "Not a Book Codex")}
+    ${led("vid", hasStudio ? "is-on tone-warn" : "is-off", hasStudio ? `Studio (${r.video_package_count || 0} pkgs · ${r.youtube_published_count || 0} YT)` : "No studio videos")}
+    ${led("todo", todos > 0 ? "is-warn tone-warn" : "is-off", todos > 0 ? `${todos} open todo(s)` : "0 open todos")}
+  </div>`;
 }
 
 function bindSmartActionBar(container, data) {
@@ -732,8 +835,9 @@ export function renderWorkspaceDashboard(container, data) {
 
   const attentionRowsHtml = attentionRepos
     .slice(0, 40)
-    .map(
-      (r) => `
+    .map((r) => {
+      const branchCls = !r.branch ? "is-off" : r.branch === "main" || r.branch === "master" ? "sa-branch-main" : "sa-branch-feat";
+      return `
       <tr class="repo-row" data-path="${esc(r.path)}">
         <td>
           <div class="repo-cell-name">
@@ -741,16 +845,18 @@ export function renderWorkspaceDashboard(container, data) {
             <span>${esc(r.org)}/${esc(r.name)}</span>
           </div>
         </td>
-        <td><span class="pill">${esc(r.archetype)}</span></td>
-        <td>${esc(r.branch || "—")}</td>
+        <td><span class="sa-arch-tag">${esc(r.archetype)}</span></td>
         <td>
-          <div class="pill-row">
-            ${(r.health_flags || []).map((f) => `<span class="pill ${f.startsWith("dirty") ? "danger" : "warn"}">${esc(f)}</span>`).join("")}
+          <div class="sa-git-cell">
+            <span class="sa-branch ${branchCls}">${esc(r.branch || "—")}</span>
+            <span class="sa-dot">•</span>
+            ${renderGitFlagsHtml(r, { compact: true })}
           </div>
         </td>
-        <td class="muted">${esc(r.last_commit_subject || "")}</td>
-      </tr>`
-    )
+        <td>${renderMiniSaRackHtml(r)}</td>
+        <td class="muted sa-commit-cell" title="${esc(r.last_commit_subject || "")}">${esc(r.last_commit_subject || "")}</td>
+      </tr>`;
+    })
     .join("");
 
   const servicesHtml = (state.services || [])
@@ -875,9 +981,15 @@ export function renderWorkspaceDashboard(container, data) {
         <span>Attention Radar (${attentionRepos.length})</span>
         <span class="muted">Dirty, non-main, unpushed, or stale/missing docs</span>
       </div>
-      <table class="repo-table">
+      <table class="repo-table sa-org-table">
         <thead>
-          <tr><th>Repository</th><th>Archetype</th><th>Branch</th><th>Flags</th><th>Latest Commit</th></tr>
+          <tr>
+            <th>Repository</th>
+            <th>Type</th>
+            <th>Git SA</th>
+            <th title="Fixed-slot SA instruments: pkg · tests · rst · site · log · med · banner · codex · studio · todos">Instruments (SA)</th>
+            <th>Latest Commit</th>
+          </tr>
         </thead>
         <tbody>${attentionRowsHtml}</tbody>
       </table>`
@@ -985,54 +1097,63 @@ export function renderOrgDashboard(container, data) {
 
   const bodyHtml = tab.orgCardView
     ? `<div class="card-grid">${filtered
-        .map(
-          (r) => `
+        .map((r) => {
+          const branchCls = !r.branch ? "is-off" : r.branch === "main" || r.branch === "master" ? "sa-branch-main" : "sa-branch-feat";
+          return `
           <div class="repo-card" data-path="${esc(r.path)}">
             <div class="card-top">
               <div class="repo-cell-name">
                 ${r.medallion_path ? `<img class="mini-medallion" src="/api/raw?path=${encodeURIComponent(r.medallion_path)}" alt="" />` : ""}
                 <span>${esc(r.name)}</span>
+                ${r.version ? `<span class="muted">v${esc(r.version)}</span>` : ""}
               </div>
               <span class="pill">${esc(r.archetype)}</span>
             </div>
-            <div class="muted">${esc(r.description || r.last_commit_subject || "")}</div>
-            <div class="pill-row">
-              ${r.branch ? `<span class="pill ${r.branch !== "main" ? "warn" : ""}">${esc(r.branch)}</span>` : ""}
-              ${r.is_dirty ? `<span class="pill danger">${r.dirty_count} dirty</span>` : ""}
-              ${r.docs_status !== "none" ? `<span class="pill ${r.docs_status === "fresh" ? "ok" : "warn"}">docs:${esc(r.docs_status)}</span>` : ""}
-              ${r.press_series ? `<span class="pill accent">${esc(r.press_series)}</span>` : ""}
+            <div class="muted sa-ellipsis">${esc(r.description || r.last_commit_subject || "")}</div>
+            <div class="sa-org-card-foot">
+              <span class="sa-branch ${branchCls}">${saIcon("branch")}${esc(r.branch || "no-git")}</span>
+              ${renderGitFlagsHtml(r, { compact: true })}
             </div>
-          </div>`
-        )
+            ${renderMiniSaRackHtml(r)}
+          </div>`;
+        })
         .join("")}</div>`
-    : `<table class="repo-table">
+    : `<table class="repo-table sa-org-table">
         <thead>
-          <tr><th>Repository</th><th>Archetype</th><th>Branch</th><th>Docs</th><th>Flags / Press</th><th>Latest Commit</th></tr>
+          <tr>
+            <th>Repository</th>
+            <th>Type</th>
+            <th>Git SA</th>
+            <th title="Fixed-slot SA instruments: pkg · tests · rst · site · log · med · banner · codex · studio · todos">Instruments (SA)</th>
+            <th>Latest Commit</th>
+          </tr>
         </thead>
         <tbody>
           ${filtered
-            .map(
-              (r, idx) => `
+            .map((r, idx) => {
+              const branchCls = !r.branch ? "is-off" : r.branch === "main" || r.branch === "master" ? "sa-branch-main" : "sa-branch-feat";
+              return `
             <tr class="repo-row ${idx === tab.selectedIndex ? "is-selected" : ""}" data-path="${esc(r.path)}" data-idx="${idx}">
               <td>
                 <div class="repo-cell-name">
                   ${r.medallion_path ? `<img class="mini-medallion" src="/api/raw?path=${encodeURIComponent(r.medallion_path)}" alt="" />` : ""}
                   <span>${esc(r.name)}</span>
                   ${r.version ? `<span class="muted">v${esc(r.version)}</span>` : ""}
+                  ${r.press_series ? `<span class="sa-press-tag">${esc(r.press_series)}</span>` : ""}
                 </div>
               </td>
-              <td><span class="pill">${esc(r.archetype)}</span></td>
-              <td>${esc(r.branch || "—")} ${r.ahead ? `<span class="pill info">↑${r.ahead}</span>` : ""}</td>
-              <td><span class="pill ${r.docs_status === "fresh" ? "ok" : r.docs_status === "none" ? "" : "warn"}">${esc(r.docs_status)}</span></td>
+              <td><span class="sa-arch-tag">${esc(r.archetype)}</span></td>
               <td>
-                <div class="pill-row">
-                  ${(r.health_flags || []).map((f) => `<span class="pill ${f.startsWith("dirty") ? "danger" : "warn"}">${esc(f)}</span>`).join("")}
-                  ${r.press_series ? `<span class="pill accent">${esc(r.press_series)}</span>` : ""}
+                <div class="sa-git-cell">
+                  <span class="sa-branch ${branchCls}">${esc(r.branch || "—")}</span>
+                  <span class="sa-dot">•</span>
+                  ${renderGitFlagsHtml(r, { compact: true })}
                 </div>
               </td>
-              <td class="muted">${esc(r.last_commit_subject || "")}</td>
-            </tr>`
-            )
+              <td>${renderMiniSaRackHtml(r)}</td>
+              <td class="muted sa-commit-cell" title="${esc(r.last_commit_subject || "")}">${esc(r.last_commit_subject || "")}</td>
+            </tr>`;
+            })
             .join("")}
         </tbody>
       </table>`;
@@ -1048,7 +1169,6 @@ export function renderOrgDashboard(container, data) {
       <div class="toolbar-group">
         <button id="org-new-project" class="pill-btn accent" title="Scaffold a new repository in this org (clerk.init)">+ New Repo</button>
         <button id="org-toggle-cards" class="pill-btn">${tab.orgCardView ? "Table View" : "Card View"}</button>
-        <button id="org-files-btn" class="pill-btn">Files (wf)</button>
       </div>
     </div>
 
@@ -1073,7 +1193,7 @@ export function renderOrgDashboard(container, data) {
       </div>
     </div>
     ${bodyHtml || '<div class="empty-box">No repositories match this filter.</div>'}
-    ${renderSmartActionBarHtml(data)}
+    ${renderSmartActionBarHtml(data, { showSuggested: false })}
   `;
 
   bindSmartActionBar(container, data);
@@ -1099,7 +1219,6 @@ export function renderOrgDashboard(container, data) {
     saveTabs();
     renderOrgDashboard(container, data);
   });
-  document.getElementById("org-files-btn")?.addEventListener("click", () => setMode("files"));
 
   container.querySelectorAll(".repo-row, .repo-card").forEach((el) => {
     el.addEventListener("click", () => navigateTo(el.dataset.path, { mode: "dashboard" }));
@@ -1120,254 +1239,620 @@ export function renderRepoDashboard(container, data) {
   const r = data.repo;
   const actions = data.available_actions || [];
   const subtrees = data.subtrees || [];
+  const subtreeByName = new Map(subtrees.map((s) => [s.name, s]));
   const siteInfo = data.site || {};
   const hasSite = Boolean(siteInfo.available && siteInfo.url);
   const caps = r.capabilities || [];
   const hasFolio = caps.includes("folio_scans") || caps.includes("folio_review");
-  const hasSphinx = caps.includes("sphinx_docs");
-  const hasGit = caps.includes("git") || Boolean(r.branch);
-  const hasTests = caps.includes("has_tests");
-  const hasPython = caps.includes("python_pkg");
-  const hasStudio = caps.includes("studio_video");
+  const hasSphinx = caps.includes("sphinx_docs") || r.has_docsrc;
+  const hasGit = Boolean(r.has_git || caps.includes("git") || r.branch);
+  const hasTests = caps.includes("has_tests") || (r.test_file_count || 0) > 0;
+  const hasPython = caps.includes("python_pkg") || (r.py_file_count || 0) > 0;
+  const hasLogs = caps.includes("has_logs") || Boolean(r.latest_log_date);
+  const hasMed = caps.includes("has_medallion") || Boolean(r.medallion_path);
+  const hasBnr = caps.includes("has_social_banners");
+  const hasSvgs = caps.includes("has_svgs") || (r.svg_count || 0) > 0;
+  const hasImgs = caps.includes("has_images");
+  const hasBook = caps.includes("book_codex") || (r.book_subtrees || []).length > 0;
+  const hasScans = caps.includes("folio_scans") || (r.folio_png_count || 0) > 0;
+  const hasApp = Boolean(r.has_apparatus || caps.includes("scholarly_apparatus"));
+  const hasPdf = (r.pdf_count || 0) > 0;
+  const hasStudio = caps.includes("studio_video") || caps.includes("has_videos") || (r.video_package_count || 0) > 0;
+  const hasYt = (r.youtube_published_count || 0) > 0;
+  const hasAudio = caps.includes("has_audio");
+  const hasCad = caps.includes("has_cad");
+  const hasMcp = caps.includes("mcp_server");
+  const hasAgents = caps.includes("agent_host");
+  const hasUv = caps.includes("uv_member");
+  const todos = Number(r.todo_count || 0);
   const actionById = new Map(actions.map((a) => [a.id, a]));
   const folioSess = data.folio_session || null;
-  const reviewStr = Object.entries(r.folio_review_stats || {})
-    .map(([k, v]) => `${k}:${v}`)
-    .join(", ");
 
+  const shortLogDate = r.latest_log_date ? String(r.latest_log_date).split("-")[0] : "";
+  const verifiedFolios = r.folio_review_stats?.verified || 0;
+  const reviewStr = Object.entries(r.folio_review_stats || {})
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(" · ");
+
+  // Helper to render a single fixed-position SA annunciator lamp
+  const lamp = ({ id, icon, label, val = "", stateCls = "is-off", tone = "", title = "", extraHtml = "" }) => {
+    const st = stateCls === "is-off" ? "off" : stateCls === "is-warn" ? "warn" : "on";
+    return `<button type="button" class="sa-lamp ${stateCls} ${tone}" data-lamp="${esc(id)}" data-state="${st}" title="${esc(title)}">
+      ${saIcon(icon)}
+      <span class="sa-lamp-key">${esc(label)}</span>
+      ${val !== "" && val !== 0 && val !== null && val !== undefined ? `<span class="sa-lamp-val">${esc(String(val))}</span>` : ""}
+      ${extraHtml}
+    </button>`;
+  };
+
+  // Site lamp 4-state semantics (fresh green / stale amber / missing-build red / none dim)
+  const docsStatus = r.docs_status || "none";
+  const siteStateCls =
+    docsStatus === "fresh"
+      ? "is-on"
+      : docsStatus === "stale" || docsStatus === "missing"
+        ? "is-warn"
+        : hasSite
+          ? "is-on"
+          : "is-off";
+  const siteTone =
+    docsStatus === "fresh"
+      ? "tone-ok"
+      : docsStatus === "stale"
+        ? "tone-warn"
+        : docsStatus === "missing"
+          ? "tone-danger"
+          : hasSite
+            ? "tone-ok"
+            : "";
+  const siteVal =
+    docsStatus === "stale"
+      ? "stale"
+      : docsStatus === "missing"
+        ? "!"
+        : hasSite
+          ? "↗"
+          : "";
+  const siteTitle =
+    docsStatus === "fresh"
+      ? "Website fresh — click to open (Shift+Click for browser)"
+      : docsStatus === "stale"
+        ? "Website stale (docsrc newer than build) — click to open, or ,d to rebuild"
+        : docsStatus === "missing"
+          ? "Missing docs/ build (docsrc present) — click to build Sphinx docs"
+          : hasSite
+            ? "Built website ready — click to open (Shift+Click for browser)"
+            : "Missing: no built website or docsrc — click for Docs actions (,d)";
+
+  // Folio lamp (live cyan + stop button / ready blue / dim off)
+  const folActive = hasFolio || (r.folio_rst_count || 0) > 0;
+  const folStateCls = folActive ? "is-on" : "is-off";
+  const folTone = folioSess ? "tone-live" : folActive ? "tone-blue" : "";
+  const folVal = folioSess
+    ? `:${folioSess.port}`
+    : r.folio_rst_count > 0
+      ? `${r.folio_rst_count} ↗`
+      : hasFolio
+        ? "↗"
+        : "";
+  const folStopHtml = folioSess
+    ? `<span class="sa-lamp-stop" id="sa-folio-stop" title="Stop Folio Review server on :${esc(folioSess.port)}">×</span>`
+    : "";
+  const folTitle = folioSess
+    ? `Folio Review LIVE on :${folioSess.port} — click to open (Shift+Click browser, × to stop)`
+    : folActive
+      ? `Folio Viewer (${r.folio_rst_count || 0} RST folios) — click to launch (Shift+Click browser)`
+      : "No folio scans or folio transcriptions";
+
+  const row1Html = `
+    <div class="sa-ann-row">
+      <div class="sa-group">
+        <span class="sa-grp-lbl">CODE</span>
+        ${lamp({
+          id: "pkg",
+          icon: "pkg",
+          label: "pkg",
+          val: hasPython ? r.py_file_count || "" : "",
+          stateCls: hasPython ? "is-on" : "is-off",
+          tone: hasPython ? "tone-blue" : "",
+          title: hasPython ? `Python package (${r.py_file_count} .py files) — click to explore src/` : "Missing: Python package (pyproject.toml + src/)",
+        })}
+        ${lamp({
+          id: "tests",
+          icon: "tests",
+          label: "tst",
+          val: hasTests ? r.test_file_count || "" : "",
+          stateCls: hasTests ? "is-on" : "is-off",
+          tone: hasTests ? "tone-ok" : "",
+          title: hasTests ? `Test suite (${r.test_file_count} test files) — click to run pytest` : "Missing: tests/ directory — click for Code actions (,c)",
+        })}
+      </div>
+      <span class="sa-dot">•</span>
+      <div class="sa-group">
+        <span class="sa-grp-lbl">DOCS</span>
+        ${lamp({
+          id: "rst",
+          icon: "rst",
+          label: "rst",
+          val: hasSphinx ? r.docsrc_rst_count || "" : "",
+          stateCls: hasSphinx ? "is-on" : "is-off",
+          tone: hasSphinx ? "tone-accent" : "",
+          title: hasSphinx ? `Sphinx docsrc (${r.docsrc_rst_count} RST files) — click to explore docsrc/` : "Missing: Sphinx docsrc/conf.py",
+        })}
+        ${lamp({
+          id: "site",
+          icon: "site",
+          label: "site",
+          val: siteVal,
+          stateCls: siteStateCls,
+          tone: siteTone,
+          title: siteTitle,
+        })}
+        ${lamp({
+          id: "log",
+          icon: "log",
+          label: "log",
+          val: shortLogDate,
+          stateCls: hasLogs ? "is-on" : "is-off",
+          tone: hasLogs ? "tone-cyan" : "",
+          title: hasLogs ? `Journal logs (latest: ${r.latest_log_date || "present"}) — click to explore, Shift+Click to add entry` : "Missing: docsrc/log/ — click to create first journal log entry",
+        })}
+        ${lamp({
+          id: "todo",
+          icon: "todo",
+          label: "todo",
+          val: todos > 0 ? todos : "",
+          stateCls: todos > 0 ? "is-warn" : "is-off",
+          tone: todos > 0 ? "tone-warn" : "",
+          title: todos > 0 ? `${todos} open todo item(s) — click to open Todos workbench (wt)` : "0 open todos — click to open Todos workbench (wt)",
+        })}
+      </div>
+      <span class="sa-dot">•</span>
+      <div class="sa-group">
+        <span class="sa-grp-lbl">VISUAL</span>
+        ${lamp({
+          id: "med",
+          icon: "med",
+          label: "med",
+          stateCls: hasMed ? "is-on" : "is-off",
+          tone: hasMed ? "tone-accent" : "",
+          title: hasMed ? "Medallion SVG present — click to view in Gallery" : "Missing: docsrc/_static/medallion.svg",
+        })}
+        ${lamp({
+          id: "bnr",
+          icon: "bnr",
+          label: "bnr",
+          stateCls: hasBnr ? "is-on" : "is-off",
+          tone: hasBnr ? "tone-pink" : "",
+          title: hasBnr ? "Social banners present — click to view in Gallery" : "Missing: docsrc/_static/social/banner.png — click to generate banners",
+        })}
+        ${lamp({
+          id: "svg",
+          icon: "svg",
+          label: "svg",
+          val: hasSvgs ? r.svg_count || "" : "",
+          stateCls: hasSvgs ? "is-on" : "is-off",
+          tone: hasSvgs ? "tone-accent" : "",
+          title: hasSvgs ? `${r.svg_count || "SVG"} vector graphics — click to open Gallery` : "No SVG graphics detected",
+        })}
+        ${lamp({
+          id: "img",
+          icon: "img",
+          label: "img",
+          stateCls: hasImgs ? "is-on" : "is-off",
+          tone: hasImgs ? "tone-pink" : "",
+          title: hasImgs ? "Raster images present — click to open Gallery" : "No raster images detected",
+        })}
+      </div>
+    </div>`;
+
+  const row2Html = `
+    <div class="sa-ann-row">
+      <div class="sa-group">
+        <span class="sa-grp-lbl">CODEX</span>
+        ${lamp({
+          id: "book",
+          icon: "book",
+          label: "book",
+          val: hasBook ? (r.book_subtrees || []).length || "" : "",
+          stateCls: hasBook ? "is-on" : "is-off",
+          tone: hasBook ? "tone-accent" : "",
+          title: hasBook ? `Book Codex (${(r.book_subtrees || []).length} book subtree(s)) — click to explore docsrc/` : "Not configured as a :layout: book codex",
+        })}
+        ${lamp({
+          id: "scan",
+          icon: "scan",
+          label: "scan",
+          val: hasScans ? r.folio_png_count || "" : "",
+          stateCls: hasScans ? "is-on" : "is-off",
+          tone: hasScans ? "tone-blue" : "",
+          title: hasScans ? `Archival folio scans (${r.folio_png_count} PNG) — click to explore resources/` : "No archival folio scans",
+        })}
+        ${lamp({
+          id: "fol",
+          icon: "folio",
+          label: "fol",
+          val: folVal,
+          stateCls: folStateCls,
+          tone: folTone,
+          title: folTitle,
+          extraHtml: folStopHtml,
+        })}
+        ${lamp({
+          id: "app",
+          icon: "app",
+          label: "app",
+          val: hasApp ? verifiedFolios || "" : "",
+          stateCls: hasApp ? "is-on" : "is-off",
+          tone: hasApp ? "tone-ok" : "",
+          title: hasApp ? `Scholarly apparatus present${reviewStr ? ` (${reviewStr})` : ""} — click to explore resources/` : "Missing: scholarly apparatus (persons/citations/glossary)",
+        })}
+        ${lamp({
+          id: "pdf",
+          icon: "pdf",
+          label: "pdf",
+          val: hasPdf ? r.pdf_count : "",
+          stateCls: hasPdf ? "is-on" : "is-off",
+          tone: hasPdf ? "tone-danger" : "",
+          title: hasPdf ? `${r.pdf_count} archival PDF(s) — click to explore resources/` : "No archival PDFs",
+        })}
+      </div>
+      <span class="sa-dot">•</span>
+      <div class="sa-group">
+        <span class="sa-grp-lbl">MEDIA</span>
+        ${lamp({
+          id: "vid",
+          icon: "vid",
+          label: "vid",
+          val: hasStudio ? r.video_package_count || "" : "",
+          stateCls: hasStudio ? "is-on" : "is-off",
+          tone: hasStudio ? "tone-warn" : "",
+          title: hasStudio ? `Studio video pipeline (${r.video_package_count} packages) — click for Media actions (,m)` : "No Studio video pipeline",
+        })}
+        ${lamp({
+          id: "yt",
+          icon: "yt",
+          label: "yt",
+          val: hasYt ? r.youtube_published_count : "",
+          stateCls: hasYt ? "is-on" : "is-off",
+          tone: hasYt ? "tone-danger" : "",
+          title: hasYt ? `${r.youtube_published_count} YouTube video(s) published` : "0 YouTube videos published",
+        })}
+        ${lamp({
+          id: "aud",
+          icon: "aud",
+          label: "aud",
+          stateCls: hasAudio ? "is-on" : "is-off",
+          tone: hasAudio ? "tone-cyan" : "",
+          title: hasAudio ? "Audio / music assets present" : "No audio/music tracks",
+        })}
+        ${lamp({
+          id: "cad",
+          icon: "cad",
+          label: "cad",
+          stateCls: hasCad ? "is-on" : "is-off",
+          tone: hasCad ? "tone-blue" : "",
+          title: hasCad ? "3D CAD / ingetrazo models present" : "No 3D CAD assets",
+        })}
+      </div>
+      <span class="sa-dot">•</span>
+      <div class="sa-group">
+        <span class="sa-grp-lbl">OPS</span>
+        ${lamp({
+          id: "mcp",
+          icon: "mcp",
+          label: "mcp",
+          stateCls: hasMcp ? "is-on" : "is-off",
+          tone: hasMcp ? "tone-purple" : "",
+          title: hasMcp ? "Exposes an MCP server entry point" : "No MCP server entry point",
+        })}
+        ${lamp({
+          id: "ag",
+          icon: "ag",
+          label: "ag",
+          stateCls: hasAgents ? "is-on" : "is-off",
+          tone: hasAgents ? "tone-accent" : "",
+          title: hasAgents ? "Canonical agent skills/personas host" : "Not a canonical agent host repo",
+        })}
+        ${lamp({
+          id: "uv",
+          icon: "uv",
+          label: "uv",
+          stateCls: hasUv ? "is-on" : "is-off",
+          tone: hasUv ? "tone-cyan" : "",
+          title: hasUv ? "Shared uv workspace member" : "Standalone (not an org uv workspace member)",
+        })}
+      </div>
+    </div>`;
+
+  // Compact single-row Subtrees strip (zero duplicate Site/Folio/Explore tags)
   const subtreesHtml = subtrees.length
     ? `
-    <div class="subtree-strip">
-      ${subtrees
-        .map((st) => {
-          const fakeEntry =
-            st.kind === "python"
-              ? { name: "x.py", file_kind: "python" }
-              : st.kind === "rst"
-                ? { name: "index.rst", file_kind: r.archetype === "codex" ? "rst_codex" : "rst_doc" }
-                : st.kind === "shell"
-                  ? { name: "x.sh" }
-                  : st.kind === "html"
-                    ? { name: "index.html" }
-                    : st.kind === "image"
-                      ? { name: "x.png" }
-                      : st.kind === "studio"
-                        ? { name: "x.scr", file_kind: "studio_script" }
-                        : { is_dir: true, name: st.name };
-          const isPrimary = st.name === "src" || st.name === "docsrc";
-          let badgeHtml = `<span class="pill ${isPrimary ? "accent" : ""}">${st.mode === "dashboard" ? "Explore" : st.mode}</span>`;
-          if (st.name === "docs" && hasSite) {
-            badgeHtml = `<span class="pill ok subtree-action" data-launch="site" title="Open built website (Shift+Click for browser)">Site ↗</span>`;
-          } else if (st.name === "resources" && hasFolio) {
-            badgeHtml = `<span class="pill info subtree-action" data-launch="folio" title="Open Folio Review viewer (Shift+Click for browser)">${folioSess ? `:${esc(folioSess.port)} ↗` : "Folio ↗"}</span>`;
-          }
-          return `
-          <button type="button" class="subtree-card ${isPrimary ? "is-primary" : ""}" data-path="${esc(st.path)}" data-mode="${esc(st.mode)}">
-            <div class="row-left">
+    <div class="sa-strip sa-dirs-strip">
+      <span class="sa-row-lbl">DIRS</span>
+      <div class="sa-dirs-list">
+        ${subtrees
+          .map((st) => {
+            const fakeEntry =
+              st.kind === "python"
+                ? { name: "x.py", file_kind: "python" }
+                : st.kind === "rst"
+                  ? { name: "index.rst", file_kind: r.archetype === "codex" ? "rst_codex" : "rst_doc" }
+                  : st.kind === "shell"
+                    ? { name: "x.sh" }
+                    : st.kind === "html"
+                      ? { name: "index.html" }
+                      : st.kind === "image"
+                        ? { name: "x.png" }
+                        : st.kind === "studio"
+                          ? { name: "x.scr", file_kind: "studio_script" }
+                          : { is_dir: true, name: st.name };
+            const isExplorer = st.mode === "dashboard";
+            const compactDetail = (st.detail || "")
+              .replace(/\s*test\s*files?$/i, "")
+              .replace(/\s*files?$/i, "")
+              .replace(/\s*items?$/i, "")
+              .replace(/index\.html\s*ready/i, "ready");
+            return `
+            <button type="button" class="sa-dir-chip ${isExplorer ? "is-explorer" : ""}" data-path="${esc(st.path)}" data-mode="${esc(st.mode)}" title="${esc(st.name)}/ — ${esc(st.detail || st.label)} (${isExplorer ? "Split Explorer" : "Files"})">
               ${fileIcon(fakeEntry)}
-              <div class="subtree-card-text">
-                <div class="subtree-card-title">${esc(st.name)}/</div>
-                <div class="subtree-card-detail muted">${esc(st.detail || st.label)}</div>
-              </div>
-            </div>
-            ${badgeHtml}
-          </button>`;
-        })
-        .join("")}
+              <span class="sa-dir-name">${esc(st.name)}/</span>
+              ${compactDetail ? `<span class="sa-dir-meta">${esc(compactDetail)}</span>` : ""}
+            </button>`;
+          })
+          .join("")}
+      </div>
     </div>`
     : "";
 
+  // Git SA Prompt Strip (inspired by ~/.photon/.prompt & tools/git/_main.sh)
+  const branchCls = !hasGit
+    ? "is-off"
+    : r.branch === "main" || r.branch === "master"
+      ? "sa-branch-main"
+      : "sa-branch-feat";
+  const tagHtml = r.latest_tag
+    ? `<span class="sa-tag is-on" title="Latest git tag">${saIcon("tag")}${esc(r.latest_tag)}</span>`
+    : `<span class="sa-tag is-off" title="No git tags">${saIcon("tag")}untagged</span>`;
+
+  const gitStripHtml = `
+    <div class="sa-strip sa-git-strip" id="sa-git-strip">
+      <span class="sa-row-lbl">GIT</span>
+      <button type="button" class="sa-git-launch" id="sa-git-workbench" title="Open interactive split-pane Git Workbench (wg)">
+        <span class="sa-branch ${branchCls}">${saIcon("branch")}${esc(hasGit ? r.branch || "HEAD" : "no-git")}</span>
+        <span class="sa-dot">•</span>
+        ${tagHtml}
+        <span class="sa-dot">•</span>
+        ${renderGitFlagsHtml(r, { compact: false })}
+        ${
+          r.last_commit_subject
+            ? `<span class="sa-dot">•</span><span class="sa-commit-msg" title="${esc(r.last_commit_subject)}">${esc(r.last_commit_subject)}</span>`
+            : ""
+        }
+      </button>
+      ${hasGit ? `<button type="button" class="tool-btn sa-strip-btn" id="sa-git-menu" title="Git & Release Actions (,g)">Git ▾</button>` : ""}
+    </div>`;
+
+  // Unique detail rows (Books + Agent Routing — only what is NOT already shown above)
+  const books = r.book_subtrees || [];
+  const booksRowHtml = books.length
+    ? `
+    <div class="sa-strip sa-meta-strip">
+      <span class="sa-row-lbl">BOOKS</span>
+      <div class="sa-books-list">
+        ${books
+          .map((b) => {
+            const slug = b.slug && b.slug !== "." ? b.slug : "";
+            const targetPath = slug ? `${r.path}/docsrc/${slug}` : `${r.path}/docsrc`;
+            return `<button type="button" class="sa-book-chip" data-path="${esc(targetPath)}" title="Explore ${esc(b.title)}${b.year ? ` (${esc(b.year)})` : ""}">${esc(b.title)}</button>`;
+          })
+          .join("")}
+      </div>
+      ${reviewStr ? `<span class="sa-review-meta muted" title="Folio review status">${esc(reviewStr)}</span>` : ""}
+    </div>`
+    : "";
+
+  const skills = r.governing_skills || [];
+  const mcps = r.companion_mcp_servers || [];
+  const routingRowHtml =
+    skills.length || mcps.length
+      ? `
+    <div class="sa-strip sa-meta-strip sa-routing-strip">
+      <span class="sa-row-lbl">AGENT</span>
+      <div class="sa-routing-text">
+        ${skills.length ? `<span class="muted">skills</span> <span class="sa-routing-val">${esc(skills.join(" · "))}</span>` : ""}
+        ${skills.length && mcps.length ? `<span class="sa-dot">•</span>` : ""}
+        ${mcps.length ? `<span class="muted">mcp</span> <span class="sa-routing-val">${esc(mcps.join(" · "))}</span>` : ""}
+      </div>
+    </div>`
+      : "";
+
   container.innerHTML = `
-    <div class="dash-header">
-      <div class="dash-title-wrap">
-        ${r.medallion_path ? `<img class="dash-medallion" src="/api/raw?path=${encodeURIComponent(r.medallion_path)}" alt="medallion" />` : ""}
-        <div>
-          <h1 class="dash-title">${esc(r.org)} / ${esc(r.name)} ${r.version ? `<span class="pill accent">v${esc(r.version)}</span>` : ""}</h1>
-          <p class="dash-subtitle">${esc(r.description || r.path)}</p>
-          <div class="pill-row" style="margin-top:6px;">
-            <span class="pill accent">${esc(r.archetype)}</span>
-            ${caps.map((c) => `<span class="pill info">${esc(c)}</span>`).join("")}
-            ${r.press_series ? `<span class="pill ok">Press: ${esc(r.press_series)} (${esc(r.press_stage || "")})</span>` : ""}
+    <div class="sa-cockpit">
+      <div class="sa-repo-header">
+        <div class="sa-repo-id">
+          ${r.medallion_path ? `<img class="sa-medallion" src="/api/raw?path=${encodeURIComponent(r.medallion_path)}" alt="medallion" />` : ""}
+          <div class="sa-repo-titles">
+            <div class="sa-repo-title-row">
+              <h1 class="dash-title">${esc(r.org)} <span class="muted">/</span> ${esc(r.name)}</h1>
+              ${r.version ? `<span class="pill accent">v${esc(r.version)}</span>` : ""}
+              <span class="sa-arch-tag">${esc(r.archetype)}</span>
+              ${r.press_series ? `<span class="sa-dot">•</span><span class="sa-press-tag">${esc(r.press_series)}${r.press_stage ? ` · ${esc(r.press_stage)}` : ""}</span>` : ""}
+            </div>
+            <p class="sa-repo-desc" title="${esc(r.description || r.path)}">${esc(r.description || r.path)}</p>
           </div>
         </div>
+        <div class="toolbar-group sa-ext-tools">
+          <button class="tool-btn" id="repo-svxiv-btn" title="Open in svxiv image/SVG viewer (O)">${saIcon("svg")} svxiv</button>
+          <button class="tool-btn" id="repo-term-btn" title="Open terminal in repo root (S)">${saIcon("term")} Term</button>
+        </div>
       </div>
-      <div class="toolbar-group">
-        ${hasSite ? `<button class="pill-btn ok" id="repo-site-btn" title="Open built website served by clerkd (Shift+Click for browser)">Website ↗</button>` : ""}
-        ${hasFolio ? `<button class="pill-btn info" id="repo-folio-btn" title="Launch or focus Folio Review viewer (Shift+Click for browser)">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Viewer"}</button>` : ""}
-        <button class="pill-btn accent" id="repo-files-btn">Files (wf)</button>
-        <button class="pill-btn" id="repo-gallery-btn">Gallery (wi)</button>
-        <button class="pill-btn" id="repo-git-btn">Git (wg)</button>
-        <button class="pill-btn" id="repo-svxiv-btn">svxiv</button>
-        <button class="pill-btn" id="repo-term-btn">Terminal</button>
+
+      ${gitStripHtml}
+
+      <div class="sa-panel" role="region" aria-label="Repository Situational Awareness Annunciator">
+        ${row1Html}
+        ${row2Html}
       </div>
+
+      ${subtreesHtml}
+      ${booksRowHtml}
+      ${routingRowHtml}
+
+      ${renderSmartActionBarHtml(data, { showSuggested: false })}
     </div>
-
-    ${subtreesHtml}
-
-    <div class="cockpit-grid">
-      <div class="cockpit-card">
-        <div class="card-top">
-          <span class="card-title">Git State</span>
-          <span class="pill ${r.is_dirty ? "danger" : "ok"}">${r.is_dirty ? `${r.dirty_count} dirty` : "clean"}</span>
-        </div>
-        <div class="kv-grid">
-          <span class="k">Branch</span><span class="v">${esc(r.branch || "no-git")}</span>
-          <span class="k">Changes</span><span class="v">staged ${r.staged_count} · unstaged ${r.unstaged_count} · untracked ${r.untracked_count}</span>
-          <span class="k">Sync</span><span class="v">ahead ${r.ahead} · behind ${r.behind} · stash ${r.stash_count}</span>
-          <span class="k">Latest Tag</span><span class="v">${esc(r.latest_tag || "—")}</span>
-          <span class="k">Last Commit</span><span class="v">${esc(r.last_commit_subject || "—")}</span>
-        </div>
-        ${
-          hasGit
-            ? `
-          <div class="card-launch-row">
-            <button class="tool-btn accent" id="card-git-workbench" title="Open interactive split-pane Git Workbench (wg)">Workbench</button>
-            ${actionById.has("curate.rollup_check") ? `<button class="tool-btn" id="card-git-rollup" title="Verify branch, working tree, docs freshness, and CHANGELOG parity">Rollup Audit</button>` : ""}
-            ${actionById.has("git.large_files") ? `<button class="tool-btn" id="card-git-large" title="Scan for oversized files (>50 MiB)">Large Files</button>` : ""}
-            <button class="tool-btn" id="card-git-more" title="All Git & Release actions (,g)">Git ▾</button>
-          </div>`
-            : ""
-        }
-      </div>
-
-      <div class="cockpit-card">
-        <div class="card-top">
-          <span class="card-title">Docs &amp; Codex</span>
-          <span class="pill ${r.docs_status === "fresh" ? "ok" : r.docs_status === "none" ? "" : "warn"}">${esc(r.docs_status)}</span>
-        </div>
-        <div class="kv-grid">
-          <span class="k">Docsrc</span><span class="v">${r.docsrc_rst_count} RST · ${r.svg_count} SVG</span>
-          <span class="k">Code / Tests</span><span class="v">${r.py_file_count} .py · ${r.test_file_count} tests</span>
-          <span class="k">Folios</span><span class="v">${r.folio_png_count} PNG · ${r.folio_rst_count} RST · ${r.pdf_count} PDF</span>
-          <span class="k">Apparatus</span><span class="v">${r.has_apparatus ? "yes" : "no"}${reviewStr ? ` (${esc(reviewStr)})` : ""}</span>
-          <span class="k">Books</span><span class="v">${(r.book_subtrees || []).map((b) => esc(b.title)).join(", ") || "—"}</span>
-        </div>
-        ${
-          hasSite || hasSphinx || hasFolio
-            ? `
-          <div class="card-launch-row">
-            ${hasSphinx ? `<button class="tool-btn ${r.docs_status !== "fresh" ? "accent" : ""}" id="card-build-docs" title="Build Sphinx HTML docs (publish.build)">Build Docs</button>` : ""}
-            ${hasSite ? `<button class="tool-btn ok" id="card-site-app" title="Open built website in a standalone photon-app window">Site Window</button><button class="tool-btn" id="card-site-browser" title="Open built website in browser">Browser ↗</button>` : ""}
-            ${hasFolio ? `<button class="tool-btn info" id="card-folio-app" title="Open Folio Review in a standalone photon-app window">${folioSess ? `Folio :${esc(folioSess.port)}` : "Folio Window"}</button><button class="tool-btn" id="card-folio-browser" title="Open Folio Review in browser">Tab ↗</button>` : ""}
-            ${folioSess ? `<button class="tool-btn danger" id="card-folio-stop" title="Stop running Folio Review server on port ${esc(folioSess.port)}">Stop</button>` : ""}
-            ${hasSphinx || hasFolio ? `<button class="tool-btn" id="card-docs-more" title="All Docs & Publish actions (,d)">Publish ▾</button>` : ""}
-          </div>`
-            : ""
-        }
-      </div>
-
-      <div class="cockpit-card">
-        <div class="card-top">
-          <span class="card-title">Code, Studio &amp; Todos</span>
-          <span class="pill">${r.todo_count} todos</span>
-        </div>
-        <div class="kv-grid">
-          <span class="k">Latest Log</span><span class="v">${esc(r.latest_log_date || "—")}</span>
-          <span class="k">Studio Videos</span><span class="v">${r.video_package_count} packages · ${r.youtube_published_count} published</span>
-          <span class="k">Skills</span><span class="v">${(r.governing_skills || []).join(", ") || "—"}</span>
-          <span class="k">MCP Servers</span><span class="v">${(r.companion_mcp_servers || []).join(", ") || "—"}</span>
-          <span class="k">Health Flags</span><span class="v">${(r.health_flags || []).join(", ") || "none"}</span>
-        </div>
-        <div class="card-launch-row">
-          ${hasTests ? `<button class="tool-btn" id="card-dev-pytest" title="Run pytest suite (,c t)">Pytest</button>` : ""}
-          ${hasPython ? `<button class="tool-btn" id="card-dev-ruff" title="Run ruff lint check (,c r)">Ruff</button>` : ""}
-          ${hasSphinx ? `<button class="tool-btn" id="card-new-log" title="Create timestamped journal log entry (opens form)">+ Log Entry</button>` : ""}
-          ${hasStudio ? `<button class="tool-btn" id="card-studio-more" title="Studio & Media actions (,m)">Studio ▾</button>` : ""}
-          <button class="tool-btn" id="card-todos-btn" title="Open Ordered Todos Workbench (wt)">Todos</button>
-          <button class="tool-btn" id="card-tools-more" title="Workspace & System actions (,s)">Tools ▾</button>
-        </div>
-      </div>
-    </div>
-
-    ${renderSmartActionBarHtml(data)}
   `;
 
   bindSmartActionBar(container, data);
 
-  document.getElementById("card-git-workbench")?.addEventListener("click", () => setMode("git"));
-  document.getElementById("card-git-rollup")?.addEventListener("click", () =>
-    triggerSmartAction(actionById.get("curate.rollup_check") || "curate.rollup_check")
-  );
-  document.getElementById("card-git-large")?.addEventListener("click", () =>
-    triggerSmartAction(actionById.get("git.large_files") || "git.large_files")
-  );
-  document.getElementById("card-git-more")?.addEventListener("click", () =>
-    openPalette({ group: "git", mnemonicMode: true })
-  );
-  document.getElementById("card-docs-more")?.addEventListener("click", () =>
-    openPalette({ group: "docs", mnemonicMode: true })
-  );
-  document.getElementById("card-dev-pytest")?.addEventListener("click", () =>
-    triggerSmartAction(actionById.get("dev.pytest") || "dev.pytest")
-  );
-  document.getElementById("card-dev-ruff")?.addEventListener("click", () =>
-    triggerSmartAction(actionById.get("dev.ruff") || "dev.ruff")
-  );
-  document.getElementById("card-new-log")?.addEventListener("click", () =>
-    openPalette({ actionId: "clerk.log" })
-  );
-  document.getElementById("card-studio-more")?.addEventListener("click", () =>
-    openPalette({ group: "media", mnemonicMode: true })
-  );
-  document.getElementById("card-todos-btn")?.addEventListener("click", () => setMode("todos"));
-  document.getElementById("card-tools-more")?.addEventListener("click", () =>
-    openPalette({ group: "system", mnemonicMode: true })
-  );
-
-  document.getElementById("repo-site-btn")?.addEventListener("click", (e) => {
-    const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
-    launchRepoSite(r.path, { target, relUrl: siteInfo.url });
-  });
-  document.getElementById("repo-folio-btn")?.addEventListener("click", (e) => {
-    const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
-    launchRepoFolio(r.path, { target });
-  });
-  document.getElementById("card-site-app")?.addEventListener("click", () =>
-    launchRepoSite(r.path, { target: "app", relUrl: siteInfo.url })
-  );
-  document.getElementById("card-site-browser")?.addEventListener("click", () =>
-    launchRepoSite(r.path, { target: isPhotonApp() ? "browser" : "tab", relUrl: siteInfo.url })
-  );
-  document.getElementById("card-build-docs")?.addEventListener("click", async () => {
-    await triggerSmartAction(actionById.get("publish.build") || "publish.build");
-  });
-  document.getElementById("card-folio-app")?.addEventListener("click", () =>
-    launchRepoFolio(r.path, { target: "app" })
-  );
-  document.getElementById("card-folio-browser")?.addEventListener("click", () =>
-    launchRepoFolio(r.path, { target: isPhotonApp() ? "browser" : "tab" })
-  );
-  document.getElementById("card-folio-stop")?.addEventListener("click", () =>
-    stopRepoFolio({ path: r.path })
-  );
-
-  document.getElementById("repo-files-btn")?.addEventListener("click", () => setMode("files"));
-  document.getElementById("repo-gallery-btn")?.addEventListener("click", () => setMode("gallery"));
-  document.getElementById("repo-git-btn")?.addEventListener("click", () => setMode("git"));
+  // Header external launchers
   document.getElementById("repo-svxiv-btn")?.addEventListener("click", () => openExternal(r.path, "svxiv"));
   document.getElementById("repo-term-btn")?.addEventListener("click", () => openExternal(r.path, "terminal"));
 
-  container.querySelectorAll(".subtree-action").forEach((el) => {
-    el.addEventListener("click", (e) => {
-      e.stopPropagation();
+  // Git SA strip clicks
+  document.getElementById("sa-git-workbench")?.addEventListener("click", () => setMode("git"));
+  document.getElementById("sa-git-menu")?.addEventListener("click", () =>
+    openPalette({ group: "git", mnemonicMode: true })
+  );
+
+  // Folio inline stop button inside the 'fol' lamp
+  document.getElementById("sa-folio-stop")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stopRepoFolio({ path: r.path });
+  });
+
+  // Fixed-slot SA annunciator lamp handlers (lit = open/launch, dim = fix/domain)
+  const navSubtree = (name, fallbackGroup) => {
+    const st = subtreeByName.get(name);
+    if (st) {
+      navigateTo(st.path, { mode: st.mode || "dashboard" });
+    } else if (fallbackGroup) {
+      openPalette({ group: fallbackGroup, mnemonicMode: true });
+    }
+  };
+
+  container.querySelectorAll(".sa-lamp").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      if (e.target.closest(".sa-lamp-stop")) return;
+      const id = btn.dataset.lamp;
       const target = e.shiftKey ? (isPhotonApp() ? "browser" : "app") : null;
-      if (el.dataset.launch === "site") {
-        launchRepoSite(r.path, { target, relUrl: siteInfo.url });
-      } else if (el.dataset.launch === "folio") {
-        launchRepoFolio(r.path, { target });
+      switch (id) {
+        case "pkg":
+          navSubtree("src", "code");
+          break;
+        case "tests":
+          if (hasTests) {
+            triggerSmartAction(actionById.get("dev.pytest") || "dev.pytest");
+          } else {
+            openPalette({ group: "code", mnemonicMode: true });
+          }
+          break;
+        case "rst":
+        case "book":
+          navSubtree("docsrc", "docs");
+          break;
+        case "site":
+          if (hasSite) {
+            launchRepoSite(r.path, { target, relUrl: siteInfo.url });
+          } else if (docsStatus === "missing" || hasSphinx) {
+            triggerSmartAction(actionById.get("publish.build") || "publish.build");
+          } else {
+            openPalette({ group: "docs", mnemonicMode: true });
+          }
+          break;
+        case "log":
+          if (!hasLogs || e.shiftKey) {
+            openPalette({ actionId: "clerk.log" });
+          } else {
+            navSubtree("docsrc", "docs");
+          }
+          break;
+        case "todo":
+          setMode("todos");
+          break;
+        case "med":
+        case "svg":
+        case "img":
+          if (btn.dataset.state === "on") {
+            setMode("gallery");
+          } else {
+            openPalette({ group: "docs", mnemonicMode: true });
+          }
+          break;
+        case "bnr":
+          if (hasBnr) {
+            setMode("gallery");
+          } else if (actionById.has("publish.social_banner")) {
+            triggerSmartAction(actionById.get("publish.social_banner"));
+          } else {
+            openPalette({ group: "docs", mnemonicMode: true });
+          }
+          break;
+        case "scan":
+        case "app":
+        case "pdf":
+          navSubtree("resources", "docs");
+          break;
+        case "fol":
+          if (folActive) {
+            launchRepoFolio(r.path, { target });
+          } else {
+            openPalette({ group: "docs", mnemonicMode: true });
+          }
+          break;
+        case "vid":
+          if (subtreeByName.has("videos")) {
+            navSubtree("videos", "media");
+          } else if (subtreeByName.has("episodes")) {
+            navSubtree("episodes", "media");
+          } else {
+            openPalette({ group: "media", mnemonicMode: true });
+          }
+          break;
+        case "yt":
+          openPalette({ group: "media", mnemonicMode: true });
+          break;
+        case "aud":
+          if (hasAudio) setMode("gallery");
+          else openPalette({ group: "media", mnemonicMode: true });
+          break;
+        case "cad":
+          if (hasCad) setMode("files");
+          else openPalette({ group: "system", mnemonicMode: true });
+          break;
+        case "mcp":
+        case "ag":
+        case "uv":
+          openPalette({ group: "system", mnemonicMode: true });
+          break;
+        default:
+          openPalette({ group: "smart" });
       }
     });
   });
 
-  container.querySelectorAll(".subtree-card").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      if (e.target.closest(".subtree-action")) return;
+  // Subtree chips
+  container.querySelectorAll(".sa-dir-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
       navigateTo(btn.dataset.path, { mode: btn.dataset.mode || "dashboard" });
     });
     btn.addEventListener("auxclick", (e) => {
       if (e.button === 1) {
         e.preventDefault();
         addNewTab(btn.dataset.path, btn.dataset.mode || "dashboard");
+      }
+    });
+  });
+
+  // Book chips
+  container.querySelectorAll(".sa-book-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      navigateTo(btn.dataset.path, { mode: "dashboard" });
+    });
+    btn.addEventListener("auxclick", (e) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        addNewTab(btn.dataset.path, "dashboard");
       }
     });
   });

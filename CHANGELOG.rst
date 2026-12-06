@@ -1,6 +1,24 @@
 changelog
 =========
 
+0.7.0
+-----
+*2026-12-06*
+
+**added**
+
+- **Fixed-Slot Situational Awareness (SA) Annunciator Panel & Inline SVG Symbol Set**: Added 25 crisp monochrome inline-SVG annunciator glyphs (``SA_ICON_SVGS`` / ``saIcon`` in ``web/js/icons.js``) powering a 22-lamp fixed-position capability matrix across two aligned rows (``CODE``: ``pkg``, ``tst``; ``DOCS``: ``rst``, ``site``, ``log``, ``todo``; ``VISUAL``: ``med``, ``bnr``, ``svg``, ``img``; ``CODEX``: ``book``, ``scan``, ``fol``, ``app``, ``pdf``; ``MEDIA``: ``vid``, ``yt``, ``aud``, ``cad``; ``OPS``: ``mcp``, ``ag``, ``uv``). Present items light up in semantic color with tabular counts, stale/attention items glow amber/red, and missing/inactive capabilities stay recessed and grayed out so gaps stand out immediately. Clicking lit lamps launches or explores the feature (including Website ``↗`` and Folio Viewer ``↗`` with inline ``×`` stop), while clicking dim/missing lamps invokes the matching create/build action or domain popup.
+- **Prompt-Style Git SA Strip**: Added a single-line ``GIT`` instrument strip inspired by ``~/.photon/.prompt`` and ``tools/git/_main.sh`` featuring purple ``main`` (amber on feature branches), yellow ``tag`` (dim ``untagged`` when absent), muted ``•`` separators, and fixed-position lit/dim counters (``✓`` clean, ``+`` staged, ``!`` unstaged, ``?`` untracked, ``$`` stash, ``↑`` ahead, ``↓`` behind) plus the 1-line commit subject and direct ``wg`` / ``,g`` access.
+- **Vertically Aligned Fleet & Org SA LED Rack**: Upgraded Org Table, Org Cards, and Workspace Attention Radar rows to display the prompt-style ``Git SA`` grammar alongside a vertically aligned 10-LED fixed-slot ``INSTRUMENTS (SA)`` column (``pkg``, ``tst``, ``rst``, ``site``, ``log``, ``med``, ``bnr``, ``book``, ``vid``, ``todo``) for instant fleet-wide gap scanning.
+
+**changed**
+
+- **Zero-Redundancy Single-Screen Repo Cockpit**: Removed the 16 verbose ``has_*`` tag pills, the 3 dense summary cards, duplicated top-level view/launcher buttons, and the redundant ``Suggested`` row from Repo Cockpits; consolidated subtrees into a compact single-row ``DIRS`` bar, surfaced unique codex books and AI routing in slim ``BOOKS`` / ``AGENT`` strips, and aligned all left-rail labels with a single compact ``ACTIONS`` domain bar.
+
+**fixed**
+
+- **Bulletproof WebKit2GTK ES Module Cache-Busting**: Updated ``server/app.py`` so ``/`` dynamically rewrites ``clerk.css`` and ``clerk.js`` URLs to ``/static/v/<version>-<mtime>/...`` backed by ``/static/v/{stamp}/{filename:path}`` with ``Cache-Control: no-store, no-cache, must-revalidate, max-age=0``, ``Pragma: no-cache``, and ``Expires: 0``. Because relative ES module imports resolve under the versioned prefix, WebKit2GTK can never link a fresh module against a stale cached sub-module after edits.
+
 0.6.0
 -----
 *2026-12-06*

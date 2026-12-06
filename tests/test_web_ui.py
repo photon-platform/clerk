@@ -366,7 +366,10 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
                     isDashboard: document.querySelector('.mode-btn.is-active')?.dataset.mode === 'dashboard',
                     hasSmartBar: Boolean(document.querySelector('.smart-action-bar')),
                     legacyWallCount: document.querySelectorAll('.action-chip').length,
-                    cardActionRows: document.querySelectorAll('.cockpit-card .card-launch-row').length
+                    hasGitStrip: Boolean(document.getElementById('sa-git-strip')),
+                    saLampTotal: document.querySelectorAll('.sa-panel .sa-lamp').length,
+                    saLampLit: document.querySelectorAll('.sa-panel .sa-lamp.is-on, .sa-panel .sa-lamp.is-warn').length,
+                    saLampDim: document.querySelectorAll('.sa-panel .sa-lamp.is-off').length
                 }))()""",
                 _finish,
             )
@@ -429,4 +432,7 @@ def test_webkit2_clerk_web_ui_end_to_end(tmp_path: Path) -> None:
     assert results["repo_home"]["isDashboard"] is True
     assert results["repo_home"]["hasSmartBar"] is True
     assert results["repo_home"]["legacyWallCount"] == 0
-    assert results["repo_home"]["cardActionRows"] >= 2
+    assert results["repo_home"]["hasGitStrip"] is True
+    assert results["repo_home"]["saLampTotal"] >= 20
+    assert results["repo_home"]["saLampLit"] >= 1
+    assert results["repo_home"]["saLampDim"] >= 1

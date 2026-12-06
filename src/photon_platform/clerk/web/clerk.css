@@ -2785,3 +2785,588 @@ body[data-svg-theme="checker"] .gallery-stage-canvas {
   background: var(--ui-accent);
   box-shadow: 0 0 6px var(--ui-accent);
 }
+
+/* Situational Awareness (SA) Cockpit, Prompt Git Strip & Fixed-Slot Annunciators */
+.sa-cockpit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sa-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+
+.sa-svg {
+  width: 12.5px;
+  height: 12.5px;
+  display: block;
+}
+
+.sa-dot {
+  color: rgba(156, 149, 138, 0.42);
+  user-select: none;
+  flex: 0 0 auto;
+}
+
+.sa-ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Band 1: Compact Repo Identity Header */
+.sa-repo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+
+.sa-repo-id {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sa-medallion {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: var(--ui-bg-deep);
+  border: 1px solid var(--ui-border);
+  flex: 0 0 auto;
+}
+
+.sa-repo-titles {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sa-repo-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sa-repo-desc {
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-arch-tag {
+  font-size: 10.5px;
+  color: var(--ui-muted);
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1px solid var(--ui-border-soft);
+  background: var(--ui-bg-deep);
+  white-space: nowrap;
+}
+
+.sa-press-tag {
+  font-size: 11px;
+  color: var(--ui-assert);
+  white-space: nowrap;
+}
+
+.sa-ext-tools {
+  flex: 0 0 auto;
+}
+
+.sa-ext-tools .tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Shared Horizontal Hairline Instrument Strips (GIT, DIRS, BOOKS, AGENT) */
+.sa-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: 5px;
+  min-width: 0;
+}
+
+.sa-row-lbl {
+  flex: 0 0 46px;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7c766d;
+  user-select: none;
+}
+
+/* Band 2: Prompt-Style Git SA Strip (inspired by ~/.photon/.prompt) */
+.sa-git-strip {
+  background: var(--ui-bg-deep);
+  border-color: var(--ui-border);
+  padding: 5px 10px;
+}
+
+.sa-git-launch {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sa-git-launch:hover .sa-commit-msg {
+  color: var(--ui-fg);
+}
+
+.sa-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.sa-branch-main {
+  color: #c084fc;
+}
+
+.sa-branch-feat {
+  color: var(--ui-warn);
+}
+
+.sa-branch.is-off {
+  color: var(--ui-muted);
+  opacity: 0.34;
+  font-weight: 400;
+}
+
+.sa-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  font-size: 11.5px;
+}
+
+.sa-tag.is-on {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+.sa-tag.is-off {
+  color: var(--ui-muted);
+  opacity: 0.3;
+}
+
+.sa-git-flags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.sa-git-flags.is-compact {
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.sa-gflag {
+  display: inline-block;
+  min-width: 11px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.sa-gflag.is-off {
+  color: var(--ui-muted);
+  opacity: 0.25;
+  font-weight: 400;
+}
+
+.sa-gflag.is-on {
+  font-weight: 700;
+  opacity: 1;
+}
+
+.sa-g-clean { color: var(--ui-assert); }
+.sa-g-staged { color: var(--ui-assert); }
+.sa-g-unstaged { color: var(--ui-danger); }
+.sa-g-untracked { color: var(--ui-hyper); }
+.sa-g-stash { color: #c084fc; }
+.sa-g-ahead { color: var(--ui-accent); }
+.sa-g-behind { color: var(--ui-danger); }
+
+.sa-commit-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-strip-btn {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+/* Band 3: Fixed-Slot Capability Annunciator Panel */
+.sa-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-bg-deep);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.sa-ann-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 9px;
+  padding: 7px 10px;
+}
+
+.sa-ann-row + .sa-ann-row {
+  border-top: 1px solid var(--ui-border-soft);
+}
+
+.sa-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sa-grp-lbl {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #7c766d;
+  margin-right: 2px;
+  user-select: none;
+}
+
+.sa-ann-row > .sa-group:first-child .sa-grp-lbl {
+  min-width: 46px;
+  margin-right: 6px;
+}
+
+.sa-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 6.5px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.12s ease, border-color 0.12s ease, background 0.12s ease, filter 0.12s ease;
+}
+
+.sa-lamp-key {
+  font-weight: 500;
+}
+
+.sa-lamp-val {
+  font-weight: 700;
+  color: var(--ui-fg-strong);
+  font-size: 10.5px;
+}
+
+.sa-lamp.is-off {
+  background: transparent;
+  border: 1px dashed rgba(156, 149, 138, 0.22);
+  color: var(--ui-muted);
+  opacity: 0.34;
+}
+
+.sa-lamp.is-off:hover {
+  opacity: 0.85;
+  border-style: solid;
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.sa-lamp.is-on:hover,
+.sa-lamp.is-warn:hover {
+  filter: brightness(1.16);
+}
+
+.sa-lamp.tone-ok,
+.sa-led.tone-ok {
+  color: var(--ui-assert);
+  background: rgba(94, 194, 126, 0.13);
+  border: 1px solid rgba(94, 194, 126, 0.44);
+}
+
+.sa-lamp.tone-blue,
+.sa-led.tone-blue {
+  color: var(--ui-hyper);
+  background: rgba(96, 165, 250, 0.13);
+  border: 1px solid rgba(96, 165, 250, 0.44);
+}
+
+.sa-lamp.tone-accent,
+.sa-led.tone-accent {
+  color: var(--ui-accent);
+  background: rgba(232, 184, 90, 0.13);
+  border: 1px solid rgba(232, 184, 90, 0.44);
+}
+
+.sa-lamp.tone-cyan,
+.sa-led.tone-cyan {
+  color: #38d9a9;
+  background: rgba(56, 217, 169, 0.12);
+  border: 1px solid rgba(56, 217, 169, 0.4);
+}
+
+.sa-lamp.tone-pink,
+.sa-led.tone-pink {
+  color: #df82c8;
+  background: rgba(223, 130, 200, 0.12);
+  border: 1px solid rgba(223, 130, 200, 0.4);
+}
+
+.sa-lamp.tone-purple,
+.sa-led.tone-purple {
+  color: #c084fc;
+  background: rgba(192, 132, 252, 0.13);
+  border: 1px solid rgba(192, 132, 252, 0.44);
+}
+
+.sa-lamp.tone-warn,
+.sa-led.tone-warn {
+  color: var(--ui-warn);
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+}
+
+.sa-lamp.tone-danger,
+.sa-led.tone-danger {
+  color: var(--ui-danger);
+  background: rgba(251, 113, 133, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.58);
+}
+
+.sa-lamp.tone-live {
+  color: #38d9a9;
+  background: rgba(56, 217, 169, 0.22);
+  border: 1px solid rgba(56, 217, 169, 0.78);
+  box-shadow: 0 0 8px rgba(56, 217, 169, 0.22);
+}
+
+.sa-lamp-stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+  padding: 0 3px;
+  border-radius: 3px;
+  color: var(--ui-danger);
+  font-weight: 700;
+}
+
+.sa-lamp-stop:hover {
+  background: var(--ui-danger-dim);
+}
+
+/* Band 4: Single-Row Compact Subtrees Strip */
+.sa-dirs-list,
+.sa-books-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sa-dir-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid var(--ui-border-soft);
+  background: var(--ui-bg-deep);
+  color: var(--ui-fg);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.1s ease, background 0.1s ease;
+}
+
+.sa-dir-chip.is-explorer {
+  border-color: rgba(232, 184, 90, 0.36);
+  background: rgba(232, 184, 90, 0.06);
+}
+
+.sa-dir-chip:hover {
+  border-color: var(--ui-accent);
+  background: var(--ui-surface-alt);
+}
+
+.sa-dir-name {
+  font-weight: 600;
+  color: var(--ui-fg-strong);
+}
+
+.sa-dir-meta {
+  font-size: 10.5px;
+  color: var(--ui-muted);
+}
+
+/* Band 5: Unique Details (Books & Agent Routing) */
+.sa-meta-strip {
+  padding: 5px 10px;
+  background: transparent;
+  border-color: var(--ui-border-soft);
+}
+
+.sa-book-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 3px;
+  border: 1px solid var(--ui-border-soft);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sa-book-chip:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+}
+
+.sa-review-meta {
+  font-size: 11px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.sa-routing-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.sa-routing-val {
+  color: var(--ui-fg);
+}
+
+/* Compact Action Domains Bar on Repo & Org Dashboards */
+.smart-action-bar.is-compact {
+  margin-top: 2px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  border-color: var(--ui-border-soft);
+}
+
+.smart-action-bar.is-compact .smart-bar-label {
+  min-width: 46px;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: #7c766d;
+}
+
+/* Org & Fleet Aligned Mini-SA LED Rack */
+.sa-org-table td {
+  padding: 6px 9px;
+}
+
+.sa-org-table .repo-cell-name {
+  white-space: nowrap;
+}
+
+.sa-git-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.sa-mini-rack {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sa-led {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+.sa-led .sa-ico,
+.sa-led .sa-svg {
+  width: 11.5px;
+  height: 11.5px;
+}
+
+.sa-led.is-off {
+  opacity: 0.22;
+  color: var(--ui-muted);
+  background: transparent;
+  border: 1px solid rgba(156, 149, 138, 0.14);
+}
+
+.sa-commit-cell {
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-org-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
