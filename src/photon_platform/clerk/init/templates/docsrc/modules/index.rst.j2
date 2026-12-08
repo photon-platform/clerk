@@ -1,5 +1,6 @@
-:navigation: header
-:order: 90
+:navigation: footer
+:order: 60
+:nav_title: Modules
 
 =======
 Modules

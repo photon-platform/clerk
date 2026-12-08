@@ -221,6 +221,16 @@ article.card {
     }
   }
 
+  figure.card-media.card-media--color-plate {
+    background: #121215;
+    border-color: rgba(232, 184, 90, 0.24);
+
+    img {
+      filter: none;
+      mix-blend-mode: normal;
+    }
+  }
+
   .card-local-note {
     margin-top: 0.6rem;
     padding: 0.5rem 0.75rem;
@@ -506,6 +516,16 @@ body.light-mode {
     img {
       filter: invert(1) contrast(1.06);
       mix-blend-mode: multiply;
+    }
+  }
+
+  article.card figure.card-media.card-media--color-plate {
+    background: #f4efe4;
+    border-color: rgba(138, 102, 42, 0.22);
+
+    img {
+      filter: none;
+      mix-blend-mode: normal;
     }
   }
 }

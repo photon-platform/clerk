@@ -1,5 +1,6 @@
 :navigation: header
 :order: 1
+:nav_title: Mission
 
 mission
 =======

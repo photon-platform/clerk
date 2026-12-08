@@ -1,5 +1,6 @@
 :navigation: header
 :order: 4
+:nav_title: Log
 
 log
 ===

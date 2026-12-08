@@ -1,5 +1,6 @@
-:navigation: header
-:order: 25
+:navigation: footer
+:order: 50
+:nav_title: Demos
 
 =====
 Demos
