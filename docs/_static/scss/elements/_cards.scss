@@ -797,3 +797,37 @@ body.social-card-canvas {
     margin-left: 0.35rem;
   }
 }
+
+.geometor-library-locator {
+  margin: 1.25rem 0;
+  padding: 1rem 1.15rem;
+  background: var(--book-surface-alt, #272629);
+  border: 1px solid var(--book-border, #3d3934);
+  border-left: 3px solid var(--book-accent, #e8b85a);
+  border-radius: 8px;
+
+  .library-locator-heading {
+    font-family: var(--geom-font-sans, "Fira Sans Condensed", sans-serif);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--book-accent, #e8b85a);
+    margin: 0 0 0.55rem 0;
+  }
+
+  .library-series {
+    font-family: var(--geom-font-sans, "Fira Sans Condensed", sans-serif);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--book-accent, #e8b85a);
+  }
+
+  .library-locator-item,
+  .library-locator-loci {
+    margin: 0.25rem 0;
+    line-height: 1.5;
+  }
+}

@@ -141,6 +141,7 @@ def test_ecosystem_service_discovery_install_all_and_toml(tmp_path: Path) -> Non
     (ws / "illumiphi" / "dots-and-prayers").mkdir(parents=True)
     (ws / "phi-WORKS" / "propagate").mkdir(parents=True)
     (ws / "geometor" / "explorer").mkdir(parents=True)
+    (ws / "geometor" / "press").mkdir(parents=True)
     (ws / "harmonic-resonance" / "chordulator").mkdir(parents=True)
 
     cfg = ClerkConfig(
@@ -158,13 +159,15 @@ def test_ecosystem_service_discovery_install_all_and_toml(tmp_path: Path) -> Non
         "phi-works-propagate",
         "geometor-explorer",
         "chordulator-studio",
+        "geometor-press",
     ]
-    assert len({s.port for s in specs}) == 6
+    assert len({s.port for s in specs}) == 7
 
     toml_txt = render_services_toml(specs)
     assert '[services."phi-works-manager"]' in toml_txt
     assert '[services."dots-and-prayers"]' in toml_txt
     assert '[services."chordulator-studio"]' in toml_txt
+    assert '[services."geometor-press"]' in toml_txt
 
     s_dir = tmp_path / "systemd"
     a_dir = tmp_path / "apps"
@@ -175,13 +178,15 @@ def test_ecosystem_service_discovery_install_all_and_toml(tmp_path: Path) -> Non
         enable=False,
         start=False,
     )
-    assert len(installed) == 6
+    assert len(installed) == 7
     assert (s_dir / "phi-works-manager.service").is_file()
     assert (s_dir / "chordulator-studio.service").is_file()
+    assert (s_dir / "geometor-press.service").is_file()
     assert (a_dir / "org.photon.PhiWorksManager.desktop").is_file()
     assert (a_dir / "org.photon.DotsAndPrayers.desktop").is_file()
     assert (a_dir / "org.photon.GeometorExplorer.desktop").is_file()
     assert (a_dir / "org.photon.ChordulatorStudio.desktop").is_file()
+    assert (a_dir / "org.photon.GeometorPress.desktop").is_file()
 
 
 def test_probe_service_health_detects_broken_shebang_and_doctor(tmp_path: Path) -> None:

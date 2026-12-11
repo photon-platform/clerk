@@ -599,6 +599,33 @@ def _builtin_ecosystem_services(cfg: ClerkConfig) -> list[ServiceSpec]:
             )
         )
 
+    # 6. GEOMETOR Press (Flask + SSE Collection & Production Studio on port 4455)
+    press_dir = ws / "geometor" / "press"
+    if press_dir.is_dir():
+        press_icon = press_dir / "docsrc" / "_static" / "logo.png"
+        geo_py = ws / "geometor" / ".venv" / "bin" / "python"
+        specs.append(
+            ServiceSpec(
+                id="geometor-press",
+                title="GEOMETOR Press",
+                command=(
+                    str(geo_py),
+                    "-c",
+                    (
+                        f'import sys; sys.path.insert(0, "{press_dir / "src"}"); '
+                        "from geometor.press.cli import run_cli; "
+                        'raise SystemExit(run_cli(["serve", "--host", "127.0.0.1", "--port", "4455"]))'
+                    ),
+                ),
+                host="127.0.0.1",
+                port=4455,
+                working_dir=press_dir,
+                icon=str(press_icon) if press_icon.is_file() else None,
+                app_id="org.photon.GeometorPress",
+                auto_start=True,
+            )
+        )
+
     return specs
 
 
